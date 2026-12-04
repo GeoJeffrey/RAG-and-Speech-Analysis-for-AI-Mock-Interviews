@@ -1,0 +1,165 @@
+"""End-to-end API test: auth, data isolation, ingestion, a full interview and
+the report, on SQLite with a fake model server. Skipped when the API
+dependencies are not installed (pip install -r apps/api/requirements.txt)."""
+import asyncio
+import hashlib
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+pytest.importorskip("aiosqlite")
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "apps" / "api"))
+
+RESUME = """# Asha Kumar
+## Skills
+Python, FastAPI, PostgreSQL, Docker, React
+## Experience
+Built a REST API in FastAPI serving 5,000 users; added caching that cut latency by 40%.
+"""
+JD = """Backend Engineer
+Requirements: Python, REST APIs, SQL, system design.
+Nice to have: AWS.
+Good communication."""
+
+
+def fake_model(url: str, body: dict) -> dict:
+    if url.endswith("/embeddings"):
+        out = []
+        for i, text in enumerate(body["input"]):
+            seed = hashlib.sha256(text.encode()).digest()
+            out.append({"index": i, "embedding": [seed[j % 32] / 255.0 for j in range(768)]})
+        return {"data": out}
+    system = body["messages"][0]["content"]
+    user = body["messages"][-1]["content"]
+    if "needs a follow-up" in system:
+        content = {"needs_followup": False, "reason": "", "followup_question": ""}
+    elif "Write what you say next" in system:
+        q = re.search(r"Next question to ask: (.*)", user).group(1)
+        content = {"say": f"Thanks. {q}"}
+    elif "assessor" in system:
+        names = re.findall(r"^- (\w+):", user, flags=re.M)
+        content = {"criteria": [{"name": n, "score": 4, "evidence": "", "reason": "ok"} for n in names],
+                   "model_answer_hint": "Use an example.", "feedback": "Solid."}
+    elif "coach" in system:
+        content = {"summary": "Good session.", "strengths": ["Clear examples"],
+                   "practice_next": [{"skill": "SQL", "why": "Lowest score", "how": "Practise joins"}]}
+    else:
+        content = {"question": "Tell me about SQL indexes."}
+    return {"choices": [{"message": {"content": json.dumps(content)}}]}
+
+
+class _Transport:
+    async def post(self, url, headers, body, timeout):
+        return fake_model(url, body)
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{tmp_path}/test.db"
+    os.environ["STORAGE_DIR"] = str(tmp_path / "storage")
+    os.environ.pop("REDIS_URL", None)
+    for mod in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
+        del sys.modules[mod]
+
+    from core.llm import LLMClient, load_config
+
+    import app.services.llm as llm_service
+    llm_service.get_llm.cache_clear()
+    monkeypatch.setattr(llm_service, "LLMClient", lambda cfg: LLMClient(load_config(env={}), transport=_Transport()))
+
+    import httpx
+    from app.db import Base, engine
+    from app.main import app
+
+    async def setup():
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
+    asyncio.run(setup())
+    transport = httpx.ASGITransport(app=app)
+    return lambda: httpx.AsyncClient(transport=transport, base_url="http://test")
+
+
+async def _register(c, email):
+    r = await c.post("/auth/register", json={"email": email, "password": "password123", "consent": True})
+    assert r.status_code == 201, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def test_full_interview_flow_and_isolation(client):
+    async def flow():
+        async with client() as c:
+            a = await _register(c, "a@example.com")
+            b = await _register(c, "b@example.com")
+            assert (await c.get("/me")).status_code == 401
+
+            resume = (await c.post("/documents/text", headers=a, json={"kind": "resume", "text": RESUME})).json()
+            jd = (await c.post("/documents/text", headers=a, json={"kind": "jd", "text": JD})).json()
+            doc = (await c.get(f"/documents/{resume['id']}", headers=a)).json()
+            assert doc["status"] == "ready", doc
+            assert any(s["id"] == "python" for s in doc["skills"])
+
+            # Another user cannot see or use A's documents.
+            assert (await c.get(f"/documents/{resume['id']}", headers=b)).status_code == 404
+            assert (await c.post("/sessions", headers=b, json={"resume_id": resume["id"], "jd_id": jd["id"]})).status_code == 404
+            # Uploaded files are not publicly served.
+            assert (await c.get("/uploads/anything.pdf")).status_code == 404
+
+            start = await c.post("/sessions", headers=a, json={"resume_id": resume["id"], "jd_id": jd["id"],
+                                                               "max_questions": 3, "round_type": "mixed"})
+            assert start.status_code == 201, start.text
+            body = start.json()
+            sid = body["session_id"]
+            assert body["first_turn"]["question_type"] == "behavioural"
+            assert {m["id"] for m in body["skill_gap"]["missing"]} >= {"system_design"}
+
+            answer = ("In my last internship I built a FastAPI service for 5,000 users. I profiled slow "
+                      "endpoints, added Redis caching and cut latency by 40 percent, then wrote tests for it.")
+            done, steps = False, 0
+            while not done:
+                r = await c.post(f"/sessions/{sid}/answer", headers=a, json={"text": answer})
+                assert r.status_code == 200, r.text
+                done, steps = r.json()["done"], steps + 1
+                assert steps <= 6
+            assert (await c.post(f"/sessions/{sid}/answer", headers=a, json={"text": answer})).status_code == 409
+
+            report = (await c.get(f"/sessions/{sid}/report", headers=a)).json()
+            assert report["status"] == "completed"
+            assert report["overall"] == 75.0
+            assert all(t["score_status"] == "ok" for t in report["turns"])
+            assert report["report"]["practice_next"][0]["skill"] == "SQL"
+            assert (await c.get(f"/sessions/{sid}/report", headers=b)).status_code == 404
+
+            progress = (await c.get("/progress", headers=a)).json()
+            assert progress["skills"] and progress["sessions"][0]["overall"] == 75.0
+
+            assert (await c.delete("/me/data", headers=a)).status_code == 204
+            assert (await c.get("/me", headers=a)).status_code == 401
+
+    asyncio.run(flow())
+
+
+def test_auth_rules(client):
+    async def flow():
+        async with client() as c:
+            r = await c.post("/auth/register", json={"email": "x@example.com", "password": "password123", "consent": False})
+            assert r.status_code == 400
+            await _register(c, "y@example.com")
+            assert (await c.post("/auth/register", json={"email": "Y@example.com", "password": "password123",
+                                                         "consent": True})).status_code == 409
+            assert (await c.post("/auth/login", json={"email": "y@example.com", "password": "wrong-pass"})).status_code == 401
+            ok = await c.post("/auth/login", json={"email": "y@example.com", "password": "password123"})
+            refreshed = await c.post("/auth/refresh", json={"refresh_token": ok.json()["refresh_token"]})
+            assert refreshed.status_code == 200
+            # An access token cannot be used as a refresh token.
+            assert (await c.post("/auth/refresh", json={"refresh_token": ok.json()["access_token"]})).status_code == 401
+
+    asyncio.run(flow())

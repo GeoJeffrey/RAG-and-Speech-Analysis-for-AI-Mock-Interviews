@@ -1,93 +1,152 @@
 # AI Mock Interview Engine
 
-A full-stack mock-interview practice app. Upload your resume, get interview questions tailored to it, answer by typing or speaking, and receive scored feedback with speech-fluency analytics.
+An adaptive, retrieval-grounded mock interviewer with rubric-based scoring and
+speech analytics, built to run **fully locally** (Ollama) with API models as an option.
+It is also a research platform: an evaluation harness measures how well the AI's
+scores agree with human interviewers.
 
-> **Status: working prototype.** The sections below separate what is implemented from what is planned, so nothing here overstates the code.
+> **Status: v2 rebuild in progress (branch `phase-1-foundation`).**
+> The AI core, the API and the evaluation harness are built and tested.
+> The web frontend (`apps/web`) is still the v1 prototype and does not yet call
+> the new API. See "Roadmap" for what is done and what is next.
 
----
-
-## What works today
-
-- **Resume-aware question generation.** Resumes (PDF and other documents) are parsed to text with `markitdown`, and the text is passed to an LLM (Groq, Llama 3.1) together with the role and job description to generate tailored questions.
-- **Interview sessions.** Create a user, start a session, answer questions one at a time, end the session and get overall feedback.
-- **Answer scoring.** Each answer gets a score, one-line feedback and a model-answer hint from the LLM.
-- **Filler-word and fluency analysis.** Detects filler words in answers (rule-based, compiled regex) and reports counts and rate.
-- **Voice in and out.** Speech-to-text and text-to-speech run in the browser (Web Speech API, Chrome or Edge), so no extra API key is needed for voice.
-- **Analytics dashboard.** Per-user overview and per-session report with charts.
-
-## Planned, not implemented yet
-
-- **True Retrieval-Augmented Generation.** Right now the resume text is placed directly in the prompt. There is no vector database or embedding search yet. Planned: chunk documents, embed them, store in ChromaDB and retrieve relevant parts per question.
-- **Eye tracking / eye-contact scoring.** The database has an `eye_contact_score` column, but there is no eye-tracking code.
-- **Long-term learning analytics** beyond the current per-session and per-user summaries.
-
----
-
-## Tech stack
-
-| Layer | Tools |
-|---|---|
-| Backend | Python, FastAPI, SQLAlchemy (async), SQLite, Groq API, markitdown |
-| Frontend | Next.js 14, React 18, TypeScript, Tailwind CSS, Recharts |
-| Voice | Browser Web Speech API (SpeechRecognition and SpeechSynthesis) |
-
-## Project structure
+## How it works
 
 ```text
-interview-engine/
-├── backend/
-│   ├── main.py            # FastAPI app, CORS, routers, /health
-│   ├── routers/           # interview, upload, analytics, session endpoints
-│   ├── services/          # llm.py (questions, scoring, feedback, fillers), parser.py, database.py
-│   └── requirements.txt
-└── frontend/
-    ├── app/               # pages: home, setup, interview, dashboard
-    └── lib/               # api client, useVoice (STT), useTTS (TTS)
+Candidate answer ──► transcribe (faster-whisper, word timestamps)
+                       │
+         ┌─────────────┴──────────────────────────────┐
+   fast path (blocks the turn)                async job (worker)
+   quick check: follow-up needed?             speech signals: pace, pauses, fillers, pitch
+   pick next question: skill model + RAG      rubric judge: several samples, verified evidence
+   phrase it, speak it                        update the per-skill model ──► feeds later picks
 ```
 
-## Run it locally
+- **Local-first models.** Every LLM call names a role (`chat`, `judge`, `embed`).
+  `config/models.yaml` maps each role to a model, Ollama by default. Adding an API key
+  (Groq, OpenAI, Gemini, Anthropic) makes that provider available as a fallback or primary,
+  with no code changes.
+- **Retrieval.** Resumes and job descriptions are chunked by section, embedded and searched
+  with hybrid BM25 + vector search fused by Reciprocal Rank Fusion (pgvector in Postgres).
+- **Skill gap.** A skill taxonomy (`data/skills.yaml`) matches the resume against the JD
+  before the interview starts.
+- **Adaptive interviewer.** Each skill has a mastery estimate and an uncertainty, updated
+  after every scored answer (1-D Kalman update). The next question targets the most
+  important, most uncertain skill, at a difficulty matching the current estimate.
+  A fixed-order policy is included as the experimental baseline.
+- **Rubric scoring.** Answers are scored 1–5 per criterion (`data/rubrics.yaml`) by a judge
+  model, several times; the median is kept and the spread becomes a confidence value.
+  Evidence quotes must appear in the answer or they are dropped. A failed scoring call
+  is stored as *failed*, never as zero.
+- **Speech.** Context-aware filler detection ("I like Python" is not a filler), hedges,
+  words per minute, pauses and pitch variation.
+- **Privacy.** Accounts with hashed passwords and JWTs, per-user data isolation, private
+  file storage, data export and delete-everything endpoints. Video analysis is designed to
+  run in the browser so only numbers leave the device.
 
-**Backend**
+## Repository layout
+
+```text
+apps/api/        FastAPI app: auth, documents, sessions, progress; Alembic migrations
+apps/web/        Next.js frontend (v1 prototype, to be rebuilt against the new API)
+core/            Framework-free AI core, fully unit-tested
+  llm/             model config + OpenAI-compatible client, prompts (versioned)
+  rag/             chunking, hybrid retrieval, skill taxonomy + gap
+  scoring/         rubrics, judge with repeated sampling
+  speech/          fillers, prosody, faster-whisper transcription
+  interviewer/     skill model, adaptive and fixed policies
+workers/         arq background worker (ingestion, scoring, reports)
+eval/            agreement metrics and the gold-set evaluation runner
+data/            skill taxonomy, rubrics, question bank (YAML)
+config/          model routing (models.yaml)
+tests/           unit tests + an end-to-end API test
+```
+
+## Run it
+
+### With Docker (recommended)
 
 ```bash
-cd interview-engine/backend
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+cp .env.example .env          # set JWT_SECRET; API keys are optional
+docker compose up --build
 ```
 
-Create `interview-engine/backend/.env`:
+This starts Postgres + pgvector, Redis, Ollama (with your NVIDIA GPU), the API on
+`http://localhost:8000` (docs at `/docs`), the worker and the web app on `:3000`.
+The first run pulls the local models.
 
-```env
-GROQ_API_KEY=your-groq-key
-FRONTEND_URL=http://localhost:3000
-# optional
-# DATABASE_URL=sqlite+aiosqlite:///./interview_engine.db
-# UPLOAD_DIR=./uploads
-```
+**On a 6 GB GPU** the chat model (~3.5 GB) and the judge model (~6 GB) cannot both stay
+loaded, so Ollama swaps them and scoring is slower. Options: set `LLM_JUDGE_MODEL` to the
+same model as chat, run the judge on an API key, or accept the slower background scoring.
+
+### Without Docker (quick local run)
 
 ```bash
-uvicorn main:app --reload --port 8000
+pip install -r apps/api/requirements.txt
+ollama pull qwen3.5:4b && ollama pull qwen3.5:9b && ollama pull nomic-embed-text
+cd apps/api
+uvicorn app.main:app --reload       # SQLite + in-process jobs, no Redis needed
 ```
 
-**Frontend**
+Model tags change often; check `ollama list` and edit `config/models.yaml` to match.
+
+### Tests
 
 ```bash
-cd interview-engine/frontend
-npm install
-npm run dev
+python -m pytest -q tests
 ```
 
-Open http://localhost:3000. The frontend talks to http://localhost:8000 unless `NEXT_PUBLIC_API_URL` is set.
+Core tests need only `pyyaml`, `numpy`, `pydantic` and `pytest`. The API test runs when the
+API requirements are installed (CI installs them).
+
+## Evaluation (for the thesis)
+
+1. Collect answers and have at least two people rate each one on the rubric criteria.
+   Save them as `eval/gold/<name>.csv` (see `eval/gold/sample_gold.csv` for the columns).
+2. Run the judge and compare with the humans:
+
+```bash
+python -m eval.run_eval --gold eval/gold/my_gold.csv --samples 3 --label local-9b
+LLM_JUDGE_MODEL=groq/llama-3.3-70b-versatile python -m eval.run_eval --gold eval/gold/my_gold.csv --label groq-70b
+```
+
+Each run reports quadratic weighted kappa (with a bootstrap 95% CI), Spearman and MAE for
+AI vs human, alongside human vs human agreement as the ceiling, and saves full results in
+`eval/runs/`. The fixed vs adaptive policies are switched per session (`policy` field).
+
+## API overview
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/auth/register`, `/auth/login`, `/auth/refresh` | Accounts and tokens |
+| GET / PATCH | `/me` | Profile |
+| GET / DELETE | `/me/data` | Export or delete everything |
+| POST | `/documents`, `/documents/text` | Upload or paste a resume / JD (parsed in the background) |
+| GET / DELETE | `/documents/{id}`, `/documents/{id}/file` | Status, owner-only download, delete |
+| POST | `/sessions` | Start an interview; returns the skill gap and first question |
+| POST | `/sessions/{id}/answer`, `/sessions/{id}/answer/audio` | Text or spoken answer; returns the next question |
+| POST | `/sessions/{id}/end` | End early and build the report |
+| GET | `/sessions`, `/sessions/{id}`, `/sessions/{id}/report` | History, state, full report |
+| GET | `/progress` | Per-skill trends and next-session recommendation |
+| GET | `/health`, `/models` | Health; which model serves each role |
 
 ## Roadmap
 
-- [ ] Real RAG with embeddings and ChromaDB
-- [ ] Automated tests for scoring and filler detection
-- [ ] Dockerfile and one-command run
-- [ ] Eye-contact analysis
-- [ ] Demo video
+- [x] Local-first model layer with optional API providers
+- [x] Hybrid RAG, skill taxonomy and skill gap
+- [x] Rubric judge with repeated sampling and verified evidence
+- [x] Context-aware fillers, pace, pauses, pitch; faster-whisper transcription
+- [x] Adaptive interviewer (skill model) + fixed baseline
+- [x] Auth, data isolation, private storage, export/delete, rate limits
+- [x] Postgres + pgvector, Alembic, Redis worker, Docker Compose, CI
+- [x] Evaluation harness (QWK, Spearman, MAE, bootstrap CI, human ceiling)
+- [ ] New web frontend: interview room, report, progress dashboard, settings
+- [ ] Live interview over WebSocket with streamed replies and TTS
+- [ ] In-browser eye contact (MediaPipe)
+- [ ] Grow the question bank to 300+ questions
+- [ ] Gold set of human-rated answers; experiments; user study
+- [ ] Load test (k6) and observability (Langfuse, Prometheus)
 
 ## License
 
-No license has been chosen yet.
+MIT

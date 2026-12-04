@@ -1,0 +1,397 @@
+"""Interview orchestration: the fast path (answer -> next question) and the
+background jobs (score a turn, build the report). See the AI pipeline diagram
+in the project spec: the fast path never waits for the judge model."""
+from __future__ import annotations
+
+import asyncio
+import logging
+import statistics
+import uuid
+from datetime import datetime, timezone
+from functools import lru_cache
+from typing import Any
+
+from pydantic import BaseModel
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from core.interviewer import AdaptivePolicy, FixedPolicy, InterviewState, QuestionBank, SkillModel, should_follow_up
+from core.llm import LLMError
+from core.llm.prompts import (
+    PHRASE_SYSTEM, PHRASE_USER, QUICK_CHECK_SYSTEM, QUICK_CHECK_USER, REPORT_SYSTEM, REPORT_USER, REPORT_VERSION,
+)
+from core.rag import load_skills, skill_gap
+from core.scoring import rubric_for, score_answer
+from core.scoring.judge import JUDGE_VERSION
+from core.speech import analyse_timing, detect_fillers
+
+from ..models import Document, InterviewSession, SkillSnapshot, Turn, TurnScore, TurnSignals
+from ..settings import get_settings
+from .llm import get_llm
+from .retrieval import as_context, retrieve
+
+log = logging.getLogger(__name__)
+
+BEHAVIOURAL_EXTRA = ("communication", "teamwork", "problem_solving", "ownership")
+STYLES = {
+    "mixed": "friendly but professional",
+    "technical": "focused technical",
+    "hr": "warm HR",
+    "stress": "tough, sceptical senior",
+}
+
+
+@lru_cache
+def bank() -> QuestionBank:
+    return QuestionBank.load()
+
+
+@lru_cache
+def categories() -> dict[str, str]:
+    return {s.id: s.category for s in load_skills()}
+
+
+@lru_cache
+def skill_names() -> dict[str, str]:
+    return {s.id: s.name for s in load_skills()}
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+# ── small model calls on the fast path ──────────────────────────────────────
+class _Say(BaseModel):
+    say: str
+
+
+class _QuickCheck(BaseModel):
+    needs_followup: bool = False
+    reason: str = ""
+    followup_question: str = ""
+
+
+class _Generated(BaseModel):
+    question: str
+
+
+async def phrase(round_type: str, previous_answer: str, question: str, resume_context: str) -> str:
+    messages = [
+        {"role": "system", "content": PHRASE_SYSTEM.format(style=STYLES.get(round_type, STYLES["mixed"]))},
+        {"role": "user", "content": PHRASE_USER.format(
+            previous_answer=previous_answer[:800] or "(this is the first question)",
+            question=question, resume_context=resume_context)},
+    ]
+    try:
+        out, _ = await get_llm().chat_json("chat", messages, _Say)
+        said = out.say.strip()
+        # Guard against the model dropping the actual question.
+        return said if "?" in said and len(said) < 600 else f"{said} {question}".strip()
+    except LLMError as exc:
+        log.warning("phrasing failed, asking the bank question as written: %s", exc)
+        return ("Thanks. " if previous_answer else "") + question
+
+
+async def quick_check(round_type: str, question: str, answer: str) -> _QuickCheck:
+    messages = [
+        {"role": "system", "content": QUICK_CHECK_SYSTEM.format()},
+        {"role": "user", "content": QUICK_CHECK_USER.format(
+            style=STYLES.get(round_type, STYLES["mixed"]), question=question, answer=answer[:2000])},
+    ]
+    try:
+        out, _ = await get_llm().chat_json("chat", messages, _QuickCheck)
+        return out
+    except LLMError:
+        # Model unavailable: fall back to a length heuristic.
+        short = len(answer.split()) < 25
+        return _QuickCheck(needs_followup=short, reason="short answer",
+                           followup_question="Could you give me a specific example and what you personally did?" if short else "")
+
+
+async def generate_question(skill: str, difficulty: int, resume_context: str) -> str:
+    level = {1: "basic", 2: "intermediate", 3: "advanced"}.get(difficulty, "intermediate")
+    messages = [
+        {"role": "system", "content": "Write one interview question. Reply with JSON only: {\"question\": \"...\"}"},
+        {"role": "user", "content": f"Skill: {skill_names().get(skill, skill)}\nLevel: {level}\n"
+                                    f"Candidate background: {resume_context}"},
+    ]
+    try:
+        out, _ = await get_llm().chat_json("judge", messages, _Generated)
+        return out.question.strip()
+    except LLMError:
+        return f"Tell me about a time you used {skill_names().get(skill, skill)} and what you learned."
+
+
+# ── session lifecycle ───────────────────────────────────────────────────────
+def _skill_model_for(resume_md: str, jd_md: str) -> tuple[SkillModel, dict[str, Any]]:
+    gap = skill_gap(resume_md, jd_md)
+    cats = categories()
+    required = [(h.skill.id, h.weight) for h in gap.required if cats[h.skill.id] != "behavioural"]
+    if not required:  # thin JD: interview on the technical skills the resume shows
+        required = [(h.skill.id, 0.7) for h in gap.shown if cats[h.skill.id] != "behavioural"][:4]
+    behavioural = list(BEHAVIOURAL_EXTRA) + [h.skill.id for h in gap.required if cats[h.skill.id] == "behavioural"]
+    model = SkillModel.from_priors(required, shown_in_resume=[h.skill.id for h in gap.shown], extra=behavioural)
+    summary = {
+        "coverage": gap.coverage,
+        "required": [{"id": h.skill.id, "name": h.skill.name, "weight": h.weight} for h in gap.required],
+        "matched": [h.skill.id for h in gap.matched],
+        "missing": [{"id": h.skill.id, "name": h.skill.name, "evidence": h.evidence[:1]} for h in gap.missing],
+    }
+    return model, summary
+
+
+async def _next_seq(db: AsyncSession, session_id: uuid.UUID) -> int:
+    current = await db.scalar(select(func.max(Turn.seq)).where(Turn.session_id == session_id))
+    return (current or 0) + 1
+
+
+async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillModel,
+                     previous_answer: str) -> Turn | None:
+    turns = (await db.execute(select(Turn).where(Turn.session_id == session.id).order_by(Turn.seq))).scalars().all()
+    main = [t for t in turns if not t.is_followup]
+    state = InterviewState(
+        round_type=session.round_type,
+        max_questions=session.max_questions,
+        asked=[t.bank_question_id or f"generated-{t.seq}" for t in main],
+        asked_skills=[t.skill for t in main],
+    )
+    policy = FixedPolicy() if session.policy == "fixed" else AdaptivePolicy()
+    nxt = policy.choose(model, bank(), state, categories())
+    if nxt is None:
+        return None
+
+    query = f"{skill_names().get(nxt.skill, nxt.skill)} {nxt.question.text if nxt.question else ''}"
+    resume_ctx = as_context(await retrieve(db, [session.resume_id], query, k=2), max_chars=600)
+    if nxt.question is not None:
+        base_text, qtype, bank_id = nxt.question.text, nxt.question.type, nxt.question.id
+    else:
+        base_text = await generate_question(nxt.skill, nxt.difficulty, resume_ctx)
+        qtype = "behavioural" if categories().get(nxt.skill) == "behavioural" else "technical"
+        bank_id = None
+
+    said = await phrase(session.round_type, previous_answer, base_text, resume_ctx)
+    turn = Turn(
+        session_id=session.id, seq=await _next_seq(db, session.id), skill=nxt.skill, question_type=qtype,
+        difficulty=nxt.difficulty, bank_question_id=bank_id, is_followup=False, question_text=said,
+        policy_reason=nxt.reason,
+    )
+    db.add(turn)
+    await db.flush()
+    return turn
+
+
+async def start_session(db: AsyncSession, *, user_id: uuid.UUID, resume: Document, jd: Document,
+                        round_type: str, max_questions: int, role_title: str, policy: str) -> tuple[InterviewSession, Turn]:
+    model, gap_summary = _skill_model_for(resume.markdown or "", jd.markdown or "")
+    session = InterviewSession(
+        user_id=user_id, resume_id=resume.id, jd_id=jd.id, role_title=role_title, round_type=round_type,
+        max_questions=max_questions, policy=policy, skill_gap=gap_summary, skill_state=model.snapshot(),
+        models_used=get_llm().config.describe(),
+    )
+    db.add(session)
+    await db.flush()
+    first = await _plan_next(db, session, model, previous_answer="")
+    if first is None:
+        raise ValueError("No questions available for this interview setup.")
+    await db.commit()
+    return session, first
+
+
+async def _locked_session(db: AsyncSession, session_id: uuid.UUID) -> InterviewSession | None:
+    # populate_existing: always re-read the row, never trust a stale copy in the identity map.
+    stmt = select(InterviewSession).where(InterviewSession.id == session_id).execution_options(populate_existing=True)
+    if get_settings().is_postgres:
+        stmt = stmt.with_for_update()   # two quick submits cannot both advance the interview
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+async def current_turn(db: AsyncSession, session_id: uuid.UUID) -> Turn | None:
+    return (await db.execute(
+        select(Turn).where(Turn.session_id == session_id, Turn.answered_at.is_(None)).order_by(Turn.seq.desc())
+    )).scalars().first()
+
+
+def build_signals(turn_id: int, answer: str, words: list[dict] | None, eye_contact_pct: float | None) -> TurnSignals:
+    fillers = detect_fillers(answer)
+    sig = TurnSignals(
+        turn_id=turn_id, words=fillers.total_words, filler_count=fillers.total_fillers,
+        filler_rate_pct=fillers.filler_rate_pct, fillers=fillers.found, hedges=fillers.hedges,
+        eye_contact_pct=eye_contact_pct, spoken=bool(words),
+    )
+    if words:
+        timing = analyse_timing(words)
+        sig.wpm, sig.pause_count = timing.wpm, timing.pause_count
+        sig.long_pause_count, sig.mean_pause_s = timing.long_pause_count, timing.mean_pause_s
+    return sig
+
+
+async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str, *,
+                        words: list[dict] | None = None, eye_contact_pct: float | None = None,
+                        pitch_variation_st: float | None = None, audio_key: str | None = None) -> dict[str, Any]:
+    turn = await current_turn(db, session.id)
+    if turn is None:
+        raise LookupError("There is no open question in this session.")
+
+    turn.answer_text, turn.answered_at, turn.audio_key = answer.strip(), utcnow(), audio_key
+    signals = build_signals(turn.id, answer, words, eye_contact_pct)
+    signals.pitch_variation_st = pitch_variation_st
+    db.add(signals)
+
+    # Follow-up or move on? Count follow-ups already asked on this main question.
+    turns = (await db.execute(select(Turn).where(Turn.session_id == session.id).order_by(Turn.seq))).scalars().all()
+    followups = 0
+    for t in reversed(turns):
+        if not t.is_followup:
+            break
+        followups += 1
+
+    check, next_turn = await quick_check(session.round_type, turn.question_text, answer), None
+    if should_follow_up(check.needs_followup, followups, session.round_type) and check.followup_question.strip():
+        next_turn = Turn(
+            session_id=session.id, seq=turn.seq + 1, skill=turn.skill, question_type=turn.question_type,
+            difficulty=turn.difficulty, is_followup=True, question_text=check.followup_question.strip(),
+            policy_reason=f"follow-up: {check.reason}",
+        )
+        db.add(next_turn)
+        await db.flush()
+    else:
+        model = SkillModel.from_snapshot(session.skill_state or {})
+        next_turn = await _plan_next(db, session, model, previous_answer=answer)
+
+    done = next_turn is None
+    if done:
+        session.status, session.ended_at = "scoring", utcnow()
+    await db.commit()
+    main_asked = sum(1 for t in turns if not t.is_followup) + (1 if next_turn is not None and not next_turn.is_followup else 0)
+    return {"answered_turn_id": turn.id, "next_turn": next_turn, "done": done,
+            "progress": {"asked": min(main_asked, session.max_questions), "total": session.max_questions}}
+
+
+async def end_early(db: AsyncSession, session: InterviewSession) -> None:
+    open_turn = await current_turn(db, session.id)
+    if open_turn is not None:
+        await db.delete(open_turn)
+    session.status, session.ended_at = "scoring", utcnow()
+    await db.commit()
+
+
+# ── background jobs ─────────────────────────────────────────────────────────
+async def score_turn(db: AsyncSession, turn_id: int) -> None:
+    claimed = await db.execute(
+        update(Turn).where(Turn.id == turn_id, Turn.score_status == "pending").values(score_status="scoring")
+    )
+    await db.commit()
+    if claimed.rowcount == 0:
+        return   # already scored or being scored by another worker
+
+    turn = await db.get(Turn, turn_id)
+    session = await db.get(InterviewSession, turn.session_id)
+    rubric = rubric_for(turn.question_type)
+    jd_ctx = as_context(await retrieve(db, [session.jd_id], turn.question_text, k=2), max_chars=600)
+    # Score against the question that was actually asked (follow-ups included).
+    result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
+                                role_title=session.role_title, jd_context=jd_ctx)
+
+    turn.score_status, turn.overall, turn.confidence = result.status, result.overall, result.confidence
+    turn.feedback, turn.model_answer_hint = result.feedback or None, result.model_answer_hint or None
+    for c in result.criteria.values():
+        db.add(TurnScore(turn_id=turn.id, criterion=c.name, score=c.score, std=c.std, evidence=c.evidence,
+                         evidence_verified=c.evidence_verified, reason=c.reason, samples=c.samples,
+                         model=result.model, prompt_version=result.prompt_version or JUDGE_VERSION,
+                         rubric_version=result.rubric_version or rubric.version))
+
+    if result.status in ("ok", "no_answer") and result.overall is not None:
+        locked = await _locked_session(db, session.id)
+        model = SkillModel.from_snapshot(locked.skill_state or {})
+        est = model.update(turn.skill, result.overall / 100.0, result.confidence)
+        locked.skill_state = model.snapshot()
+        db.add(SkillSnapshot(user_id=locked.user_id, session_id=locked.id, skill=turn.skill,
+                             mastery=est.mastery, variance=est.variance))
+    await db.commit()
+
+
+class _PracticeItem(BaseModel):
+    skill: str
+    why: str
+    how: str
+
+
+class _ReportOut(BaseModel):
+    summary: str
+    strengths: list[str] = []
+    practice_next: list[_PracticeItem] = []
+
+
+def _mean(values: list[float | None]) -> float | None:
+    vals = [v for v in values if v is not None]
+    return round(statistics.fmean(vals), 1) if vals else None
+
+
+async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
+    session = await db.get(InterviewSession, session_id)
+    if session is None:
+        return
+    turn_ids = (await db.execute(select(Turn.id).where(Turn.session_id == session_id,
+                                                       Turn.answered_at.is_not(None)))).scalars().all()
+    for tid in turn_ids:
+        await score_turn(db, tid)
+    for _ in range(60):   # wait for turns another worker is still scoring
+        busy = await db.scalar(select(func.count()).where(Turn.session_id == session_id, Turn.score_status == "scoring"))
+        if not busy:
+            break
+        await asyncio.sleep(2)
+
+    await db.refresh(session)
+    turns = (await db.execute(select(Turn).where(Turn.session_id == session_id, Turn.answered_at.is_not(None))
+                              .order_by(Turn.seq))).scalars().all()
+    scores = (await db.execute(select(TurnScore).where(TurnScore.turn_id.in_([t.id for t in turns])))).scalars().all()
+    signals = (await db.execute(select(TurnSignals).where(TurnSignals.turn_id.in_([t.id for t in turns])))).scalars().all()
+
+    by_criterion: dict[str, list[float]] = {}
+    for s in scores:
+        by_criterion.setdefault(s.criterion, []).append(s.score)
+    spoken = [s for s in signals if s.spoken]
+    speech = {
+        "avg_wpm": _mean([s.wpm for s in spoken]),
+        "filler_rate_pct": _mean([s.filler_rate_pct for s in signals]),
+        "long_pauses": sum(s.long_pause_count or 0 for s in spoken),
+        "eye_contact_pct": _mean([s.eye_contact_pct for s in signals]),
+        "pitch_variation_st": _mean([s.pitch_variation_st for s in spoken]),
+    }
+    skills = {k: round(v["mastery"], 2) for k, v in (session.skill_state or {}).items() if v.get("observations")}
+    overall = _mean([t.overall for t in turns])
+
+    lines = []
+    for t in turns:
+        crit = ", ".join(f"{s.criterion} {s.score:g}" for s in scores if s.turn_id == t.id)
+        lines.append(f"- Q: {t.question_text}\n  scores: {crit or t.score_status}\n  feedback: {t.feedback or ''}")
+    narrative: dict[str, Any]
+    try:
+        out, _ = await get_llm().chat_json("judge", [
+            {"role": "system", "content": REPORT_SYSTEM.format()},
+            {"role": "user", "content": REPORT_USER.format(role=session.role_title or "not specified",
+                                                           turns="\n".join(lines)[:6000], speech=speech, skills=skills)},
+        ], _ReportOut)
+        narrative = out.model_dump()
+    except LLMError as exc:
+        log.warning("report narrative failed: %s", exc)
+        weakest = sorted(skills.items(), key=lambda kv: kv[1])[:3]
+        narrative = {
+            "summary": "Your detailed scores are below. The written summary could not be generated this time.",
+            "strengths": [],
+            "practice_next": [{"skill": skill_names().get(k, k), "why": "Lowest estimated level in this session.",
+                               "how": "Practise two more questions on this skill."} for k, _ in weakest],
+        }
+
+    session.report = {
+        "overall": overall,
+        "criteria": {k: round(statistics.fmean(v), 2) for k, v in by_criterion.items()},
+        "speech": speech,
+        "skills": skills,
+        "failed_turns": [t.id for t in turns if t.score_status == "failed"],
+        "prompt_version": REPORT_VERSION,
+        **narrative,
+    }
+    session.overall_score, session.status = overall, "completed"
+    session.ended_at = session.ended_at or utcnow()
+    await db.commit()

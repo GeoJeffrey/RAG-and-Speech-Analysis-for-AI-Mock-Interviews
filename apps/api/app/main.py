@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import sys
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -14,6 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from .db import Base, engine  # noqa: E402
+from .jobs import run_periodically  # noqa: E402
 from .routers import auth, documents, me, progress, sessions, system  # noqa: E402
 from .settings import get_settings  # noqa: E402
 
@@ -28,7 +30,14 @@ async def lifespan(app: FastAPI):
         # Quick local runs on SQLite create tables directly; Postgres uses Alembic migrations.
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+    # Daily audio clean-up. With Redis the arq worker runs it as a cron job;
+    # without Redis, run it here: once now, then every 24 h.
+    retention = None if settings.redis_url else asyncio.create_task(run_periodically("delete_old_audio"))
     yield
+    if retention is not None:
+        retention.cancel()
+        with suppress(asyncio.CancelledError):
+            await retention
     await engine.dispose()
 
 

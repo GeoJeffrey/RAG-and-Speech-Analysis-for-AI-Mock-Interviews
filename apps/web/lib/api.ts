@@ -1,200 +1,241 @@
 /**
- * api.ts — All backend API calls
- * Single axios instance, typed responses, clean error handling.
+ * Typed client for the interview API. Tokens live in localStorage; a 401
+ * triggers one refresh attempt, then the user is sent to /login.
  */
-import axios, { AxiosError } from "axios";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-declare const process: {
-  env: {
-    NEXT_PUBLIC_API_URL?: string;
+// ── types ────────────────────────────────────────────────────────────────────
+export type RoundType = "mixed" | "technical" | "hr" | "stress";
+
+export interface Me { id: string; email: string; name: string; target_role: string; level: string }
+
+export interface DocumentInfo {
+  id: string;
+  kind: "resume" | "jd";
+  filename: string;
+  status: "pending" | "ready" | "failed";
+  error: string | null;
+  skills: { id: string; weight: number; evidence: string[] }[] | null;
+  created_at: string;
+  preview: string | null;
+}
+
+export interface Turn {
+  id: number;
+  seq: number;
+  skill: string;
+  question_type: string;
+  is_followup: boolean;
+  question_text: string;
+}
+
+export interface SkillGap {
+  coverage: number;
+  required: { id: string; name: string; weight: number }[];
+  matched: string[];
+  missing: { id: string; name: string; evidence: string[] }[];
+}
+
+export interface SessionStart { session_id: string; skill_gap: SkillGap; first_turn: Turn }
+
+export interface SessionState {
+  id: string;
+  status: "active" | "scoring" | "completed";
+  round_type: RoundType;
+  role_title: string;
+  max_questions: number;
+  skill_gap: SkillGap | null;
+  turns: (Turn & { answer_text: string | null })[];
+  open_turn: Turn | null;
+}
+
+export interface AnswerResult {
+  done: boolean;
+  next_turn: Turn | null;
+  progress: { asked: number; total: number };
+  transcript?: string | null;
+}
+
+export interface Criterion { name: string; score: number; evidence: string; reason: string }
+
+export interface ReportTurn {
+  seq: number;
+  skill: string;
+  question_type: string;
+  is_followup: boolean;
+  question: string;
+  answer: string | null;
+  score_status: "pending" | "scoring" | "ok" | "failed" | "no_answer";
+  overall: number | null;
+  confidence: number | null;
+  feedback: string | null;
+  model_answer_hint: string | null;
+  criteria: Criterion[];
+  signals: {
+    wpm: number | null;
+    filler_rate_pct: number;
+    fillers: Record<string, number> | null;
+    hedges: Record<string, number> | null;
+    pause_count: number | null;
+    eye_contact_pct: number | null;
+  } | null;
+}
+
+export interface Report {
+  status: "active" | "scoring" | "completed";
+  overall: number | null;
+  skill_gap: SkillGap | null;
+  models_used: Record<string, { active: string | null; mode: string }> | null;
+  report: null | {
+    overall: number | null;
+    criteria: Record<string, number>;
+    speech: {
+      avg_wpm: number | null;
+      filler_rate_pct: number | null;
+      long_pauses: number;
+      eye_contact_pct: number | null;
+      pitch_variation_st: number | null;
+    };
+    skills: Record<string, number>;
+    summary: string;
+    strengths: string[];
+    practice_next: { skill: string; why: string; how: string }[];
+    failed_turns: number[];
   };
-};
+  turns: ReportTurn[];
+}
 
-// ── Axios instance ────────────────────────────────────────────────────────────
+export interface SessionSummary {
+  id: string;
+  role_title: string;
+  round_type: RoundType;
+  status: string;
+  overall_score: number | null;
+  started_at: string;
+  ended_at: string | null;
+}
 
-const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000",
-  timeout: 30_000,                        // 30s — Groq can be slow on first call
-  headers: { "Content-Type": "application/json" },
-});
+export interface Progress {
+  sessions: { id: string; at: string; overall: number | null; round_type: string }[];
+  skills: { id: string; name: string; history: { at: string; mastery: number; sd: number }[] }[];
+  recommendation: { focus_skills: { id: string; name: string; mastery: number }[]; round_type: string; note: string };
+}
 
-// Unwrap error messages from FastAPI's { detail: "..." } format
-api.interceptors.response.use(
-  (res) => res,
-  (err: AxiosError<{ detail?: string }>) => {
-    const msg = err.response?.data?.detail || err.message || "Unknown error";
-    return Promise.reject(new Error(msg));
+export type ModelsInUse = Record<string, { active: string | null; candidates: string[]; mode: string }>;
+
+// ── token storage ────────────────────────────────────────────────────────────
+const ACCESS = "ie_access";
+const REFRESH = "ie_refresh";
+
+export function isSignedIn(): boolean {
+  return typeof window !== "undefined" && !!localStorage.getItem(ACCESS);
+}
+
+function saveTokens(t: { access_token: string; refresh_token: string }) {
+  localStorage.setItem(ACCESS, t.access_token);
+  localStorage.setItem(REFRESH, t.refresh_token);
+}
+
+export function signOut() {
+  localStorage.removeItem(ACCESS);
+  localStorage.removeItem(REFRESH);
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
   }
-);
-
-// ── Types ─────────────────────────────────────────────────────────────────────
-
-export type InterviewMode = "standard" | "stress";
-export type DocType       = "resume" | "jd" | "prep_material";
-
-export interface User {
-  user_id:  number;
-  email:    string;
-  name:     string;
-  existing: boolean;
 }
 
-export interface Document {
-  doc_id:       number;
-  filename:     string;
-  doc_type:     DocType;
-  char_count:   number;
-  token_est:    number;
-  text_preview: string;
+async function tryRefresh(): Promise<boolean> {
+  const refresh = localStorage.getItem(REFRESH);
+  if (!refresh) return false;
+  const res = await fetch(`${API_URL}/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: refresh }),
+  });
+  if (!res.ok) return false;
+  saveTokens(await res.json());
+  return true;
 }
 
-export interface Question {
-  id:              number;
-  question:        string;
-  type:            "technical" | "behavioural" | "stress";
-  topic:           string;
-  difficulty:      "easy" | "medium" | "hard";
-  follow_up_hint:  string;
+async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+  const headers = new Headers(init.headers);
+  const token = typeof window !== "undefined" ? localStorage.getItem(ACCESS) : null;
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(0, "Cannot reach the server. Is the API running on " + API_URL + "?");
+  }
+  if (res.status === 401 && retry && (await tryRefresh())) return request<T>(path, init, false);
+  if (res.status === 401) {
+    signOut();
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) window.location.href = "/login";
+  }
+  if (!res.ok) {
+    let message = res.statusText;
+    try {
+      const body = await res.json();
+      message = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? body);
+    } catch { /* not JSON */ }
+    throw new ApiError(res.status, message);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
 }
 
-export interface CreateSessionPayload {
-  user_id:       number;
-  title:         string;
-  resume_text:   string;
-  jd_text:       string;
-  mode:          InterviewMode;
-  num_questions: number;
-  extra_context?: string;
-}
+const json = (body: unknown) => JSON.stringify(body);
 
-export interface SessionCreated {
-  session_id:      number;
-  questions:       Question[];
-  opening_message: string;
-}
+// ── endpoints ────────────────────────────────────────────────────────────────
+export const api = {
+  async register(email: string, password: string, name: string, consent: boolean) {
+    saveTokens(await request("/auth/register", { method: "POST", body: json({ email, password, name, consent }) }, false));
+  },
+  async login(email: string, password: string) {
+    saveTokens(await request("/auth/login", { method: "POST", body: json({ email, password }) }, false));
+  },
+  me: () => request<Me>("/me"),
+  updateMe: (patch: Partial<Pick<Me, "name" | "target_role" | "level">>) =>
+    request<Me>("/me", { method: "PATCH", body: json(patch) }),
+  exportData: () => request<unknown>("/me/data"),
+  deleteAccount: () => request<void>("/me/data", { method: "DELETE" }),
+  models: () => request<ModelsInUse>("/models"),
 
-export interface AnswerResponse {
-  action:               "ask_followup" | "next_question" | "end_interview";
-  interviewer_message:  string;
-  scoring: {
-    score:              number;
-    strengths:          string[];
-    weaknesses:         string[];
-    one_line_feedback:  string;
-    model_answer_hint:  string;
-  };
-  filler_stats: {
-    found:             Record<string, number>;
-    total_fillers:     number;
-    total_words:       number;
-    filler_rate_pct:   number;
-    fluency_score:     number;
-  };
-  current_q_index:  number;
-  total_questions:  number;
-}
+  documents: () => request<DocumentInfo[]>("/documents"),
+  document: (id: string) => request<DocumentInfo>(`/documents/${id}`),
+  uploadDocument(kind: "resume" | "jd", file: File) {
+    const form = new FormData();
+    form.append("kind", kind);
+    form.append("file", file);
+    return request<DocumentInfo>("/documents", { method: "POST", body: form });
+  },
+  pasteDocument: (kind: "resume" | "jd", text: string, title: string) =>
+    request<DocumentInfo>("/documents/text", { method: "POST", body: json({ kind, text, title }) }),
+  deleteDocument: (id: string) => request<void>(`/documents/${id}`, { method: "DELETE" }),
 
-export interface SessionReport {
-  session: {
-    id:            number;
-    title:         string;
-    mode:          InterviewMode;
-    overall_score: number | null;
-    started_at:    string;
-    ended_at:      string | null;
-  };
-  analytics: {
-    fluency_score:       number | null;
-    avg_answer_quality:  number | null;
-    filler_word_count:   number | null;
-    filler_word_rate:    number | null;
-    total_words:         number | null;
-    skill_gaps:          Array<{ skill: string; severity: "high"|"medium"|"low"; advice: string }>;
-    improvement_tips:    Array<{ tip: string; priority: "high"|"medium"|"low"; how: string }>;
-    detailed_feedback:   string;
-  };
-  answer_scores: Array<{
-    answer:      string;
-    score:       number | null;
-    feedback:    string | null;
-    filler_words: Record<string, number> | null;
-  }>;
-}
-
-export interface UserOverview {
-  total_sessions:     number;
-  completed_sessions: number;
-  avg_score:          number | null;
-  avg_fluency:        number | null;
-  sessions: Array<{
-    id:            number;
-    title:         string;
-    mode:          InterviewMode;
-    status:        string;
-    overall_score: number | null;
-    started_at:    string;
-    ended_at:      string | null;
-    fluency_score: number | null;
-    filler_rate:   number | null;
-  }>;
-}
-
-// ── User ──────────────────────────────────────────────────────────────────────
-
-export const createOrGetUser = (email: string, name: string): Promise<User> =>
-  api.post("/api/session/user", { email, name }).then((r) => r.data);
-
-// ── Upload ────────────────────────────────────────────────────────────────────
-
-export const uploadDocument = (
-  file: File,
-  userId: number,
-  docType: DocType,
-  onProgress?: (pct: number) => void,
-): Promise<Document> => {
-  const form = new FormData();
-  form.append("file",    file);
-  form.append("user_id", String(userId));
-  form.append("doc_type", docType);
-
-  return api.post("/api/upload/document", form, {
-    headers: { "Content-Type": "multipart/form-data" },
-    onUploadProgress: onProgress
-      ? (e) => onProgress(Math.round((e.loaded / (e.total ?? 1)) * 100))
-      : undefined,
-  }).then((r) => r.data);
+  startSession: (body: { resume_id: string; jd_id: string; role_title: string; round_type: RoundType; max_questions: number }) =>
+    request<SessionStart>("/sessions", { method: "POST", body: json(body) }),
+  session: (id: string) => request<SessionState>(`/sessions/${id}`),
+  sessions: () => request<SessionSummary[]>("/sessions"),
+  answerText: (id: string, text: string, eyeContactPct?: number | null) =>
+    request<AnswerResult>(`/sessions/${id}/answer`, {
+      method: "POST",
+      body: json({ text, eye_contact_pct: eyeContactPct ?? null }),
+    }),
+  answerAudio(id: string, audio: Blob, eyeContactPct?: number | null) {
+    const form = new FormData();
+    form.append("audio", audio, "answer.webm");
+    if (eyeContactPct != null) form.append("eye_contact_pct", String(eyeContactPct));
+    return request<AnswerResult>(`/sessions/${id}/answer/audio`, { method: "POST", body: form });
+  },
+  endSession: (id: string) => request<{ status: string }>(`/sessions/${id}/end`, { method: "POST" }),
+  report: (id: string) => request<Report>(`/sessions/${id}/report`),
+  progress: () => request<Progress>("/progress"),
 };
 
-export const listDocuments = (userId: number) =>
-  api.get(`/api/upload/document/${userId}`).then((r) => r.data);
-
-export const getDocumentText = (userId: number, docId: number): Promise<{ doc_id: number; text: string }> =>
-  api.get(`/api/upload/document/${userId}/${docId}/text`).then((r) => r.data);
-
-// ── Interview session ─────────────────────────────────────────────────────────
-
-export const createSession = (payload: CreateSessionPayload): Promise<SessionCreated> =>
-  api.post("/api/interview/session", payload).then((r) => r.data);
-
-export const submitAnswer = (
-  sessionId: number,
-  answerText: string,
-): Promise<AnswerResponse> =>
-  api.post("/api/interview/answer", {
-    session_id:  sessionId,
-    answer_text: answerText,
-  }).then((r) => r.data);
-
-export const endSession = (sessionId: number): Promise<{ report: SessionReport["analytics"]; scores: number[] }> =>
-  api.post(`/api/interview/session/${sessionId}/end`).then((r) => r.data);
-
-export const getSession = (sessionId: number) =>
-  api.get(`/api/interview/session/${sessionId}`).then((r) => r.data);
-
-// ── Analytics ─────────────────────────────────────────────────────────────────
-
-export const getUserOverview = (userId: number): Promise<UserOverview> =>
-  api.get(`/api/analytics/user/${userId}/overview`).then((r) => r.data);
-
-export const getSessionReport = (sessionId: number): Promise<SessionReport> =>
-  api.get(`/api/analytics/session/${sessionId}/report`).then((r) => r.data);
+export const skillLabel = (id: string) => id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());

@@ -1,0 +1,63 @@
+# Model routing: local first, API keys optional.
+#
+# Every LLM call names a ROLE (chat, judge, embed). Each role has a primary
+# model and optional fallbacks, written as "<provider>/<model>".
+# A provider whose API key is missing is skipped, so with no keys at all
+# everything runs locally through Ollama.
+#
+# Override any role from the environment without editing this file:
+#   LLM_CHAT_MODEL=groq/llama-3.1-8b-instant
+#   LLM_JUDGE_MODEL=ollama/qwen3.5:9b
+#   LLM_EMBED_MODEL=ollama/nomic-embed-text
+#
+# Model tags change often. Check `ollama list` / the Ollama library and each
+# provider's model page before relying on a name below.
+
+providers:
+  ollama:
+    base_url: ${OLLAMA_BASE_URL:-http://localhost:11434/v1}
+    api_key_env: null          # no key needed
+    json_mode: true
+  groq:
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    json_mode: true
+  openai:
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    json_mode: true
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    json_mode: true
+  anthropic:
+    base_url: https://api.anthropic.com/v1
+    api_key_env: ANTHROPIC_API_KEY
+    json_mode: false           # rely on prompt + validation instead
+
+roles:
+  # Live interview turns: must be fast. 3-4B models fit a 6 GB laptop GPU.
+  chat:
+    primary: ollama/qwen3.5:4b
+    fallbacks: [groq/llama-3.1-8b-instant]
+    temperature: 0.6
+    max_tokens: 400
+    timeout_s: 30
+
+  # Rubric scoring, reports, question writing: runs in the background job,
+  # so it can be slower. Use the largest model your GPU can hold.
+  judge:
+    primary: ollama/qwen3.5:9b
+    fallbacks: [groq/llama-3.3-70b-versatile]
+    temperature: 0.2
+    max_tokens: 900
+    timeout_s: 120
+    samples: 3                 # repeated scoring, median taken
+
+  # Embeddings for RAG. Changing this model means re-embedding everything,
+  # and `dimensions` must match the database vector column.
+  embed:
+    primary: ollama/nomic-embed-text
+    fallbacks: []
+    dimensions: 768
+    timeout_s: 60

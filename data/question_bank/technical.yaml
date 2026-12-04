@@ -1,0 +1,104 @@
+# Technical questions. `skill` ids come from data/skills.yaml.
+# Seed set: grow this to 300+ (see README, "Question bank") before the experiments.
+questions:
+  - {id: py-1, skill: python, type: technical, difficulty: 1, text: "What is the difference between a list and a tuple in Python, and when would you use each?"}
+  - {id: py-2, skill: python, type: technical, difficulty: 2, text: "Explain how Python's generators work and give a case where you would use one."}
+  - {id: py-3, skill: python, type: technical, difficulty: 3, text: "How does the Global Interpreter Lock affect multithreaded Python code, and how would you work around it for CPU-heavy work?"}
+
+  - {id: java-1, skill: java, type: technical, difficulty: 1, text: "What is the difference between an interface and an abstract class in Java?"}
+  - {id: java-2, skill: java, type: technical, difficulty: 2, text: "How does garbage collection work in the JVM at a high level?"}
+  - {id: java-3, skill: java, type: technical, difficulty: 3, text: "How would you find and fix a memory leak in a long-running Java service?"}
+
+  - {id: js-1, skill: javascript, type: technical, difficulty: 1, text: "What is the difference between let, const and var in JavaScript?"}
+  - {id: js-2, skill: javascript, type: technical, difficulty: 2, text: "Explain the JavaScript event loop and how promises are scheduled."}
+  - {id: js-3, skill: javascript, type: technical, difficulty: 3, text: "How would you debug a page that becomes slow after being open for an hour?"}
+
+  - {id: ts-1, skill: typescript, type: technical, difficulty: 1, text: "What does TypeScript add on top of JavaScript, and what does it not protect you from at runtime?"}
+  - {id: ts-2, skill: typescript, type: technical, difficulty: 2, text: "Explain generics in TypeScript with an example from your own code."}
+
+  - {id: cpp-1, skill: cpp, type: technical, difficulty: 1, text: "What is the difference between a pointer and a reference in C++?"}
+  - {id: cpp-2, skill: cpp, type: technical, difficulty: 2, text: "What is RAII and why does it matter in C++?"}
+  - {id: cpp-3, skill: cpp, type: technical, difficulty: 3, text: "Explain move semantics and when a move constructor is called."}
+
+  - {id: sql-1, skill: sql, type: technical, difficulty: 1, text: "What is the difference between an INNER JOIN and a LEFT JOIN?"}
+  - {id: sql-2, skill: sql, type: technical, difficulty: 2, text: "How would you find the second highest salary in each department?"}
+  - {id: sql-3, skill: sql, type: technical, difficulty: 3, text: "A query that used to take 50 ms now takes 5 seconds. How do you investigate?"}
+
+  - {id: dsa-1, skill: dsa, type: technical, difficulty: 1, text: "When would you use a hash map instead of an array, and what are the trade-offs?"}
+  - {id: dsa-2, skill: dsa, type: technical, difficulty: 2, text: "How would you detect a cycle in a linked list? What is the time and space complexity?"}
+  - {id: dsa-3, skill: dsa, type: technical, difficulty: 3, text: "Design a data structure that supports insert, delete and get-random in constant time."}
+
+  - {id: oop-1, skill: oop, type: technical, difficulty: 1, text: "Explain encapsulation, inheritance and polymorphism with a short example."}
+  - {id: oop-2, skill: oop, type: technical, difficulty: 2, text: "When would you prefer composition over inheritance? Give an example."}
+  - {id: oop-3, skill: oop, type: technical, difficulty: 3, text: "Pick a design pattern you have used in a real project. What problem did it solve and what did it cost?"}
+
+  - {id: os-1, skill: os, type: technical, difficulty: 1, text: "What is the difference between a process and a thread?"}
+  - {id: os-2, skill: os, type: technical, difficulty: 2, text: "What is a deadlock, and how can you prevent one?"}
+  - {id: os-3, skill: os, type: technical, difficulty: 3, text: "Explain how virtual memory and paging work, and what happens on a page fault."}
+
+  - {id: net-1, skill: networking, type: technical, difficulty: 1, text: "What happens when you type a URL into a browser and press enter?"}
+  - {id: net-2, skill: networking, type: technical, difficulty: 2, text: "Compare TCP and UDP. When would you choose UDP?"}
+  - {id: net-3, skill: networking, type: technical, difficulty: 3, text: "How does TLS establish a secure connection, step by step?"}
+
+  - {id: db-1, skill: dbms, type: technical, difficulty: 1, text: "What is a primary key and why do tables need one?"}
+  - {id: db-2, skill: dbms, type: technical, difficulty: 2, text: "How does an index speed up a query, and when can an index make things slower?"}
+  - {id: db-3, skill: dbms, type: technical, difficulty: 3, text: "Explain transaction isolation levels and a bug each one prevents."}
+
+  - {id: be-1, skill: backend, type: technical, difficulty: 1, text: "What makes an API RESTful? Give an example of a good endpoint design."}
+  - {id: be-2, skill: backend, type: technical, difficulty: 2, text: "How would you add authentication to an API, and where would you store the tokens?"}
+  - {id: be-3, skill: backend, type: technical, difficulty: 3, text: "An endpoint gets 100 times more traffic overnight. What breaks first and what do you change?"}
+
+  - {id: fe-1, skill: frontend, type: technical, difficulty: 1, text: "What is the virtual DOM in React and why does React use it?"}
+  - {id: fe-2, skill: frontend, type: technical, difficulty: 2, text: "When would you use useEffect, and what are common mistakes with it?"}
+  - {id: fe-3, skill: frontend, type: technical, difficulty: 3, text: "How would you make a slow React page with a large list fast again?"}
+
+  - {id: sd-1, skill: system_design, type: technical, difficulty: 1, text: "What is caching, and where would you put a cache in a typical web app?"}
+  - {id: sd-2, skill: system_design, type: technical, difficulty: 2, text: "Design a URL shortener. Walk me through the main components."}
+  - {id: sd-3, skill: system_design, type: technical, difficulty: 3, text: "Design a system that sends personalised notifications to 10 million users a day."}
+
+  - {id: cloud-1, skill: cloud, type: technical, difficulty: 1, text: "What is the difference between IaaS, PaaS and SaaS? Give an example of each."}
+  - {id: cloud-2, skill: cloud, type: technical, difficulty: 2, text: "How would you deploy a web app on AWS so it survives one server failing?"}
+  - {id: cloud-3, skill: cloud, type: technical, difficulty: 3, text: "Your cloud bill doubled this month. How do you find out why and bring it down?"}
+
+  - {id: devops-1, skill: devops, type: technical, difficulty: 1, text: "What problem does Docker solve? What is the difference between an image and a container?"}
+  - {id: devops-2, skill: devops, type: technical, difficulty: 2, text: "Describe a CI/CD pipeline you have built or would build. What runs at each stage?"}
+  - {id: devops-3, skill: devops, type: technical, difficulty: 3, text: "How would you roll out a risky change to production with no downtime and a fast rollback?"}
+
+  - {id: test-1, skill: testing, type: technical, difficulty: 1, text: "What is the difference between unit tests and integration tests?"}
+  - {id: test-2, skill: testing, type: technical, difficulty: 2, text: "How do you test code that calls an external API?"}
+  - {id: test-3, skill: testing, type: technical, difficulty: 3, text: "Your test suite is slow and flaky. How do you fix it without losing coverage?"}
+
+  - {id: git-1, skill: git, type: technical, difficulty: 1, text: "What is the difference between git merge and git rebase?"}
+  - {id: git-2, skill: git, type: technical, difficulty: 2, text: "You committed a secret to a public repo. What do you do?"}
+
+  - {id: sec-1, skill: security, type: technical, difficulty: 1, text: "What is SQL injection and how do you prevent it?"}
+  - {id: sec-2, skill: security, type: technical, difficulty: 2, text: "How should passwords be stored, and why is plain hashing not enough?"}
+  - {id: sec-3, skill: security, type: technical, difficulty: 3, text: "How would you find out whether users of an app can see each other's data?"}
+
+  - {id: ml-1, skill: ml, type: technical, difficulty: 1, text: "What is overfitting and how do you detect it?"}
+  - {id: ml-2, skill: ml, type: technical, difficulty: 2, text: "Your classifier has 98% accuracy but the business says it is useless. What might be going on?"}
+  - {id: ml-3, skill: ml, type: technical, difficulty: 3, text: "How would you design an evaluation for a model whose errors have very different costs?"}
+
+  - {id: dl-1, skill: dl, type: technical, difficulty: 1, text: "What does an activation function do in a neural network?"}
+  - {id: dl-2, skill: dl, type: technical, difficulty: 2, text: "Explain how a convolutional layer works and why it suits images."}
+  - {id: dl-3, skill: dl, type: technical, difficulty: 3, text: "Explain self-attention in transformers. Why did it replace RNNs for most language tasks?"}
+
+  - {id: nlp-1, skill: nlp, type: technical, difficulty: 1, text: "What is tokenisation, and why does it matter for language models?"}
+  - {id: nlp-2, skill: nlp, type: technical, difficulty: 2, text: "How would you build a classifier for customer support tickets?"}
+
+  - {id: cv-1, skill: cv, type: technical, difficulty: 1, text: "What is the difference between image classification, object detection and segmentation?"}
+  - {id: cv-2, skill: cv, type: technical, difficulty: 2, text: "How does a detector like YOLO produce bounding boxes, and what is non-max suppression?"}
+  - {id: cv-3, skill: cv, type: technical, difficulty: 3, text: "Your detector works in simulation but fails on real camera images. How do you close the gap?"}
+
+  - {id: llm-1, skill: llm, type: technical, difficulty: 1, text: "What is retrieval-augmented generation and what problem does it solve?"}
+  - {id: llm-2, skill: llm, type: technical, difficulty: 2, text: "How would you evaluate whether an LLM application is giving good answers?"}
+  - {id: llm-3, skill: llm, type: technical, difficulty: 3, text: "When would you fine-tune a model instead of using RAG or better prompts? What are the risks?"}
+
+  - {id: da-1, skill: data_analysis, type: technical, difficulty: 1, text: "How would you handle missing values in a dataset?"}
+  - {id: da-2, skill: data_analysis, type: technical, difficulty: 2, text: "A metric dropped 20% last week. How do you find out why?"}
+
+  - {id: mlops-1, skill: mlops, type: technical, difficulty: 2, text: "How would you deploy a trained model and know when it starts performing worse?"}
+  - {id: mlops-2, skill: mlops, type: technical, difficulty: 3, text: "Design a pipeline that retrains and safely releases a model every week."}
+
+  - {id: go-1, skill: go, type: technical, difficulty: 2, text: "How do goroutines and channels work, and how are they different from threads?"}
+  - {id: cs-1, skill: csharp, type: technical, difficulty: 2, text: "Explain async and await in C# and a common mistake people make with them."}

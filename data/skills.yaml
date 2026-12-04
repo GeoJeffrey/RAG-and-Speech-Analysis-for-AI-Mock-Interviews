@@ -1,0 +1,47 @@
+# Skill taxonomy used to match resumes against job descriptions and to drive
+# the adaptive interviewer. `aliases` are matched case-insensitively as whole
+# words. Add skills freely; ids must stay stable once sessions reference them.
+skills:
+  # Programming languages
+  - {id: python, name: Python, category: language, aliases: [python, python3, py]}
+  - {id: java, name: Java, category: language, aliases: [java, jvm]}
+  - {id: javascript, name: JavaScript, category: language, aliases: [javascript, js, ecmascript, es6]}
+  - {id: typescript, name: TypeScript, category: language, aliases: [typescript, ts]}
+  - {id: cpp, name: C++, category: language, aliases: [c++, cpp]}
+  - {id: csharp, name: "C#", category: language, aliases: ["c#", csharp, .net, dotnet]}
+  - {id: go, name: Go, category: language, aliases: [golang]}
+  - {id: sql, name: SQL, category: language, aliases: [sql, postgresql, postgres, mysql, sqlite, t-sql, pl/sql]}
+
+  # Computer science fundamentals
+  - {id: dsa, name: Data structures and algorithms, category: fundamentals, aliases: [data structures, algorithms, dsa, leetcode, competitive programming, time complexity]}
+  - {id: oop, name: Object-oriented design, category: fundamentals, aliases: [oop, object-oriented, object oriented, design patterns, solid principles]}
+  - {id: os, name: Operating systems, category: fundamentals, aliases: [operating systems, operating system, linux internals, multithreading, concurrency]}
+  - {id: networking, name: Computer networks, category: fundamentals, aliases: [computer networks, networking, tcp/ip, tcp, http, dns]}
+  - {id: dbms, name: Database design, category: fundamentals, aliases: [dbms, database design, normalization, indexing, transactions, nosql, mongodb]}
+
+  # Engineering
+  - {id: backend, name: Backend development, category: engineering, aliases: [backend, back-end, rest api, rest apis, fastapi, django, flask, spring boot, express, node.js, nodejs, microservices]}
+  - {id: frontend, name: Frontend development, category: engineering, aliases: [frontend, front-end, react, next.js, nextjs, angular, vue, html, css, tailwind]}
+  - {id: system_design, name: System design, category: engineering, aliases: [system design, scalability, distributed systems, load balancing, caching, high availability]}
+  - {id: cloud, name: Cloud platforms, category: engineering, aliases: [aws, azure, gcp, google cloud, cloud computing, ec2, s3, lambda]}
+  - {id: devops, name: DevOps and CI/CD, category: engineering, aliases: [devops, ci/cd, docker, kubernetes, k8s, github actions, jenkins, terraform]}
+  - {id: testing, name: Testing, category: engineering, aliases: [unit testing, testing, pytest, junit, jest, test-driven, tdd, selenium]}
+  - {id: git, name: Git and version control, category: engineering, aliases: [git, github, gitlab, version control]}
+  - {id: security, name: Security, category: engineering, aliases: [security, cybersecurity, owasp, authentication, encryption, penetration testing, siem]}
+
+  # Data and AI
+  - {id: ml, name: Machine learning, category: ai, aliases: [machine learning, ml, scikit-learn, sklearn, xgboost, regression, classification]}
+  - {id: dl, name: Deep learning, category: ai, aliases: [deep learning, neural networks, pytorch, tensorflow, keras, cnn, rnn, transformers]}
+  - {id: nlp, name: NLP, category: ai, aliases: [nlp, natural language processing, text classification, named entity recognition, hugging face, huggingface]}
+  - {id: cv, name: Computer vision, category: ai, aliases: [computer vision, opencv, yolo, yolov8, object detection, image segmentation]}
+  - {id: llm, name: LLMs and GenAI, category: ai, aliases: [llm, llms, large language models, generative ai, genai, rag, retrieval-augmented generation, prompt engineering, langchain, llamaindex, fine-tuning]}
+  - {id: data_analysis, name: Data analysis, category: ai, aliases: [data analysis, pandas, numpy, data visualization, excel, power bi, tableau, statistics]}
+  - {id: mlops, name: MLOps, category: ai, aliases: [mlops, model deployment, mlflow, model monitoring, feature store]}
+
+  # Behavioural
+  - {id: teamwork, name: Teamwork, category: behavioural, aliases: [teamwork, team player, collaboration, cross-functional]}
+  - {id: communication, name: Communication, category: behavioural, aliases: [communication, presentation, stakeholder, written communication]}
+  - {id: leadership, name: Leadership, category: behavioural, aliases: [leadership, led a team, mentoring, mentored, team lead]}
+  - {id: problem_solving, name: Problem solving, category: behavioural, aliases: [problem solving, problem-solving, analytical, critical thinking, debugging]}
+  - {id: ownership, name: Ownership and initiative, category: behavioural, aliases: [ownership, initiative, self-starter, proactive, end-to-end]}
+  - {id: adaptability, name: Adaptability, category: behavioural, aliases: [adaptability, fast-paced, learn quickly, quick learner, ambiguity]}

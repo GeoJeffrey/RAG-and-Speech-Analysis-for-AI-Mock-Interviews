@@ -3,7 +3,16 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Load .env into the process environment (not only into Settings), so the model
+# layer in core/ also sees API keys and LLM_* overrides. Real environment
+# variables win over .env; apps/api/.env wins over the repo-root .env.
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+load_dotenv(Path.cwd() / ".env")
+load_dotenv(_REPO_ROOT / "apps" / "api" / ".env")
+load_dotenv(_REPO_ROOT / ".env")
 
 
 class Settings(BaseSettings):

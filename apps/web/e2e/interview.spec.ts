@@ -1,0 +1,84 @@
+import { expect, test } from "@playwright/test";
+
+const RESUME = `# Asha Kumar
+## Skills
+Python, FastAPI, PostgreSQL, Docker, React
+## Experience
+Built a REST API in FastAPI serving 5,000 users; added caching that cut latency by 40%.`;
+
+const JD = `Backend Engineer
+Requirements: Python, REST APIs, SQL, system design.
+Nice to have: AWS.
+Good communication.`;
+
+const ANSWER =
+  "In my last internship I built a FastAPI service for 5,000 users. I profiled slow endpoints, " +
+  "added Redis caching and cut latency by 40 percent, then wrote tests for it.";
+
+test("a full interview from sign-up to report, then account deletion", async ({ page }) => {
+  // The settings page asks for confirmation before deleting the account.
+  page.on("dialog", (dialog) => dialog.accept());
+
+  // ── register ──────────────────────────────────────────────────────────────
+  await page.goto("/");
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await page.getByLabel("Name").fill("E2E Tester");
+  await page.getByLabel("Email").fill(`e2e-${Date.now()}@example.com`);
+  await page.getByLabel("Password").fill("password123");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/sessions\/new$/);
+
+  // ── new interview: paste a resume and a job description ───────────────────
+  await expect(page.getByRole("heading", { name: "New interview" })).toBeVisible();
+  for (const [kind, text] of [["resume", RESUME], ["jd", JD]] as const) {
+    const picker = page.getByTestId(`doc-picker-${kind}`);
+    await picker.getByRole("button", { name: "Paste text" }).click();
+    await picker.getByRole("textbox").fill(text);
+    await picker.getByRole("button", { name: "Save" }).click();
+  }
+  // Both documents are parsed and embedded before an interview can start.
+  await expect(page.getByTestId("doc-picker-resume")).toHaveAttribute("data-status", "ready");
+  await expect(page.getByTestId("doc-picker-jd")).toHaveAttribute("data-status", "ready");
+
+  await page.getByLabel("Role title").fill("Backend Engineer");
+  await page.getByLabel("Number of questions").selectOption("4");
+  await page.getByRole("button", { name: /^Mixed/ }).click();
+  await page.getByRole("button", { name: "Start interview" }).click();
+
+  // ── live interview: answer by typing until the report opens ───────────────
+  await expect(page).toHaveURL(/\/sessions\/[^/]+\/live$/);
+  await page.getByRole("button", { name: "Type" }).click();
+  let done = false;
+  for (let i = 0; i < 8 && !done; i++) {
+    await page.getByPlaceholder("Type your answer…").fill(ANSWER);
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => /\/sessions\/[^/]+\/answer$/.test(r.url()) && r.request().method() === "POST"),
+      page.getByRole("button", { name: "Send answer" }).click(),
+    ]);
+    expect(response.status()).toBe(200);
+    done = (await response.json()).done;
+  }
+  expect(done).toBe(true);
+  await expect(page).toHaveURL(/\/sessions\/[^/]+\/report$/);
+
+  // ── report: polls while answers are scored ────────────────────────────────
+  await expect(page.getByRole("heading", { name: "Interview report" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("overall-score")).toHaveText("75");   // fake judge: every criterion 4/5
+  await expect(page.getByRole("heading", { name: "Practise next" })).toBeVisible();
+
+  // ── progress page lists the interview ─────────────────────────────────────
+  await page.getByRole("navigation").getByRole("link", { name: "Progress" }).click();
+  await expect(page.getByRole("heading", { name: "Your progress" })).toBeVisible();
+  const row = page.getByRole("row", { name: /Backend Engineer/ });
+  await expect(row).toBeVisible();
+  await expect(row.getByRole("link", { name: "Report" })).toBeVisible();
+
+  // ── settings: delete the account ──────────────────────────────────────────
+  await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Delete account and data" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: "Practise interviews that adapt to you" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();   // signed out
+});

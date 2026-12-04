@@ -27,6 +27,11 @@ node_modules/
 .next/
 out/
 npm-debug.log*
+*.tsbuildinfo
+
+# Playwright
+test-results/
+playwright-report/
 
 # OS / editors
 .DS_Store

@@ -2,10 +2,7 @@
 the report, on SQLite with a fake model server. Skipped when the API
 dependencies are not installed (pip install -r apps/api/requirements.txt)."""
 import asyncio
-import hashlib
-import json
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -14,6 +11,8 @@ import pytest
 pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 pytest.importorskip("aiosqlite")
+
+from .fakes import fake_model  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
@@ -28,34 +27,6 @@ JD = """Backend Engineer
 Requirements: Python, REST APIs, SQL, system design.
 Nice to have: AWS.
 Good communication."""
-
-
-def fake_model(url: str, body: dict) -> dict:
-    if url.endswith("/embeddings"):
-        out = []
-        for i, text in enumerate(body["input"]):
-            seed = hashlib.sha256(text.encode()).digest()
-            out.append({"index": i, "embedding": [seed[j % 32] / 255.0 for j in range(768)]})
-        return {"data": out}
-    system = body["messages"][0]["content"]
-    user = body["messages"][-1]["content"]
-    if "needs a follow-up" in system:
-        content = {"needs_followup": False, "reason": "", "followup_question": ""}
-    elif "Write what you say next" in system:
-        q = re.search(r"Next question to ask: (.*)", user).group(1)
-        content = {"say": f"Thanks. {q}"}
-    elif "1 (very poor) to 10" in system:   # plain baseline judge
-        content = {"score": 7, "feedback": "Fine."}
-    elif "assessor" in system:
-        names = re.findall(r"^- (\w+):", user, flags=re.M)
-        content = {"criteria": [{"name": n, "score": 4, "evidence": "", "reason": "ok"} for n in names],
-                   "model_answer_hint": "Use an example.", "feedback": "Solid."}
-    elif "coach" in system:
-        content = {"summary": "Good session.", "strengths": ["Clear examples"],
-                   "practice_next": [{"skill": "SQL", "why": "Lowest score", "how": "Practise joins"}]}
-    else:
-        content = {"question": "Tell me about SQL indexes."}
-    return {"choices": [{"message": {"content": json.dumps(content)}}]}
 
 
 CALLS: list[tuple[str, dict]] = []   # every request the API made to the fake model

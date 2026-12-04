@@ -99,6 +99,21 @@ python -m pytest -q tests
 Core tests need only `pyyaml`, `numpy`, `pydantic` and `pytest`. The API test runs when the
 API requirements are installed (CI installs them).
 
+Browser test of a full interview (sign-up, pasted resume and JD, a typed 4-question interview,
+report, progress page, account deletion) with Playwright:
+
+```bash
+cd apps/web
+npm install
+npx playwright install chromium
+npm run e2e
+```
+
+It starts a fake OpenAI-compatible model server (`tests/fake_llm_server.py`, port 11999), the
+API on port 18000 with a fresh SQLite database in a temp folder, and a production build of the
+web app on port 13000, so no GPU, Ollama or API key is needed. It uses the repo's `.venv` Python
+if present, else `python`; set `E2E_PYTHON` to choose another. CI runs it in the `e2e` job.
+
 ## Evaluation (for the thesis)
 
 1. Collect answers and have at least two people rate each one on the rubric criteria.

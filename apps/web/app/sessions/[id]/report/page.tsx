@@ -119,7 +119,8 @@ export default function ReportPage() {
 
       <div className="grid grid-4">
         <div className="card stat"><div className="label">Overall</div>
-          <div className="value" style={{ color: scoreColour(r.overall) }}>{fmt(r.overall)}</div><div className="hint">out of 100</div></div>
+          <div className="value" data-testid="overall-score" style={{ color: scoreColour(r.overall) }}>{fmt(r.overall)}</div>
+          <div className="hint">out of 100</div></div>
         <div className="card stat"><div className="label">Pace</div>
           <div className="value">{fmt(r.speech.avg_wpm)}</div><div className="hint">words per minute (120–160 is comfortable)</div></div>
         <div className="card stat"><div className="label">Filler words</div>

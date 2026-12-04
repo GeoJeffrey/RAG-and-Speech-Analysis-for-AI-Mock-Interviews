@@ -25,6 +25,7 @@ function DocPicker({ kind, docs, selected, onSelect, onAdded }: {
   const [error, setError] = useState("");
   const title = kind === "resume" ? "Resume" : "Job description";
   const mine = docs.filter((d) => d.kind === kind);
+  const status = docs.find((d) => d.id === selected)?.status ?? "none";
 
   async function add(fn: () => Promise<DocumentInfo>) {
     setBusy(true);
@@ -43,7 +44,7 @@ function DocPicker({ kind, docs, selected, onSelect, onAdded }: {
   }
 
   return (
-    <div className="card">
+    <div className="card" data-testid={`doc-picker-${kind}`} data-status={status}>
       <h3><FileText size={16} style={{ verticalAlign: -2 }} /> {title}</h3>
       {mine.length > 0 && (
         <select value={selected} onChange={(e) => onSelect(e.target.value)} aria-label={`Choose ${title}`}>

@@ -44,6 +44,8 @@ def fake_model(url: str, body: dict) -> dict:
     elif "Write what you say next" in system:
         q = re.search(r"Next question to ask: (.*)", user).group(1)
         content = {"say": f"Thanks. {q}"}
+    elif "1 (very poor) to 10" in system:   # plain baseline judge
+        content = {"score": 7, "feedback": "Fine."}
     elif "assessor" in system:
         names = re.findall(r"^- (\w+):", user, flags=re.M)
         content = {"criteria": [{"name": n, "score": 4, "evidence": "", "reason": "ok"} for n in names],
@@ -56,8 +58,12 @@ def fake_model(url: str, body: dict) -> dict:
     return {"choices": [{"message": {"content": json.dumps(content)}}]}
 
 
+CALLS: list[tuple[str, dict]] = []   # every request the API made to the fake model
+
+
 class _Transport:
     async def post(self, url, headers, body, timeout):
+        CALLS.append((url, body))
         return fake_model(url, body)
 
 
@@ -74,6 +80,7 @@ def client(tmp_path, monkeypatch):
 
     import app.services.llm as llm_service
     llm_service.get_llm.cache_clear()
+    CALLS.clear()
     monkeypatch.setattr(llm_service, "LLMClient", lambda cfg: LLMClient(load_config(env={}), transport=_Transport()))
 
     import httpx
@@ -135,6 +142,7 @@ def test_full_interview_flow_and_isolation(client):
             report = (await c.get(f"/sessions/{sid}/report", headers=a)).json()
             assert report["status"] == "completed"
             assert report["overall"] == 75.0
+            assert (report["retrieval_mode"], report["judge_mode"]) == ("hybrid", "rubric")   # defaults
             assert all(t["score_status"] == "ok" for t in report["turns"])
             assert report["report"]["practice_next"][0]["skill"] == "SQL"
             assert (await c.get(f"/sessions/{sid}/report", headers=b)).status_code == 404
@@ -144,6 +152,60 @@ def test_full_interview_flow_and_isolation(client):
 
             assert (await c.delete("/me/data", headers=a)).status_code == 204
             assert (await c.get("/me", headers=a)).status_code == 401
+
+    asyncio.run(flow())
+
+
+def test_experiment_arms_no_retrieval_and_plain_judge(client):
+    """retrieval_mode="none" + judge_mode="plain": the interview runs to the
+    report, no resume/JD context reaches the model, and every score row
+    records the arm that produced it."""
+    async def flow():
+        async with client() as c:
+            a = await _register(c, "arms@example.com")
+            resume = (await c.post("/documents/text", headers=a, json={"kind": "resume", "text": RESUME})).json()
+            jd = (await c.post("/documents/text", headers=a, json={"kind": "jd", "text": JD})).json()
+            start = await c.post("/sessions", headers=a, json={
+                "resume_id": resume["id"], "jd_id": jd["id"], "max_questions": 3,
+                "retrieval_mode": "none", "judge_mode": "plain"})
+            assert start.status_code == 201, start.text
+            sid = start.json()["session_id"]
+            state = (await c.get(f"/sessions/{sid}", headers=a)).json()
+            assert (state["retrieval_mode"], state["judge_mode"]) == ("none", "plain")
+            assert (await c.post("/sessions", headers=a, json={
+                "resume_id": resume["id"], "jd_id": jd["id"], "judge_mode": "fancy"})).status_code == 422
+
+            answer = "I designed the schema, wrote the FastAPI endpoints and added tests for the caching layer."
+            done, steps = False, 0
+            while not done:
+                r = await c.post(f"/sessions/{sid}/answer", headers=a, json={"text": answer})
+                assert r.status_code == 200, r.text
+                done, steps = r.json()["done"], steps + 1
+                assert steps <= 6
+
+            report = (await c.get(f"/sessions/{sid}/report", headers=a)).json()
+            assert report["status"] == "completed"
+            assert (report["retrieval_mode"], report["judge_mode"]) == ("none", "plain")
+            assert report["overall"] == 66.7                          # fake plain judge says 7/10
+            for t in report["turns"]:
+                assert t["score_status"] == "ok"
+                assert [(x["name"], x["score"]) for x in t["criteria"]] == [("overall", 7.0)]
+
+        chats = [body for url, body in CALLS if url.endswith("/chat/completions")]
+        phrasing = [b for b in chats if "Write what you say next" in b["messages"][0]["content"]]
+        judging = [b for b in chats if "1 (very poor) to 10" in b["messages"][0]["content"]]
+        assert phrasing and judging
+        assert all(b["messages"][-1]["content"].endswith("Relevant resume lines: none") for b in phrasing)
+        assert all("Relevant job requirements: not provided" in b["messages"][-1]["content"] for b in judging)
+        assert not any("assessor" in b["messages"][0]["content"] for b in chats)   # rubric judge never ran
+
+        from sqlalchemy import select
+
+        from app.db import SessionLocal
+        from app.models import TurnScore
+        async with SessionLocal() as db:
+            rows = (await db.execute(select(TurnScore))).scalars().all()
+        assert rows and {(r.judge_mode, r.retrieval_mode) for r in rows} == {("plain", "none")}
 
     asyncio.run(flow())
 

@@ -82,6 +82,10 @@ class InterviewSession(Base):
     round_type: Mapped[str] = mapped_column(String(20), default="mixed")
     policy: Mapped[str] = mapped_column(String(20), default="adaptive")   # adaptive | fixed (experiments)
     max_questions: Mapped[int] = mapped_column(Integer, default=8)
+    # Experiment switches (thesis): "none" gives the interviewer and judge no retrieved context;
+    # "plain" scores with one holistic 1-10 score instead of the rubric judge.
+    retrieval_mode: Mapped[str] = mapped_column(String(20), default="hybrid", server_default="hybrid")  # hybrid | none
+    judge_mode: Mapped[str] = mapped_column(String(20), default="rubric", server_default="rubric")      # rubric | plain
     status: Mapped[str] = mapped_column(String(20), default="active")   # active | scoring | completed
     skill_gap: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     skill_state: Mapped[dict[str, Any] | None] = mapped_column(JSON)    # SkillModel snapshot
@@ -139,6 +143,9 @@ class TurnScore(Base):
     model: Mapped[str | None] = mapped_column(String(120))
     prompt_version: Mapped[str] = mapped_column(String(50))
     rubric_version: Mapped[str] = mapped_column(String(50))
+    # Copied from the session when scored, so every score row says which experiment arm produced it.
+    judge_mode: Mapped[str] = mapped_column(String(20), default="rubric", server_default="rubric")
+    retrieval_mode: Mapped[str] = mapped_column(String(20), default="hybrid", server_default="hybrid")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

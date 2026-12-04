@@ -8,6 +8,11 @@ for the human-human baseline.
 Usage (repo root):
     python -m eval.run_eval --gold eval/gold/my_gold.csv --samples 3 --label local-9b
     LLM_JUDGE_MODEL=groq/llama-3.3-70b-versatile python -m eval.run_eval --gold ... --label groq-70b
+    python -m eval.run_eval --gold ... --judge-mode plain --label plain-baseline
+
+--judge-mode plain runs the baseline judge (one holistic 1-10 score, no rubric,
+one sample). Its overall score is mapped onto the 1-5 scale and compared with
+each item's mean human score across criteria.
 
 Each run writes eval/runs/<timestamp>-<label>.json and prints a summary table,
 so local vs API judges, rubric versions and sample counts can be compared.
@@ -26,7 +31,7 @@ from datetime import datetime
 from pathlib import Path
 
 from core.llm import LLMClient, load_config
-from core.scoring import rubric_for, score_answer
+from core.scoring import rubric_for, score_answer, score_answer_plain
 
 from .metrics import agreement_report
 
@@ -54,35 +59,63 @@ def human_agreement(ratings: dict[tuple[str, str], dict[str, float]]) -> dict | 
     return agreement_report(a, b) if len(a) >= 2 else None
 
 
-async def run(gold: Path, samples: int, label: str, limit: int | None) -> dict:
+def overall_to_five(overall: float) -> float:
+    """0-100 overall score mapped back onto the 1-5 human rating scale."""
+    return 1.0 + overall / 100.0 * 4.0
+
+
+def item_human_means(ratings: dict[tuple[str, str], dict[str, float]]) -> dict[str, float]:
+    """Each item's mean human score across criteria (criterion means averaged)."""
+    per_item: dict[str, list[float]] = defaultdict(list)
+    for (item_id, _), by_rater in ratings.items():
+        per_item[item_id].append(statistics.fmean(by_rater.values()))
+    return {k: statistics.fmean(v) for k, v in per_item.items()}
+
+
+async def run(gold: Path, samples: int, label: str, limit: int | None, judge_mode: str = "rubric") -> dict:
     items, ratings = load_gold(gold)
     client = LLMClient(load_config())
     item_ids = sorted(items)[:limit] if limit else sorted(items)
+    if judge_mode == "plain":
+        samples = 1   # the baseline is single-sample by design
 
     ai_scores: dict[tuple[str, str], float] = {}
+    ai_overall: dict[str, float] = {}
     latencies, failures, per_item = [], 0, {}
     for item_id in item_ids:
         item = items[item_id]
-        rubric = rubric_for(item["question_type"])
         started = time.perf_counter()
-        result = await score_answer(client, rubric, item["question"], item["answer"], samples=samples)
+        if judge_mode == "plain":
+            result = await score_answer_plain(client, item["question"], item["answer"])
+        else:
+            rubric = rubric_for(item["question_type"])
+            result = await score_answer(client, rubric, item["question"], item["answer"], samples=samples)
         latencies.append(time.perf_counter() - started)
         per_item[item_id] = result.as_dict()
         if result.status != "ok":
             failures += 1
             continue
+        ai_overall[item_id] = overall_to_five(result.overall)
         for name, c in result.criteria.items():
             ai_scores[(item_id, name)] = c.score
 
     ai, human = [], []
     by_criterion: dict[str, tuple[list, list]] = defaultdict(lambda: ([], []))
-    for key, by_rater in ratings.items():
-        if key[0] in item_ids and key in ai_scores:
-            mean_human = statistics.fmean(by_rater.values())
-            ai.append(ai_scores[key])
-            human.append(mean_human)
-            by_criterion[key[1]][0].append(ai_scores[key])
-            by_criterion[key[1]][1].append(mean_human)
+    if judge_mode == "plain":
+        # One holistic score per item: compare with the item's mean human score.
+        human_means = item_human_means(ratings)
+        for item_id in item_ids:
+            if item_id in ai_overall and item_id in human_means:
+                ai.append(ai_overall[item_id])
+                human.append(human_means[item_id])
+    else:
+        for key, by_rater in ratings.items():
+            if key[0] in item_ids and key in ai_scores:
+                mean_human = statistics.fmean(by_rater.values())
+                ai.append(ai_scores[key])
+                human.append(mean_human)
+                by_criterion[key[1]][0].append(ai_scores[key])
+                by_criterion[key[1]][1].append(mean_human)
 
     config = client.config.describe()
     summary = {
@@ -90,6 +123,7 @@ async def run(gold: Path, samples: int, label: str, limit: int | None) -> dict:
         "at": datetime.now().isoformat(timespec="seconds"),
         "gold": str(gold),
         "judge": config["judge"],
+        "judge_mode": judge_mode,
         "samples": samples,
         "items": len(item_ids),
         "failed_items": failures,
@@ -112,9 +146,12 @@ def main() -> None:
     p.add_argument("--samples", type=int, default=3)
     p.add_argument("--label", default="run")
     p.add_argument("--limit", type=int)
+    p.add_argument("--judge-mode", choices=["rubric", "plain"], default="rubric",
+                   help="rubric: per-criterion rubric judge (default); plain: holistic 1-10 baseline, one sample")
     args = p.parse_args()
-    s = asyncio.run(run(args.gold, args.samples, args.label, args.limit))
-    print(f"\nJudge: {s['judge']['active']} ({s['judge']['mode']}), samples={s['samples']}, "
+    s = asyncio.run(run(args.gold, args.samples, args.label, args.limit, judge_mode=args.judge_mode))
+    print(f"\nJudge: {s['judge']['active']} ({s['judge']['mode']}), judge_mode={s['judge_mode']}, "
+          f"samples={s['samples']}, "
           f"items={s['items']}, failed={s['failed_items']}, mean latency={s['latency_s_mean']} s")
     print(f"{'comparison':<16}{'n':>5}{'QWK':>8}{'95% CI':>16}{'Spearman':>10}{'MAE':>7}")
     for name in ("ai_vs_human", "human_vs_human"):

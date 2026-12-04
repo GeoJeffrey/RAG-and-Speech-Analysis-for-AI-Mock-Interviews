@@ -21,7 +21,7 @@ from core.llm.prompts import (
     PHRASE_SYSTEM, PHRASE_USER, QUICK_CHECK_SYSTEM, QUICK_CHECK_USER, REPORT_SYSTEM, REPORT_USER, REPORT_VERSION,
 )
 from core.rag import load_skills, skill_gap
-from core.scoring import rubric_for, score_answer
+from core.scoring import rubric_for, score_answer, score_answer_plain
 from core.scoring.judge import JUDGE_VERSION
 from core.speech import analyse_timing, detect_fillers
 
@@ -160,8 +160,11 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
     if nxt is None:
         return None
 
-    query = f"{skill_names().get(nxt.skill, nxt.skill)} {nxt.question.text if nxt.question else ''}"
-    resume_ctx = as_context(await retrieve(db, [session.resume_id], query, k=2), max_chars=600)
+    if session.retrieval_mode == "none":
+        resume_ctx = "none"   # experiment arm: same text as a retrieval that found nothing
+    else:
+        query = f"{skill_names().get(nxt.skill, nxt.skill)} {nxt.question.text if nxt.question else ''}"
+        resume_ctx = as_context(await retrieve(db, [session.resume_id], query, k=2), max_chars=600)
     if nxt.question is not None:
         base_text, qtype, bank_id = nxt.question.text, nxt.question.type, nxt.question.id
     else:
@@ -181,11 +184,13 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
 
 
 async def start_session(db: AsyncSession, *, user_id: uuid.UUID, resume: Document, jd: Document,
-                        round_type: str, max_questions: int, role_title: str, policy: str) -> tuple[InterviewSession, Turn]:
+                        round_type: str, max_questions: int, role_title: str, policy: str,
+                        retrieval_mode: str = "hybrid", judge_mode: str = "rubric") -> tuple[InterviewSession, Turn]:
     model, gap_summary = _skill_model_for(resume.markdown or "", jd.markdown or "")
     session = InterviewSession(
         user_id=user_id, resume_id=resume.id, jd_id=jd.id, role_title=role_title, round_type=round_type,
-        max_questions=max_questions, policy=policy, skill_gap=gap_summary, skill_state=model.snapshot(),
+        max_questions=max_questions, policy=policy, retrieval_mode=retrieval_mode, judge_mode=judge_mode,
+        skill_gap=gap_summary, skill_state=model.snapshot(),
         models_used=get_llm().config.describe(),
     )
     db.add(session)
@@ -287,10 +292,15 @@ async def score_turn(db: AsyncSession, turn_id: int) -> None:
     turn = await db.get(Turn, turn_id)
     session = await db.get(InterviewSession, turn.session_id)
     rubric = rubric_for(turn.question_type)
-    jd_ctx = as_context(await retrieve(db, [session.jd_id], turn.question_text, k=2), max_chars=600)
+    jd_ctx = "" if session.retrieval_mode == "none" else \
+        as_context(await retrieve(db, [session.jd_id], turn.question_text, k=2), max_chars=600)
     # Score against the question that was actually asked (follow-ups included).
-    result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
-                                role_title=session.role_title, jd_context=jd_ctx)
+    if session.judge_mode == "plain":
+        result = await score_answer_plain(get_llm(), turn.question_text, turn.answer_text or "",
+                                          role_title=session.role_title, jd_context=jd_ctx)
+    else:
+        result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
+                                    role_title=session.role_title, jd_context=jd_ctx)
 
     turn.score_status, turn.overall, turn.confidence = result.status, result.overall, result.confidence
     turn.feedback, turn.model_answer_hint = result.feedback or None, result.model_answer_hint or None
@@ -298,7 +308,8 @@ async def score_turn(db: AsyncSession, turn_id: int) -> None:
         db.add(TurnScore(turn_id=turn.id, criterion=c.name, score=c.score, std=c.std, evidence=c.evidence,
                          evidence_verified=c.evidence_verified, reason=c.reason, samples=c.samples,
                          model=result.model, prompt_version=result.prompt_version or JUDGE_VERSION,
-                         rubric_version=result.rubric_version or rubric.version))
+                         rubric_version=result.rubric_version or rubric.version,
+                         judge_mode=session.judge_mode, retrieval_mode=session.retrieval_mode))
 
     if result.status in ("ok", "no_answer") and result.overall is not None:
         locked = await _locked_session(db, session.id)
@@ -363,7 +374,8 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
 
     lines = []
     for t in turns:
-        crit = ", ".join(f"{s.criterion} {s.score:g}" for s in scores if s.turn_id == t.id)
+        scale = " (out of 10)" if session.judge_mode == "plain" else ""   # plain judge scores 1-10
+        crit = ", ".join(f"{s.criterion} {s.score:g}{scale}" for s in scores if s.turn_id == t.id)
         lines.append(f"- Q: {t.question_text}\n  scores: {crit or t.score_status}\n  feedback: {t.feedback or ''}")
     narrative: dict[str, Any]
     try:

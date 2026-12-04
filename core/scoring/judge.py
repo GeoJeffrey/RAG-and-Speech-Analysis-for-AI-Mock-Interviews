@@ -19,7 +19,9 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 from core.llm.client import LLMClient, LLMError
-from core.llm.prompts import JUDGE_SYSTEM, JUDGE_USER, JUDGE_VERSION
+from core.llm.prompts import (
+    JUDGE_PLAIN_SYSTEM, JUDGE_PLAIN_USER, JUDGE_PLAIN_VERSION, JUDGE_SYSTEM, JUDGE_USER, JUDGE_VERSION,
+)
 
 from .rubrics import Rubric
 
@@ -198,5 +200,74 @@ async def score_answer(
     )
 
 
-__all__ = ["CriterionScore", "JudgeOutput", "LLMError", "TurnScore", "aggregate", "evidence_in_answer",
-           "overall_from_criteria", "score_answer"]
+# ── plain baseline (experiments) ────────────────────────────────────────────
+class PlainJudgeOutput(BaseModel):
+    score: int = Field(ge=1, le=10)
+    feedback: str = ""
+
+    @field_validator("score", mode="before")
+    @classmethod
+    def _round(cls, v: Any) -> Any:
+        try:
+            return int(round(float(v)))
+        except (TypeError, ValueError):
+            return v
+
+
+PLAIN_CRITERION = "overall"
+PLAIN_RUBRIC_VERSION = "none"
+
+
+def overall_from_plain(score: float) -> float:
+    """A 1-10 holistic score mapped onto 0-100."""
+    return round((score - 1.0) / 9.0 * 100.0, 1)
+
+
+async def score_answer_plain(
+    client: LLMClient,
+    question: str,
+    answer: str,
+    *,
+    role_title: str = "",
+    jd_context: str = "",
+) -> TurnScore:
+    """Baseline judge: one overall 1-10 score, no rubric, no evidence, one
+    sample. Returns the same TurnScore shape as score_answer, with a single
+    criterion named "overall" (its score stays on the 1-10 scale)."""
+    if not answer or len(answer.split()) < 3:
+        lowest = {PLAIN_CRITERION: CriterionScore(PLAIN_CRITERION, 1.0, 0.0, "", "No substantive answer given.", False, 0)}
+        return TurnScore(
+            status="no_answer", criteria=lowest, overall=0.0, confidence=1.0,
+            feedback="No answer was given to this question.",
+            prompt_version=JUDGE_PLAIN_VERSION, rubric_version=PLAIN_RUBRIC_VERSION,
+        )
+
+    messages = [
+        {"role": "system", "content": JUDGE_PLAIN_SYSTEM.format()},
+        {"role": "user", "content": JUDGE_PLAIN_USER.format(
+            role=role_title or "not specified", jd_context=jd_context or "not provided",
+            question=question, answer=answer)},
+    ]
+    try:
+        out, call = await client.chat_json("judge", messages, PlainJudgeOutput)
+    except Exception as exc:   # a failed call has no score; never stored as 0
+        return TurnScore(status="failed", prompt_version=JUDGE_PLAIN_VERSION,
+                         rubric_version=PLAIN_RUBRIC_VERSION, error=str(exc)[:1000])
+
+    criterion = CriterionScore(name=PLAIN_CRITERION, score=float(out.score), std=0.0, evidence="",
+                               reason="", evidence_verified=False, samples=1)
+    return TurnScore(
+        status="ok",
+        criteria={PLAIN_CRITERION: criterion},
+        overall=overall_from_plain(out.score),
+        confidence=None,             # one sample: no agreement to measure
+        feedback=out.feedback.strip(),
+        model=call.model,
+        prompt_version=JUDGE_PLAIN_VERSION,
+        rubric_version=PLAIN_RUBRIC_VERSION,
+        latency_ms=call.latency_ms,
+    )
+
+
+__all__ = ["CriterionScore", "JudgeOutput", "LLMError", "PlainJudgeOutput", "TurnScore", "aggregate",
+           "evidence_in_answer", "overall_from_criteria", "overall_from_plain", "score_answer", "score_answer_plain"]

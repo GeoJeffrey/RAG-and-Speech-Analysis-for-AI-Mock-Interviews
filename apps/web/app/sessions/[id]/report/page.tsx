@@ -42,7 +42,8 @@ function TurnCard({ t }: { t: ReportTurn }) {
                 {t.criteria.map((c) => (
                   <tr key={c.name}>
                     <td>{skillLabel(c.name)}</td>
-                    <td>{c.score.toFixed(1)} / 5</td>
+                    {/* The plain baseline judge gives one "overall" score out of 10. */}
+                    <td>{c.score.toFixed(1)} / {c.name === "overall" ? 10 : 5}</td>
                     <td>
                       {c.reason}
                       {c.evidence && <div className="quote">“{c.evidence}”</div>}

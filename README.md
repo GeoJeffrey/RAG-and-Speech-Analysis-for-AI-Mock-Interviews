@@ -114,6 +114,17 @@ Each run reports quadratic weighted kappa (with a bootstrap 95% CI), Spearman an
 AI vs human, alongside human vs human agreement as the ceiling, and saves full results in
 `eval/runs/`. The fixed vs adaptive policies are switched per session (`policy` field).
 
+Two more per-session switches drive the ablations; both are stored on the session and on
+every score row:
+
+- `retrieval_mode`: `hybrid` (default) or `none`. With `none`, the interviewer gets no resume
+  context when phrasing or writing questions, and the judge gets no job-description context.
+- `judge_mode`: `rubric` (default) or `plain`. `plain` is the baseline: one holistic 1-10 score,
+  no rubric, no evidence, one sample (stored as a single `overall` criterion).
+
+The same baseline runs on the gold set with `python -m eval.run_eval --gold ... --judge-mode plain`.
+Its overall score is mapped to 1-5 and compared with each item's mean human score.
+
 ## API overview
 
 | Method | Path | Purpose |

@@ -50,3 +50,29 @@ def test_run_eval_end_to_end_with_fake_judge(monkeypatch, tmp_path, make_client)
     assert summary["ai_vs_human"]["n"] == 4
     assert summary["human_vs_human"]["n"] == 4
     assert Path(summary["output_file"]).exists()
+
+
+def test_run_eval_plain_judge_compares_item_means(monkeypatch, tmp_path, make_client):
+    import json
+
+    import eval.run_eval as run_eval
+
+    from .conftest import chat_reply
+
+    def handler(url, body):
+        prompt = body["messages"][-1]["content"]
+        return chat_reply({"score": 3 if "process and a thread" in prompt else 10})   # 1-10 scale
+
+    client, transport = make_client(handler)
+    monkeypatch.setattr(run_eval, "LLMClient", lambda cfg: client)
+    monkeypatch.setattr(run_eval, "RUNS_DIR", tmp_path)
+    summary = asyncio.run(run_eval.run(GOLD, samples=3, label="plain", limit=None, judge_mode="plain"))
+    assert summary["judge_mode"] == "plain" and summary["samples"] == 1
+    assert len(transport.calls) == 2                       # one call per item
+    assert summary["ai_vs_human"]["n"] == 2                # one comparison per item
+    assert summary["by_criterion"] == {}
+    saved = json.loads(Path(summary["output_file"]).read_text(encoding="utf-8"))
+    assert saved["judge_mode"] == "plain"
+    # g001 humans average 4.75, g002 1.75; AI 10/10 -> 5.0 and 3/10 -> ~1.89 on the 1-5 scale.
+    assert run_eval.item_human_means(run_eval.load_gold(GOLD)[1]) == {"g001": 4.75, "g002": 1.75}
+    assert run_eval.overall_to_five(100.0) == 5.0

@@ -7,6 +7,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, EmailStr, Field
 
 RoundType = Literal["mixed", "technical", "hr", "stress"]
+RetrievalMode = Literal["hybrid", "none"]
+JudgeMode = Literal["rubric", "plain"]
 
 
 class RegisterIn(BaseModel):
@@ -69,6 +71,8 @@ class SessionCreateIn(BaseModel):
     round_type: RoundType = "mixed"
     max_questions: int = Field(default=8, ge=3, le=15)
     policy: Literal["adaptive", "fixed"] = "adaptive"
+    retrieval_mode: RetrievalMode = "hybrid"
+    judge_mode: JudgeMode = "rubric"
 
 
 class TurnOut(BaseModel):

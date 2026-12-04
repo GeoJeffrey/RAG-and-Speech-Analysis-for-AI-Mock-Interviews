@@ -6,6 +6,9 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000
 
 // ── types ────────────────────────────────────────────────────────────────────
 export type RoundType = "mixed" | "technical" | "hr" | "stress";
+/** Experiment switches, fixed per session: no retrieved context, or the plain 1-10 baseline judge. */
+export type RetrievalMode = "hybrid" | "none";
+export type JudgeMode = "rubric" | "plain";
 
 export interface Me { id: string; email: string; name: string; target_role: string; level: string }
 
@@ -44,6 +47,8 @@ export interface SessionState {
   round_type: RoundType;
   role_title: string;
   max_questions: number;
+  retrieval_mode: RetrievalMode;
+  judge_mode: JudgeMode;
   skill_gap: SkillGap | null;
   turns: (Turn & { answer_text: string | null })[];
   open_turn: Turn | null;
@@ -86,6 +91,8 @@ export interface Report {
   overall: number | null;
   skill_gap: SkillGap | null;
   models_used: Record<string, { active: string | null; mode: string }> | null;
+  retrieval_mode: RetrievalMode;
+  judge_mode: JudgeMode;
   report: null | {
     overall: number | null;
     criteria: Record<string, number>;
@@ -218,7 +225,10 @@ export const api = {
     request<DocumentInfo>("/documents/text", { method: "POST", body: json({ kind, text, title }) }),
   deleteDocument: (id: string) => request<void>(`/documents/${id}`, { method: "DELETE" }),
 
-  startSession: (body: { resume_id: string; jd_id: string; role_title: string; round_type: RoundType; max_questions: number }) =>
+  startSession: (body: {
+    resume_id: string; jd_id: string; role_title: string; round_type: RoundType; max_questions: number;
+    retrieval_mode?: RetrievalMode; judge_mode?: JudgeMode;
+  }) =>
     request<SessionStart>("/sessions", { method: "POST", body: json(body) }),
   session: (id: string) => request<SessionState>(`/sessions/${id}`),
   sessions: () => request<SessionSummary[]>("/sessions"),

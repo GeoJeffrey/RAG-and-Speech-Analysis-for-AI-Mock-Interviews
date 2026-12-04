@@ -52,6 +52,21 @@ Question: {question}
 Candidate answer (transcript): {answer}"""
 
 
+# Baseline judge for the experiments: one holistic score, no rubric, no
+# evidence quotes, one sample. Compared against the rubric judge above.
+JUDGE_PLAIN_VERSION = "judge_plain/v1"
+JUDGE_PLAIN_SYSTEM = """You are an interviewer rating a candidate's answer to an interview question.
+Give one overall score from 1 (very poor) to 10 (excellent).
+Ignore accent, grammar slips and speech-to-text errors unless they block understanding.
+Reply with JSON only: {{"score": 1-10, "feedback": "<one sentence the candidate should hear>"}}"""
+
+JUDGE_PLAIN_USER = """Role being interviewed for: {role}
+Relevant job requirements: {jd_context}
+
+Question: {question}
+Candidate answer (transcript): {answer}"""
+
+
 REPORT_VERSION = "report/v1"
 REPORT_SYSTEM = """You are an interview coach writing a short, specific report for a candidate.
 Use only the scores and evidence provided; do not invent strengths or events.

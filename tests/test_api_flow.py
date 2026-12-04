@@ -65,6 +65,7 @@ class _Transport:
 def client(tmp_path, monkeypatch):
     os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{tmp_path}/test.db"
     os.environ["STORAGE_DIR"] = str(tmp_path / "storage")
+    os.environ["JWT_SECRET"] = "test-secret-" + "x" * 40
     os.environ.pop("REDIS_URL", None)
     for mod in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
         del sys.modules[mod]
@@ -119,7 +120,7 @@ def test_full_interview_flow_and_isolation(client):
             body = start.json()
             sid = body["session_id"]
             assert body["first_turn"]["question_type"] == "behavioural"
-            assert {m["id"] for m in body["skill_gap"]["missing"]} >= {"system_design"}
+            assert {m["id"] for m in body["skill_gap"]["missing"]} == {"cloud"}   # AWS is the only gap
 
             answer = ("In my last internship I built a FastAPI service for 5,000 users. I profiled slow "
                       "endpoints, added Redis caching and cut latency by 40 percent, then wrote tests for it.")

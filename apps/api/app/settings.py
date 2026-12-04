@@ -50,6 +50,6 @@ def get_settings() -> Settings:
     s = Settings()
     if s.database_url.startswith("postgresql://"):
         s.database_url = s.database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
-    if s.environment == "production" and s.jwt_secret == "change-me-in-.env":
-        raise RuntimeError("Set JWT_SECRET before running in production.")
+    if s.environment == "production" and (s.jwt_secret == "change-me-in-.env" or len(s.jwt_secret) < 32):
+        raise RuntimeError("Set JWT_SECRET to a random string of at least 32 characters before running in production.")
     return s

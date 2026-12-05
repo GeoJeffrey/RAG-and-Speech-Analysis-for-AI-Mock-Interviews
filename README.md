@@ -113,7 +113,7 @@ report, progress page, account deletion) with Playwright:
 
 ```bash
 cd apps/web
-npm install
+npm ci
 npx playwright install chromium
 npm run e2e
 ```

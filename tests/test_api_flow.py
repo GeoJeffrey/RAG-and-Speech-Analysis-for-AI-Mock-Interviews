@@ -4,6 +4,7 @@ dependencies are not installed (pip install -r apps/api/requirements.txt)."""
 import asyncio
 import os
 import sys
+import uuid
 from pathlib import Path
 
 import pytest
@@ -163,11 +164,15 @@ def test_experiment_arms_no_retrieval_and_plain_judge(client):
                 assert [(x["name"], x["score"]) for x in t["criteria"]] == [("overall", 7.0)]
 
         chats = [body for url, body in CALLS if url.endswith("/chat/completions")]
+        writing = [b["messages"][1]["content"] for b in chats if _is_qgen(b)]
         phrasing = [b for b in chats if "Write what you say next" in b["messages"][0]["content"]]
         judging = [b for b in chats if "1 (very poor) to 10" in b["messages"][0]["content"]]
-        assert phrasing and judging
+        assert writing and judging
+        assert all("Job description lines about this skill:\nnone\n" in p and
+                   "Resume lines about this skill:\nnone\n" in p for p in writing)
         assert all(b["messages"][-1]["content"].endswith("Relevant resume lines: none") for b in phrasing)
         assert all("Relevant job requirements: not provided" in b["messages"][-1]["content"] for b in judging)
+        assert all(t["grounding"] is None for t in report["turns"])   # nothing to ground in
         assert not any("assessor" in b["messages"][0]["content"] for b in chats)   # rubric judge never ran
 
         from sqlalchemy import select
@@ -177,6 +182,94 @@ def test_experiment_arms_no_retrieval_and_plain_judge(client):
         async with SessionLocal() as db:
             rows = (await db.execute(select(TurnScore))).scalars().all()
         assert rows and {(r.judge_mode, r.retrieval_mode) for r in rows} == {("plain", "none")}
+
+    asyncio.run(flow())
+
+
+def _is_qgen(body: dict) -> bool:
+    return "You write interview questions" in body["messages"][0]["content"]
+
+
+async def _run_interview(c, headers: dict, **create) -> tuple[str, dict, dict]:
+    """Paste a resume and JD, run a whole session, return (id, state, report)."""
+    resume = (await c.post("/documents/text", headers=headers, json={"kind": "resume", "text": RESUME})).json()
+    jd = (await c.post("/documents/text", headers=headers, json={"kind": "jd", "text": JD})).json()
+    start = await c.post("/sessions", headers=headers,
+                         json={"resume_id": resume["id"], "jd_id": jd["id"], "max_questions": 4, **create})
+    assert start.status_code == 201, start.text
+    sid = start.json()["session_id"]
+    answer = "I designed the schema, wrote the FastAPI endpoints and added tests for the caching layer."
+    done, steps = False, 0
+    while not done:
+        r = await c.post(f"/sessions/{sid}/answer", headers=headers, json={"text": answer})
+        assert r.status_code == 200, r.text
+        done, steps = r.json()["done"], steps + 1
+        assert steps <= 8
+    state = (await c.get(f"/sessions/{sid}", headers=headers)).json()
+    report = (await c.get(f"/sessions/{sid}/report", headers=headers)).json()
+    assert report["status"] == "completed"
+    return sid, state, report
+
+
+def test_generated_questions_are_grounded_and_recorded(client):
+    """question_source="generated" (the default): every question is written by
+    the qgen model, grounded in a real resume/JD line, and stored as such."""
+    async def flow():
+        async with client() as c:
+            a = await _register(c, "gen@example.com")
+            sid, state, report = await _run_interview(c, a, role_title="Backend Engineer")
+
+        assert state["question_source"] == report["question_source"] == "generated"
+        assert report["overall"] == 75.0
+        assert [t["question_source"] for t in report["turns"]] == ["generated"] * 4
+        for t in report["turns"]:
+            assert t["grounding"] and t["grounding_source"] in ("resume", "jd")
+            source = RESUME if t["grounding_source"] == "resume" else JD
+            assert t["grounding"].split(",")[0] in source                 # a real line, not invented
+            assert t["grounding"] in t["question"]
+        assert all(t["question"].endswith("?") for t in report["turns"])
+        assert len({t["question"] for t in report["turns"]}) == 4         # no repeats
+        assert report["turns"][1]["question"].startswith("Thanks for walking me through that.")
+
+        writing = [b["messages"][1]["content"] for url, b in CALLS if url.endswith("/chat/completions") and _is_qgen(b)]
+        assert len(writing) == 4                                          # one call per question
+        assert "Role: Backend Engineer (fresher level)" in writing[0]
+        assert "Questions already asked (do not repeat or paraphrase):\nnone" in writing[0]
+        assert report["turns"][0]["question"] in writing[1]               # later prompts list earlier questions
+        assert not any("Write what you say next" in b["messages"][0]["content"] for _, b in CALLS
+                       if "messages" in b)                                # acknowledgement merged into qgen
+
+        from sqlalchemy import select
+
+        from app.db import SessionLocal
+        from app.models import Turn
+        async with SessionLocal() as db:
+            turns = (await db.execute(select(Turn).where(Turn.session_id == uuid.UUID(sid)))).scalars().all()
+        assert {t.qgen_prompt_version for t in turns} == {"qgen/v1"}
+        assert all(t.bank_question_id is None for t in turns)
+
+    asyncio.run(flow())
+
+
+def test_junk_generated_questions_fall_back_to_the_bank(client):
+    """When the model's questions fail validation twice, the session still
+    completes, on bank questions marked "fallback"."""
+    async def flow():
+        async with client() as c:
+            a = await _register(c, "junk@example.com")
+            _, _, report = await _run_interview(c, a, role_title="Junk role")
+            bank_only = await _run_interview(c, a, role_title="Backend Engineer", question_source="bank")
+
+        assert report["question_source"] == "generated"
+        assert [t["question_source"] for t in report["turns"]] == ["fallback"] * 4
+        assert all(t["grounding"] is None for t in report["turns"])
+        writing = [b for url, b in CALLS if url.endswith("/chat/completions") and _is_qgen(b)]
+        assert len(writing) == 8                                          # each question: first try + one retry
+        assert "That question was rejected because" in writing[1]["messages"][-1]["content"]
+
+        assert bank_only[1]["question_source"] == "bank"
+        assert [t["question_source"] for t in bank_only[2]["turns"]] == ["bank"] * 4
+        assert len(writing) == 8                                          # the bank arm never calls qgen
 
     asyncio.run(flow())
 

@@ -3,7 +3,6 @@ from storage and unlinked from their turn; recent ones are kept. Skipped
 when the API dependencies are not installed."""
 import asyncio
 import os
-import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -13,36 +12,6 @@ pytest.importorskip("fastapi")
 pytest.importorskip("aiosqlite")
 
 from sqlalchemy import select  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "apps" / "api"))
-
-
-@pytest.fixture
-def api(tmp_path):
-    """Fresh app modules on a temp SQLite database and a temp storage dir."""
-    os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{tmp_path}/test.db"
-    os.environ["STORAGE_DIR"] = str(tmp_path / "storage")
-    os.environ["JWT_SECRET"] = "test-secret-" + "x" * 40
-    os.environ["AUDIO_RETENTION_DAYS"] = "30"
-    os.environ.pop("REDIS_URL", None)
-    for mod in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
-        del sys.modules[mod]
-
-    from app import jobs, models
-    from app.db import Base, SessionLocal, engine
-    from app.services import retention
-    from app.services.storage import storage
-
-    async def setup():
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-
-    asyncio.run(setup())
-    yield {"models": models, "SessionLocal": SessionLocal, "retention": retention, "storage": storage,
-           "jobs": jobs, "engine": engine}
-    asyncio.run(engine.dispose())
-    os.environ.pop("AUDIO_RETENTION_DAYS", None)
 
 
 def test_old_audio_is_deleted_and_recent_audio_kept(api):

@@ -6,6 +6,7 @@ import { api, Me, ModelsInUse, signOut } from "@/lib/api";
 
 const ROLE_HELP: Record<string, string> = {
   chat: "Runs the live conversation: follow-ups and phrasing questions",
+  qgen: "Writes each question for the role, job description and your resume",
   judge: "Scores answers on the rubric and writes the report",
   embed: "Turns resumes and job descriptions into vectors for search",
 };

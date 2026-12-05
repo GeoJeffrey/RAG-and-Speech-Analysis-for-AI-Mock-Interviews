@@ -9,6 +9,8 @@ export type RoundType = "mixed" | "technical" | "hr" | "stress";
 /** Experiment switches, fixed per session: no retrieved context, or the plain 1-10 baseline judge. */
 export type RetrievalMode = "hybrid" | "none";
 export type JudgeMode = "rubric" | "plain";
+/** "generated": questions written for this role/JD/resume (default); "bank": hand-written baseline. */
+export type QuestionSource = "generated" | "bank";
 
 export interface Me { id: string; email: string; name: string; target_role: string; level: string }
 
@@ -49,6 +51,7 @@ export interface SessionState {
   max_questions: number;
   retrieval_mode: RetrievalMode;
   judge_mode: JudgeMode;
+  question_source: QuestionSource;
   skill_gap: SkillGap | null;
   turns: (Turn & { answer_text: string | null })[];
   open_turn: Turn | null;
@@ -75,6 +78,10 @@ export interface ReportTurn {
   confidence: number | null;
   feedback: string | null;
   model_answer_hint: string | null;
+  question_source: "generated" | "bank" | "fallback";
+  /** Exact resume / job-description words the question was based on (verified), if any. */
+  grounding: string | null;
+  grounding_source: "resume" | "jd" | null;
   criteria: Criterion[];
   signals: {
     wpm: number | null;
@@ -93,6 +100,7 @@ export interface Report {
   models_used: Record<string, { active: string | null; mode: string }> | null;
   retrieval_mode: RetrievalMode;
   judge_mode: JudgeMode;
+  question_source: QuestionSource;
   report: null | {
     overall: number | null;
     criteria: Record<string, number>;
@@ -227,7 +235,7 @@ export const api = {
 
   startSession: (body: {
     resume_id: string; jd_id: string; role_title: string; round_type: RoundType; max_questions: number;
-    retrieval_mode?: RetrievalMode; judge_mode?: JudgeMode;
+    retrieval_mode?: RetrievalMode; judge_mode?: JudgeMode; question_source?: QuestionSource;
   }) =>
     request<SessionStart>("/sessions", { method: "POST", body: json(body) }),
   session: (id: string) => request<SessionState>(`/sessions/${id}`),

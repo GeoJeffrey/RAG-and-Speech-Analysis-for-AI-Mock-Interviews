@@ -44,6 +44,15 @@ roles:
     max_tokens: 400
     timeout_s: 30
 
+  # Writes each interview question for the role, JD and resume (core/interviewer/qgen.py).
+  # On the fast path like chat, so the same small model by default. Override: LLM_QGEN_MODEL.
+  qgen:
+    primary: ollama/qwen3.5:4b
+    fallbacks: [groq/llama-3.1-8b-instant]
+    temperature: 0.7
+    max_tokens: 300
+    timeout_s: 30
+
   # Rubric scoring, reports, question writing: runs in the background job,
   # so it can be slower. Use the largest model your GPU can hold.
   judge:

@@ -67,6 +67,8 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   await expect(page.getByRole("heading", { name: "Interview report" })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("overall-score")).toHaveText("75");   // fake judge: every criterion 4/5
   await expect(page.getByRole("heading", { name: "Practise next" })).toBeVisible();
+  // Questions are written for this resume and JD; the report shows what each was based on.
+  await expect(page.getByTestId("grounding").first()).toHaveText(/^Based on (your resume|the job description): “.+”$/);
 
   // ── progress page lists the interview ─────────────────────────────────────
   await page.getByRole("navigation").getByRole("link", { name: "Progress" }).click();

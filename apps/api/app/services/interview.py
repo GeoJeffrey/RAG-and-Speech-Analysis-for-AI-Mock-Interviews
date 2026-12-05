@@ -15,7 +15,10 @@ from pydantic import BaseModel
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.interviewer import AdaptivePolicy, FixedPolicy, InterviewState, QuestionBank, SkillModel, should_follow_up
+from core.interviewer import (
+    AdaptivePolicy, FixedPolicy, InterviewState, NextQuestion, QuestionBank, SkillModel, should_follow_up,
+)
+from core.interviewer import qgen
 from core.llm import LLMError
 from core.llm.prompts import (
     PHRASE_SYSTEM, PHRASE_USER, QUICK_CHECK_SYSTEM, QUICK_CHECK_USER, REPORT_SYSTEM, REPORT_USER, REPORT_VERSION,
@@ -25,7 +28,7 @@ from core.scoring import rubric_for, score_answer, score_answer_plain
 from core.scoring.judge import JUDGE_VERSION
 from core.speech import analyse_timing, detect_fillers
 
-from ..models import Document, InterviewSession, SkillSnapshot, Turn, TurnScore, TurnSignals
+from ..models import Document, InterviewSession, SkillSnapshot, Turn, TurnScore, TurnSignals, User
 from ..settings import get_settings
 from .llm import get_llm
 from .retrieval import as_context, retrieve
@@ -160,36 +163,75 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
     if nxt is None:
         return None
 
+    skill_name = skill_names().get(nxt.skill, nxt.skill)
+    default_type = nxt.question.type if nxt.question else \
+        ("behavioural" if categories().get(nxt.skill) == "behavioural" else "technical")
+    generated_mode = session.question_source == "generated"
     if session.retrieval_mode == "none":
-        resume_ctx = "none"   # experiment arm: same text as a retrieval that found nothing
+        resume_ctx = jd_ctx = "none"   # experiment arm: same text as a retrieval that found nothing
     else:
-        query = f"{skill_names().get(nxt.skill, nxt.skill)} {nxt.question.text if nxt.question else ''}"
+        query = f"{skill_name} {nxt.question.text if nxt.question else ''}"
         resume_ctx = as_context(await retrieve(db, [session.resume_id], query, k=2), max_chars=600)
-    if nxt.question is not None:
-        base_text, qtype, bank_id = nxt.question.text, nxt.question.type, nxt.question.id
-    else:
-        base_text = await generate_question(nxt.skill, nxt.difficulty, resume_ctx)
-        qtype = "behavioural" if categories().get(nxt.skill) == "behavioural" else "technical"
-        bank_id = None
+        jd_ctx = as_context(await retrieve(db, [session.jd_id], query, k=2), max_chars=600) if generated_mode else ""
 
-    said = await phrase(session.round_type, previous_answer, base_text, resume_ctx)
+    gen = None
+    if generated_mode:
+        gen = await _generated(db, session, nxt, skill_name, default_type, jd_ctx=jd_ctx, resume_ctx=resume_ctx,
+                               asked=[t.question_text for t in turns], previous_answer=previous_answer)
+    if gen is not None:
+        # One model call wrote both the acknowledgement and the question: no phrase() call needed.
+        said = f"{gen.ack or 'Thanks.'} {gen.question}" if previous_answer else gen.question
+        qtype, bank_id, source = gen.type, None, "generated"
+    else:
+        if nxt.question is not None:
+            base_text, qtype, bank_id = nxt.question.text, nxt.question.type, nxt.question.id
+            source = "fallback" if generated_mode else "bank"
+        else:   # the bank has nothing left for this skill
+            base_text = await generate_question(nxt.skill, nxt.difficulty, resume_ctx)
+            qtype, bank_id, source = default_type, None, "fallback"
+        said = await phrase(session.round_type, previous_answer, base_text, resume_ctx)
+
     turn = Turn(
         session_id=session.id, seq=await _next_seq(db, session.id), skill=nxt.skill, question_type=qtype,
         difficulty=nxt.difficulty, bank_question_id=bank_id, is_followup=False, question_text=said,
-        policy_reason=nxt.reason,
+        question_source=source, grounding=(gen.grounding or None) if gen else None,
+        grounding_source=gen.grounding_source if gen else None,
+        qgen_prompt_version=gen.prompt_version if gen else None, policy_reason=nxt.reason,
     )
     db.add(turn)
     await db.flush()
     return turn
 
 
+async def _generated(db: AsyncSession, session: InterviewSession, nxt: NextQuestion, skill_name: str,
+                     question_type: str, *, jd_ctx: str, resume_ctx: str, asked: list[str],
+                     previous_answer: str) -> qgen.GeneratedQuestion | None:
+    """A question written for this role, JD and resume, or None to fall back to the bank."""
+    user = await db.get(User, session.user_id)
+    try:
+        gen = await qgen.generate_question(
+            get_llm(), role_title=session.role_title, level=user.level if user else "fresher",
+            round_type=session.round_type, skill_name=skill_name, difficulty=nxt.difficulty,
+            question_type=question_type, jd_context=jd_ctx, resume_context=resume_ctx, asked_questions=asked,
+            examples=qgen.bank_examples(bank().questions, nxt.skill, nxt.difficulty), previous_answer=previous_answer,
+        )
+    except LLMError as exc:
+        log.warning("question generation failed, using a bank question: %s", exc)
+        return None
+    if gen is None:
+        log.info("generated question for %s failed validation twice, using a bank question", nxt.skill)
+    return gen
+
+
 async def start_session(db: AsyncSession, *, user_id: uuid.UUID, resume: Document, jd: Document,
                         round_type: str, max_questions: int, role_title: str, policy: str,
-                        retrieval_mode: str = "hybrid", judge_mode: str = "rubric") -> tuple[InterviewSession, Turn]:
+                        retrieval_mode: str = "hybrid", judge_mode: str = "rubric",
+                        question_source: str = "generated") -> tuple[InterviewSession, Turn]:
     model, gap_summary = _skill_model_for(resume.markdown or "", jd.markdown or "")
     session = InterviewSession(
         user_id=user_id, resume_id=resume.id, jd_id=jd.id, role_title=role_title, round_type=round_type,
         max_questions=max_questions, policy=policy, retrieval_mode=retrieval_mode, judge_mode=judge_mode,
+        question_source=question_source,
         skill_gap=gap_summary, skill_state=model.snapshot(),
         models_used=get_llm().config.describe(),
     )
@@ -255,7 +297,7 @@ async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str
         next_turn = Turn(
             session_id=session.id, seq=turn.seq + 1, skill=turn.skill, question_type=turn.question_type,
             difficulty=turn.difficulty, is_followup=True, question_text=check.followup_question.strip(),
-            policy_reason=f"follow-up: {check.reason}",
+            question_source=turn.question_source, policy_reason=f"follow-up: {check.reason}",
         )
         db.add(next_turn)
         await db.flush()

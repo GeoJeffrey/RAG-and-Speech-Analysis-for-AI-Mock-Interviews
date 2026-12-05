@@ -46,7 +46,7 @@ async def create_session(body: SessionCreateIn, user: User = Depends(llm_rate_li
     session, first = await interview.start_session(
         db, user_id=user.id, resume=resume, jd=jd, round_type=body.round_type,
         max_questions=body.max_questions, role_title=body.role_title or user.target_role, policy=body.policy,
-        retrieval_mode=body.retrieval_mode, judge_mode=body.judge_mode,
+        retrieval_mode=body.retrieval_mode, judge_mode=body.judge_mode, question_source=body.question_source,
     )
     return SessionStartOut(session_id=session.id, skill_gap=session.skill_gap or {}, first_turn=_turn_out(first))
 
@@ -138,6 +138,7 @@ async def get_session(session_id: uuid.UUID, user: User = Depends(current_user),
         "id": str(session.id), "status": session.status, "round_type": session.round_type,
         "role_title": session.role_title, "max_questions": session.max_questions, "skill_gap": session.skill_gap,
         "retrieval_mode": session.retrieval_mode, "judge_mode": session.judge_mode,
+        "question_source": session.question_source,
         "turns": [{**_turn_out(t).model_dump(), "answer_text": t.answer_text} for t in turns],
         "open_turn": _turn_out(open_turn).model_dump() if open_turn else None,
     }
@@ -160,12 +161,15 @@ async def get_report(session_id: uuid.UUID, user: User = Depends(current_user),
         "models_used": session.models_used,
         "retrieval_mode": session.retrieval_mode,
         "judge_mode": session.judge_mode,
+        "question_source": session.question_source,
         "turns": [
             {
                 "seq": t.seq, "skill": t.skill, "question_type": t.question_type, "is_followup": t.is_followup,
                 "question": t.question_text, "answer": t.answer_text, "score_status": t.score_status,
                 "overall": t.overall, "confidence": t.confidence, "feedback": t.feedback,
                 "model_answer_hint": t.model_answer_hint,
+                "question_source": t.question_source,
+                "grounding": t.grounding, "grounding_source": t.grounding_source,
                 "criteria": [{"name": s.criterion, "score": s.score, "evidence": s.evidence, "reason": s.reason}
                              for s in scores if s.turn_id == t.id],
                 "signals": None if t.id not in signals else {

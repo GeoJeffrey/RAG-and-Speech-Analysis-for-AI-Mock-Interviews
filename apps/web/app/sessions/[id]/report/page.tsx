@@ -29,6 +29,11 @@ function TurnCard({ t }: { t: ReportTurn }) {
         )}
       </div>
       <p style={{ fontWeight: 600, lineHeight: 1.5 }}>{t.question}</p>
+      {t.grounding && (
+        <p className="muted small" data-testid="grounding" style={{ marginTop: -6 }}>
+          Based on {t.grounding_source === "jd" ? "the job description" : "your resume"}: “{t.grounding}”
+        </p>
+      )}
       {t.feedback && <p className="muted" style={{ marginTop: 0 }}>{t.feedback}</p>}
       <button className="btn small" onClick={() => setOpen(!open)}>{open ? "Hide details" : "Show answer and scores"}</button>
       {open && (

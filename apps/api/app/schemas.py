@@ -9,6 +9,7 @@ from pydantic import BaseModel, EmailStr, Field
 RoundType = Literal["mixed", "technical", "hr", "stress"]
 RetrievalMode = Literal["hybrid", "none"]
 JudgeMode = Literal["rubric", "plain"]
+QuestionSource = Literal["generated", "bank"]
 
 
 class RegisterIn(BaseModel):
@@ -73,6 +74,7 @@ class SessionCreateIn(BaseModel):
     policy: Literal["adaptive", "fixed"] = "adaptive"
     retrieval_mode: RetrievalMode = "hybrid"
     judge_mode: JudgeMode = "rubric"
+    question_source: QuestionSource = "generated"
 
 
 class TurnOut(BaseModel):

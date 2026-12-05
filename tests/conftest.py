@@ -1,4 +1,6 @@
+import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Callable
@@ -41,3 +43,36 @@ def make_client():
         return LLMClient(config=config, transport=transport), transport
 
     return _make
+
+
+@pytest.fixture
+def api(tmp_path):
+    """Fresh API app modules on a temp SQLite database and a temp storage dir
+    (skipped when the API dependencies are not installed)."""
+    pytest.importorskip("fastapi")
+    pytest.importorskip("aiosqlite")
+    api_dir = str(ROOT / "apps" / "api")
+    if api_dir not in sys.path:
+        sys.path.insert(0, api_dir)
+    os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{tmp_path}/test.db"
+    os.environ["STORAGE_DIR"] = str(tmp_path / "storage")
+    os.environ["JWT_SECRET"] = "test-secret-" + "x" * 40
+    os.environ["AUDIO_RETENTION_DAYS"] = "30"
+    os.environ.pop("REDIS_URL", None)
+    for mod in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
+        del sys.modules[mod]
+
+    from app import jobs, models
+    from app.db import Base, SessionLocal, engine
+    from app.services import retention
+    from app.services.storage import storage
+
+    async def setup():
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
+    asyncio.run(setup())
+    yield {"models": models, "SessionLocal": SessionLocal, "retention": retention, "storage": storage,
+           "jobs": jobs, "engine": engine}
+    asyncio.run(engine.dispose())
+    os.environ.pop("AUDIO_RETENTION_DAYS", None)

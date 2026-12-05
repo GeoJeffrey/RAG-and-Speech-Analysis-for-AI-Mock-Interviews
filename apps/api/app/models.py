@@ -86,6 +86,10 @@ class InterviewSession(Base):
     # "plain" scores with one holistic 1-10 score instead of the rubric judge.
     retrieval_mode: Mapped[str] = mapped_column(String(20), default="hybrid", server_default="hybrid")  # hybrid | none
     judge_mode: Mapped[str] = mapped_column(String(20), default="rubric", server_default="rubric")      # rubric | plain
+    # "generated": the model writes each question for this role/JD/resume; "bank": hand-written
+    # questions only (RQ1 baseline). Sessions from before this switch were bank sessions (migration 0003).
+    question_source: Mapped[str] = mapped_column(String(20), default="generated",
+                                                 server_default="generated")                         # generated | bank
     status: Mapped[str] = mapped_column(String(20), default="active")   # active | scoring | completed
     skill_gap: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     skill_state: Mapped[dict[str, Any] | None] = mapped_column(JSON)    # SkillModel snapshot
@@ -112,6 +116,12 @@ class Turn(Base):
     bank_question_id: Mapped[str | None] = mapped_column(String(50))
     is_followup: Mapped[bool] = mapped_column(Boolean, default=False)
     question_text: Mapped[str] = mapped_column(Text)               # what was actually said
+    # Where the question text came from: generated (qgen), bank, or fallback (generation failed,
+    # or the bank had no question left). Follow-ups keep the source of the question they follow.
+    question_source: Mapped[str] = mapped_column(String(20), default="bank", server_default="bank")
+    grounding: Mapped[str | None] = mapped_column(Text)            # verified resume/JD quote the question is based on
+    grounding_source: Mapped[str | None] = mapped_column(String(10))   # resume | jd
+    qgen_prompt_version: Mapped[str | None] = mapped_column(String(50))
     policy_reason: Mapped[str] = mapped_column(Text, default="")
     answer_text: Mapped[str | None] = mapped_column(Text)
     audio_key: Mapped[str | None] = mapped_column(String(255))

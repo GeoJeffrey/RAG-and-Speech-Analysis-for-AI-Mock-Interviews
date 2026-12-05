@@ -30,6 +30,51 @@ Next question to ask: {question}
 Relevant resume lines: {resume_context}"""
 
 
+# Question generation: the policy picks skill, difficulty and type; this
+# prompt writes the question for this role, job description and resume. It
+# also writes the short acknowledgement of the previous answer, so the fast
+# path needs one model call per question instead of two.
+QGEN_VERSION = "qgen/v1"
+QGEN_SYSTEM = """You write interview questions for a mock job interview, one at a time.
+Write the next question for the target skill, at the difficulty asked for:
+  1 = fundamentals (core concepts, explained in the candidate's own words)
+  2 = applied (how they used it or would use it in a realistic situation)
+  3 = design and trade-offs (choosing between approaches, scaling, failure cases)
+Rules:
+- Exactly one question, ending with "?". No lists, no "and also", no multi-part questions.
+- Concrete and answerable out loud in 2-3 minutes. Not a yes/no question.
+- Ground it in the job description or the resume when they mention this skill, e.g.
+  "In your mango-detection project you used YOLOv8; how would you ...?"
+- Never invent resume details. Only refer to what the resume or job lines say.
+- Do not repeat or paraphrase a question already asked.
+- The example questions show the style and level only; do not copy them.
+Also write "ack": one short neutral sentence acknowledging the previous answer
+(no praise, no score, no question); empty if there is no previous answer.
+Reply with JSON only:
+{{"ack": "<sentence or empty>", "question": "<the question>", "type": "technical|behavioural|situational",
+  "grounding": "<exact words copied from the resume or job lines that the question is based on, or empty>"}}"""
+
+QGEN_USER = """Role: {role} ({level} level)
+Interview style: {style}
+Target skill: {skill}
+Difficulty: {difficulty}
+Question type: {question_type}
+
+Job description lines about this skill:
+{jd_context}
+
+Resume lines about this skill:
+{resume_context}
+
+Questions already asked (do not repeat or paraphrase):
+{asked}
+
+Example questions for this skill (style only, do not copy):
+{examples}
+
+Previous answer (may be empty): {previous_answer}"""
+
+
 JUDGE_VERSION = "judge/v1"
 JUDGE_SYSTEM = """You are a strict, fair interview assessor. Score the candidate's answer
 against the rubric. Use the full 1-5 scale with the anchors given; 3 means adequate.

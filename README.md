@@ -18,11 +18,12 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
          ┌─────────────┴──────────────────────────────┐
    fast path (blocks the turn)                async job (worker)
    quick check: follow-up needed?             speech signals: pace, pauses, fillers, pitch
-   pick next question: skill model + RAG      rubric judge: several samples, verified evidence
-   phrase it, speak it                        update the per-skill model ──► feeds later picks
+   pick skill + difficulty: skill model       rubric judge: several samples, verified evidence
+   write the question: qgen model + RAG       update the per-skill model ──► feeds later picks
+   speak it
 ```
 
-- **Local-first models.** Every LLM call names a role (`chat`, `judge`, `embed`).
+- **Local-first models.** Every LLM call names a role (`chat`, `qgen`, `judge`, `embed`).
   `config/models.yaml` maps each role to a model, Ollama by default. Adding an API key
   (Groq, OpenAI, Gemini, Anthropic) makes that provider available as a fallback or primary,
   with no code changes.
@@ -34,6 +35,14 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
   after every scored answer (1-D Kalman update). The next question targets the most
   important, most uncertain skill, at a difficulty matching the current estimate.
   A fixed-order policy is included as the experimental baseline.
+- **Questions written for you.** The policy decides the skill, difficulty and question type;
+  a model (`qgen` role, `core/interviewer/qgen.py`) writes the question from the job
+  description and resume lines about that skill, avoiding anything already asked, with two
+  hand-written bank questions as style examples. A question must be one question ending in
+  "?", 8-60 words and not a near-duplicate of an earlier one; the resume or JD words it is
+  based on are kept only if they really appear there, and the report shows them
+  ("Based on your resume: …"). If a question fails these checks twice, the interviewer asks
+  a bank question instead.
 - **Rubric scoring.** Answers are scored 1–5 per criterion (`data/rubrics.yaml`) by a judge
   model, several times; the median is kept and the spread becomes a confidence value.
   Evidence quotes must appear in the answer or they are dropped. A failed scoring call
@@ -139,6 +148,17 @@ every score row:
 
 The same baseline runs on the gold set with `python -m eval.run_eval --gold ... --judge-mode plain`.
 Its overall score is mapped to 1-5 and compared with each item's mean human score.
+
+`question_source` is `generated` (default) or `bank` (hand-written questions only, the RQ1
+baseline). Each turn records where its text came from (`generated`, `bank`, or `fallback`
+when generation failed) and the resume/JD words it was based on. For RQ1, export questions
+for human rating and summarise the ratings (mean and bootstrap 95% CI per source and per
+retrieval mode):
+
+```bash
+python -m eval.question_relevance export --sessions 40 --out eval/gold/questions.csv
+python -m eval.question_relevance report eval/gold/questions_r1.csv eval/gold/questions_r2.csv
+```
 
 ## API overview
 

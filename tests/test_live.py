@@ -204,3 +204,20 @@ def test_recorded_answer_is_transcribed_then_answered(api, monkeypatch):
     report = _wait_for_report(tc, headers, sid)
     first = report["turns"][0]
     assert first["answer"] == ANSWER and first["signals"]["eye_contact_pct"] == 55
+
+
+def test_interrupt_flags_the_question_being_asked(api):
+    tc, _ = api
+    token, headers, sid = _start(tc)
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        _until(ws, "turn")
+        ws.send_json({"type": "interrupt"})            # talked over the first question
+        ws.send_json({"type": "text_answer", "text": ANSWER})
+        _until(ws, "turn")
+        ws.send_json({"type": "text_answer", "text": ANSWER})   # second question heard out
+        _until(ws, "turn", "done")
+        ws.send_json({"type": "end"})
+        _until(ws, "done")
+    report = _wait_for_report(tc, headers, sid)
+    assert [t["interrupted"] for t in report["turns"]] == [True, False]

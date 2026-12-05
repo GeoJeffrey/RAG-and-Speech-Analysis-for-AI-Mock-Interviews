@@ -13,6 +13,7 @@ from sqlalchemy import (
     JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.sql.expression import false as sa_false
 
 from .db import Base
 from .settings import get_settings
@@ -127,6 +128,8 @@ class Turn(Base):
     transcribe_ms: Mapped[int | None] = mapped_column(Integer)
     first_say_ms: Mapped[int | None] = mapped_column(Integer)
     turn_ms: Mapped[int | None] = mapped_column(Integer)
+    # The candidate started talking while the interviewer was still asking this question (barge-in).
+    interrupted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     policy_reason: Mapped[str] = mapped_column(Text, default="")
     answer_text: Mapped[str | None] = mapped_column(Text)
     audio_key: Mapped[str | None] = mapped_column(String(255))

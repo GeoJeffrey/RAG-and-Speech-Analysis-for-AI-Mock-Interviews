@@ -88,3 +88,61 @@ export function useSpeech() {
 
   return { speak, stop, speaking, enabled, setEnabled };
 }
+
+/**
+ * Keep the microphone open while `active` (voice mode) and report its level:
+ * `level` (0..1, for the meter) as state, and every reading to `onLevel`
+ * (for voice-activity detection). The same stream is reused for recording.
+ */
+export function useMic(active: boolean) {
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [level, setLevel] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const onLevel = useRef<((rms: number, dtMs: number) => void) | null>(null);
+
+  useEffect(() => {
+    if (!active || typeof navigator === "undefined" || !navigator.mediaDevices) return;
+    let stopped = false;
+    let ctx: AudioContext | null = null;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let mic: MediaStream | null = null;
+    (async () => {
+      try {
+        mic = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+        if (stopped) { mic.getTracks().forEach((t) => t.stop()); return; }
+        ctx = new AudioContext();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        ctx.createMediaStreamSource(mic).connect(analyser);
+        const buf = new Float32Array(analyser.fftSize);
+        let last = performance.now();
+        timer = setInterval(() => {
+          analyser.getFloatTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+          const rms = Math.sqrt(sum / buf.length);
+          const now = performance.now();
+          onLevel.current?.(rms, now - last);
+          last = now;
+          setLevel(Math.min(1, rms * 6));
+        }, 50);
+        setStream(mic);
+        setError(null);
+      } catch {
+        if (!stopped) setError("Microphone access was blocked. Allow it in the browser, or type your answer.");
+      }
+    })();
+    return () => {
+      stopped = true;
+      if (timer) clearInterval(timer);
+      ctx?.close().catch(() => undefined);
+      mic?.getTracks().forEach((t) => t.stop());
+      setStream(null);
+      setLevel(0);
+    };
+  }, [active]);
+
+  return { stream, level, error, onLevel };
+}

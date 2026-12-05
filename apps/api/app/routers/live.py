@@ -200,6 +200,12 @@ class LiveInterview:
         await self.done()
 
     async def interrupt(self) -> None:
+        """The candidate talked over the question being asked: flag that turn."""
+        async with SessionLocal() as db:
+            open_turn = await interview.current_turn(db, self.session_id)
+            if open_turn is not None:
+                open_turn.interrupted = True
+                await db.commit()
         log.info("candidate interrupted the interviewer in session %s", self.session_id)
 
 

@@ -47,7 +47,15 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [{
+    name: "chromium",
+    use: {
+      ...devices["Desktop Chrome"],
+      // A fake microphone and camera, granted without a prompt.
+      permissions: ["microphone", "camera"],
+      launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+    },
+  }],
   webServer: [
     {
       command: `${python()} tests/fake_llm_server.py`,

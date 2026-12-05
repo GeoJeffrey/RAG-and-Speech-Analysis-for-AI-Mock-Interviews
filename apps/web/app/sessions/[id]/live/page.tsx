@@ -5,7 +5,8 @@ import { Keyboard, Mic, Square, Volume2, VolumeX } from "lucide-react";
 import { useRequireAuth } from "@/components/Nav";
 import { accessToken, api, SessionState, skillLabel } from "@/lib/api";
 import { LiveConnection, LiveEvent, LiveTurn, SentenceSpeaker, Signals } from "@/lib/live";
-import { useRecorder } from "@/lib/media";
+import { useMic, useRecorder } from "@/lib/media";
+import { VoiceActivity } from "@/lib/vad";
 
 type Mode = "voice" | "text";
 type Busy = "" | "sending" | "transcribing" | "thinking" | "ending";
@@ -28,7 +29,9 @@ export default function LiveInterview() {
   const [saying, setSaying] = useState("");          // interviewer text as it streams in
   const [speaking, setSpeaking] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
+  const [bargeIn, setBargeIn] = useState(true);   // talk over the interviewer to answer
   const recorder = useRecorder();
+  const mic = useMic(mode === "voice" && state !== null);
 
   const voiceOnRef = useRef(voiceOn);
   voiceOnRef.current = voiceOn;
@@ -118,6 +121,28 @@ export default function LiveInterview() {
     speaker.current?.say(turn.question_text);
   }, [turn]);
 
+  // ── barge-in: start answering by talking over the interviewer ───────────────
+  const vad = useRef(new VoiceActivity());
+  const liveState = useRef({ speaking, recording: recorder.recording, bargeIn, busy, open: !!live?.open });
+  liveState.current = { speaking, recording: recorder.recording, bargeIn, busy, open: !!live?.open };
+  const startAnswering = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    mic.onLevel.current = (level, dtMs) => {
+      const st = liveState.current;
+      if (st.recording) return;
+      if (!st.speaking) {             // nobody talking: learn the room's noise level
+        vad.current.calibrate(level, dtMs);
+        vad.current.reset();
+        return;
+      }
+      if (st.bargeIn && st.open && !st.busy && vad.current.step(level, dtMs)) {
+        speaker.current?.cancel();
+        live?.interrupt();
+        startAnswering.current();
+      }
+    };
+  }, [mic.onLevel, live]);
+
   // ── standard (HTTP) mode ───────────────────────────────────────────────────
   const handleHttpResult = useCallback((answer: string, res: Awaited<ReturnType<typeof api.answerText>>) => {
     setHistory((h) => (turn ? [...h, { q: turn.question_text, a: answer }] : h));
@@ -147,11 +172,19 @@ export default function LiveInterview() {
     finally { setBusy(""); }
   }
 
+  async function startRecording() {
+    speaker.current?.cancel();
+    setError("");
+    await recorder.start({
+      stream: mic.stream ?? undefined,
+      ...(live?.open ? { onChunk: (c: Blob) => live.sendAudio(c) } : {}),
+    });
+  }
+  startAnswering.current = () => { void startRecording(); };
+
   async function toggleRecording() {
     if (!recorder.recording) {
-      speaker.current?.cancel();
-      setError("");
-      await recorder.start(live?.open ? { onChunk: (c) => live.sendAudio(c) } : {});
+      await startRecording();
       return;
     }
     const blob = await recorder.stop();
@@ -248,14 +281,28 @@ export default function LiveInterview() {
         </div>
 
         {mode === "voice" ? (
+          <>
           <div className="row" style={{ marginTop: 20 }}>
             <button className={`btn ${recorder.recording ? "btn-record" : "btn-primary"}`} onClick={toggleRecording}
                     disabled={busy !== "" && !recorder.recording}>
               {recorder.recording ? <><Square size={14} /> Stop and send</> : <><Mic size={14} /> Start answering</>}
             </button>
             {recorder.recording && <span><span className="dot" /> {recorder.seconds}s</span>}
-            {recorder.error && <span className="error">{recorder.error}</span>}
+            <span className="meter" title="Microphone level" data-testid="mic-level">
+              <span style={{ width: `${Math.round(mic.level * 100)}%` }} />
+            </span>
+            {(recorder.error || mic.error) && <span className="error">{recorder.error || mic.error}</span>}
           </div>
+          {connection === "live" && (
+            <label className="check small" style={{ marginTop: 12 }}>
+              <input type="checkbox" checked={bargeIn} onChange={(e) => setBargeIn(e.target.checked)} />
+              <span>
+                Start answering by speaking, even while the interviewer is talking.{" "}
+                <span className="muted">Use headphones, or laptop speakers may trigger it.</span>
+              </span>
+            </label>
+          )}
+          </>
         ) : (
           <div style={{ marginTop: 16 }}>
             <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your answer…"

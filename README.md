@@ -53,6 +53,11 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
   the follow-up check and next question are planned in parallel. The browser speaks each
   sentence as soon as it arrives, so the interviewer starts talking before the reply is complete.
   If the socket cannot connect, the page falls back to plain HTTP requests.
+- **Barge-in.** While the interviewer speaks, a small voice-activity detector watches the
+  microphone (noise floor learned first, ~150 ms smoothing, ~300 ms of speech to trigger).
+  Talking over the interviewer stops the speech and starts recording your answer; the turn is
+  marked `interrupted`. A level meter shows the mic is live. Use headphones: laptop speakers
+  can trigger it, so it can be switched off in the room.
 - **Speech.** Context-aware filler detection ("I like Python" is not a filler), hedges,
   words per minute, pauses and pitch variation.
 - **Privacy.** Accounts with hashed passwords and JWTs, per-user data isolation, private

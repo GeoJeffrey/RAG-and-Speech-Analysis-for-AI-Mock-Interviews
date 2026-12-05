@@ -87,3 +87,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
 th { color: var(--muted); font-weight: 500; }
+
+/* Microphone level meter in the interview room */
+.meter { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: var(--border, #2a2f3a); overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--good, #3ccf91); transition: width 60ms linear; }

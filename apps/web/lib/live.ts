@@ -83,15 +83,13 @@ export class LiveConnection {
  * kept back until more text arrives (or the stream ends). */
 export function takeSentences(buffer: string): { sentences: string[]; rest: string } {
   const sentences: string[] = [];
-  const re = /[^.!?]*[.!?]+["”’)]*\s+/y;
+  const re = /^([\s\S]*?[.!?]+["”’)]*)\s+/;   // shortest text up to an end mark followed by whitespace
   let rest = buffer;
   let m: RegExpExecArray | null;
-  re.lastIndex = 0;
   while ((m = re.exec(rest)) !== null) {
-    const s = m[0].trim();
+    const s = m[1].trim();
     if (s) sentences.push(s);
     rest = rest.slice(m[0].length);
-    re.lastIndex = 0;
   }
   return { sentences, rest };
 }

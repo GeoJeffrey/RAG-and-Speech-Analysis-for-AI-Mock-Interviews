@@ -168,7 +168,7 @@ async def get_report(session_id: uuid.UUID, user: User = Depends(current_user),
                 "question": t.question_text, "answer": t.answer_text, "score_status": t.score_status,
                 "overall": t.overall, "confidence": t.confidence, "feedback": t.feedback,
                 "model_answer_hint": t.model_answer_hint,
-                "question_source": t.question_source,
+                "question_source": t.question_source, "interrupted": t.interrupted,
                 "grounding": t.grounding, "grounding_source": t.grounding_source,
                 "criteria": [{"name": s.criterion, "score": s.score, "evidence": s.evidence, "reason": s.reason}
                              for s in scores if s.turn_id == t.id],

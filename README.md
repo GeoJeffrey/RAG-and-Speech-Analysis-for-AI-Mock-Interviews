@@ -140,6 +140,12 @@ uvicorn app.main:app --reload       # SQLite + in-process jobs, no Redis needed
 
 Model tags change often; check `ollama list` and edit `config/models.yaml` to match.
 
+### Design
+
+The interface follows `apps/web/DESIGN.md`: a call room laid out like a video call (join screen,
+interviewer tiles, captions, a bottom control bar), and plain paper pages that read like
+documents. Screenshots of every page are in `apps/web/screenshots/`.
+
 ### Local models on a small GPU (6 GB)
 
 - Keep every role on one model while the live interview runs. When chat and judge use different
@@ -170,6 +176,7 @@ npm ci
 npx playwright install chromium
 npm run fetch-models          # MediaPipe models for the camera step
 npm run test                  # unit tests (vitest)
+npm run screenshots           # every page at 1440x900 and 390x844 into apps/web/screenshots/
 npm run e2e
 ```
 

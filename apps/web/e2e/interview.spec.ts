@@ -42,9 +42,10 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   await expect(page.getByTestId("doc-picker-resume")).toHaveAttribute("data-status", "ready");
   await expect(page.getByTestId("doc-picker-jd")).toHaveAttribute("data-status", "ready");
 
+  await page.getByRole("button", { name: "Continue" }).click();   // step 2: the round
   await page.getByLabel("Role title").fill("Backend Engineer");
   await page.getByLabel("Number of questions").selectOption("4");
-  await page.getByRole("button", { name: /^Panel/ }).click();
+  await page.getByRole("radio", { name: /Panel/ }).check();
   await page.getByRole("button", { name: "Start interview" }).click();
 
   // ── join screen: devices are opened once and checked before entering ──────
@@ -107,6 +108,6 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   await expect(page.getByTestId("usage-total")).toContainText(/Total so far: ₹0 \(\$0\): local models for [\d,]+ tokens in \d+ model calls across 1 interview\./);
   await page.getByRole("button", { name: "Delete account and data" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "Practise interviews that adapt to you" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Practise a job interview/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();   // signed out
 });

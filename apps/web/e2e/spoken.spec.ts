@@ -32,6 +32,7 @@ test("pre-join screen, then a spoken answer is transcribed and answered", async 
     await picker.getByRole("button", { name: "Save" }).click();
   }
   await expect(page.getByTestId("doc-picker-jd")).toHaveAttribute("data-status", "ready");
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Number of questions").selectOption("4");
   await page.getByRole("button", { name: "Start interview" }).click();
 

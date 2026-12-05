@@ -5,6 +5,7 @@ import "@fontsource/source-serif-4/600.css";
 import Nav from "@/components/Nav";
 import "./globals.css";
 import "./call.css";
+import "./pages.css";
 
 export const metadata: Metadata = {
   title: "Interview practice",

@@ -199,4 +199,5 @@
   .bar-right { grid-area: right; }
   .type-sheet { bottom: 136px; }
   [data-tip]::after { display: none; }
+  .kbd-hint { display: none; }
 }

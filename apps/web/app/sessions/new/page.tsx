@@ -1,16 +1,16 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { useRequireAuth } from "@/components/Nav";
 import { api, DocumentInfo, RoundType, skillLabel } from "@/lib/api";
 
 const ROUNDS: { value: RoundType; label: string; hint: string }[] = [
-  { value: "mixed", label: "Mixed", hint: "Technical and behavioural, like most first rounds" },
-  { value: "technical", label: "Technical", hint: "Only skills from the job description" },
-  { value: "hr", label: "HR", hint: "Behavioural and situational questions" },
-  { value: "stress", label: "Stress", hint: "A tougher interviewer who pushes back" },
-  { value: "panel", label: "Panel", hint: "Two interviewers: a technical lead and an HR manager" },
+  { value: "mixed", label: "Mixed", hint: "Technical and behavioural questions, like most first rounds." },
+  { value: "technical", label: "Technical", hint: "Only the skills the job asks for." },
+  { value: "hr", label: "HR", hint: "Behavioural and situational questions." },
+  { value: "stress", label: "Stress", hint: "A tougher interviewer who pushes back on your answers." },
+  { value: "panel", label: "Panel", hint: "Two interviewers: Priya Shah, a technical lead, and Arjun Mehta from HR." },
 ];
 
 function DocPicker({ kind, docs, selected, onSelect, onAdded }: {
@@ -24,17 +24,17 @@ function DocPicker({ kind, docs, selected, onSelect, onAdded }: {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const title = kind === "resume" ? "Resume" : "Job description";
+  const title = kind === "resume" ? "Your resume" : "The job description";
   const mine = docs.filter((d) => d.kind === kind);
-  const status = docs.find((d) => d.id === selected)?.status ?? "none";
+  const doc = docs.find((d) => d.id === selected);
 
   async function add(fn: () => Promise<DocumentInfo>) {
     setBusy(true);
     setError("");
     try {
-      const doc = await fn();
-      onAdded(doc);
-      onSelect(doc.id);
+      const d = await fn();
+      onAdded(d);
+      onSelect(d.id);
       setPasting(false);
       setText("");
     } catch (e) {
@@ -45,57 +45,61 @@ function DocPicker({ kind, docs, selected, onSelect, onAdded }: {
   }
 
   return (
-    <div className="card" data-testid={`doc-picker-${kind}`} data-status={status}>
-      <h3><FileText size={16} style={{ verticalAlign: -2 }} /> {title}</h3>
+    <section className="doc" data-testid={`doc-picker-${kind}`} data-status={doc?.status ?? "none"} aria-labelledby={`${kind}-title`}>
+      <h2 id={`${kind}-title`}>{title}</h2>
+      <p className="muted small" style={{ margin: 0 }}>
+        {kind === "resume" ? "Questions refer to your projects and experience." : "Questions focus on the skills this job asks for."}
+      </p>
       {mine.length > 0 && (
-        <select value={selected} onChange={(e) => onSelect(e.target.value)} aria-label={`Choose ${title}`}>
-          <option value="">Choose…</option>
-          {mine.map((d) => (
-            <option key={d.id} value={d.id} disabled={d.status === "failed"}>
-              {d.filename} {d.status === "pending" ? "(processing…)" : d.status === "failed" ? "(failed)" : ""}
-            </option>
-          ))}
-        </select>
+        <>
+          <label htmlFor={`${kind}-select`}>Use one you added before</label>
+          <select id={`${kind}-select`} value={selected} onChange={(e) => onSelect(e.target.value)}>
+            <option value="">Choose…</option>
+            {mine.map((d) => (
+              <option key={d.id} value={d.id} disabled={d.status === "failed"}>
+                {d.filename} {d.status === "pending" ? "(reading…)" : d.status === "failed" ? "(could not be read)" : ""}
+              </option>
+            ))}
+          </select>
+        </>
       )}
-      <div className="row" style={{ marginTop: 12 }}>
+      <div className="actions">
         <label className="btn" style={{ margin: 0 }}>
-          <Upload size={14} /> Upload PDF/DOCX
+          <Upload aria-hidden /> Upload PDF or Word file
           <input type="file" accept=".pdf,.docx,.txt,.md" hidden disabled={busy}
                  onChange={(e) => { const f = e.target.files?.[0]; if (f) add(() => api.uploadDocument(kind, f)); }} />
         </label>
-        <button type="button" className="btn" onClick={() => setPasting(!pasting)}>Paste text</button>
+        <button type="button" className="btn" onClick={() => setPasting(!pasting)} aria-expanded={pasting}>Paste text</button>
       </div>
       {pasting && (
         <>
-          <textarea style={{ marginTop: 12 }} value={text} onChange={(e) => setText(e.target.value)}
+          <textarea value={text} onChange={(e) => setText(e.target.value)} aria-label={`${title}, pasted`}
                     placeholder={kind === "jd" ? "Paste the job description…" : "Paste your resume…"} />
-          <button type="button" className="btn btn-primary" style={{ marginTop: 8 }} disabled={busy || text.trim().length < 30}
-                  onClick={() => add(() => api.pasteDocument(kind, text, kind === "jd" ? "Pasted job description" : "Pasted resume"))}>
-            Save
-          </button>
+          <div className="actions">
+            <button type="button" className="btn btn-primary" disabled={busy || text.trim().length < 30}
+                    onClick={() => add(() => api.pasteDocument(kind, text, kind === "jd" ? "Pasted job description" : "Pasted resume"))}>
+              Save
+            </button>
+            <span className="help">At least a few lines.</span>
+          </div>
         </>
       )}
       {error && <p className="error">{error}</p>}
-      {(() => {
-        const doc = docs.find((d) => d.id === selected);
-        if (!doc) return null;
-        if (doc.status === "failed") return <p className="error">{doc.error}</p>;
-        if (doc.status === "pending") return <p className="muted small">Reading the document…</p>;
-        return (
-          <div style={{ marginTop: 12 }}>
-            {(doc.skills ?? []).slice(0, 14).map((s) => (
-              <span key={s.id} className={`chip ${s.weight < 1 ? "" : "chip-accent"}`}>{skillLabel(s.id)}</span>
-            ))}
-          </div>
-        );
-      })()}
-    </div>
+      {doc && (
+        <p className="status" aria-live="polite">
+          {doc.status === "pending" && "Reading the document…"}
+          {doc.status === "failed" && <span className="error">{doc.error}</span>}
+          {doc.status === "ready" && `Using “${doc.filename}”: ${(doc.skills ?? []).length} skills found.`}
+        </p>
+      )}
+    </section>
   );
 }
 
 export default function NewSession() {
   const ready = useRequireAuth();
   const router = useRouter();
+  const [step, setStep] = useState<1 | 2>(1);
   const [docs, setDocs] = useState<DocumentInfo[]>([]);
   const [resumeId, setResumeId] = useState("");
   const [jdId, setJdId] = useState("");
@@ -119,14 +123,19 @@ export default function NewSession() {
     }).catch((e) => setError(e.message));
   }, [ready, load]);
 
-  // Poll while a document is still being processed.
-  useEffect(() => {
+  useEffect(() => {   // poll while a document is still being read
     if (!docs.some((d) => d.status === "pending")) return;
     const t = setInterval(() => load().catch(() => undefined), 2000);
     return () => clearInterval(t);
   }, [docs, load]);
 
-  const readyToStart = [resumeId, jdId].every((id) => docs.find((d) => d.id === id)?.status === "ready");
+  const resume = docs.find((d) => d.id === resumeId);
+  const jd = docs.find((d) => d.id === jdId);
+  const bothReady = resume?.status === "ready" && jd?.status === "ready";
+  const required = (jd?.skills ?? []).filter((s) => s.weight >= 0.5);
+  const shown = new Set((resume?.skills ?? []).map((s) => s.id));
+  const matched = required.filter((s) => shown.has(s.id));
+  const missing = required.filter((s) => !shown.has(s.id));
 
   async function start() {
     setBusy(true);
@@ -144,43 +153,64 @@ export default function NewSession() {
   return (
     <main className="page">
       <h1>New interview</h1>
-      <p className="sub">Pick a resume and the job you are preparing for. The interviewer uses both to choose questions.</p>
-      <div className="grid grid-2">
-        <DocPicker kind="resume" docs={docs} selected={resumeId} onSelect={setResumeId} onAdded={(d) => setDocs((x) => [d, ...x])} />
-        <DocPicker kind="jd" docs={docs} selected={jdId} onSelect={setJdId} onAdded={(d) => setDocs((x) => [d, ...x])} />
-      </div>
-      <div className="card" style={{ marginTop: 16 }}>
-        <div className="grid grid-2">
-          <div>
-            <label htmlFor="role">Role title</label>
-            <input id="role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Backend Engineer (fresher)" />
+      <ol className="steps" aria-label="Steps">
+        <li aria-current={step === 1 ? "step" : undefined}>1. Your documents</li>
+        <li aria-current={step === 2 ? "step" : undefined}>2. The round</li>
+      </ol>
+
+      {step === 1 ? (
+        <>
+          <DocPicker kind="resume" docs={docs} selected={resumeId} onSelect={setResumeId} onAdded={(d) => setDocs((x) => [d, ...x])} />
+          <DocPicker kind="jd" docs={docs} selected={jdId} onSelect={setJdId} onAdded={(d) => setDocs((x) => [d, ...x])} />
+          {bothReady && required.length > 0 && (
+            <div className="match" aria-label="How your resume matches the job">
+              <div>
+                <h3>On your resume ({matched.length})</h3>
+                {matched.length ? <ul>{matched.map((s) => <li key={s.id}>{skillLabel(s.id)}</li>)}</ul>
+                  : <p className="muted small">None of the required skills yet.</p>}
+              </div>
+              <div>
+                <h3>Missing from your resume ({missing.length})</h3>
+                {missing.length ? <ul>{missing.map((s) => <li key={s.id}>{skillLabel(s.id)}</li>)}</ul>
+                  : <p className="muted small">Nothing; your resume covers every required skill.</p>}
+                {missing.length > 0 && <p className="help">Expect questions here: they are what the interviewer knows least about.</p>}
+              </div>
+            </div>
+          )}
+          {error && <p className="error">{error}</p>}
+          <div className="form-actions">
+            <button className="btn btn-primary" onClick={() => setStep(2)} disabled={!bothReady}>Continue</button>
+            {!bothReady && <span className="help">Add your resume and the job description to continue.</span>}
           </div>
-          <div>
-            <label htmlFor="count">Number of questions</label>
-            <select id="count" value={count} onChange={(e) => setCount(Number(e.target.value))}>
-              {[4, 6, 8, 10].map((n) => <option key={n} value={n}>{n} questions (~{n * 2} min)</option>)}
-            </select>
-          </div>
-        </div>
-        <label>Round type</label>
-        <div className="grid grid-4">
-          {ROUNDS.map((r) => (
-            <button key={r.value} type="button" className="btn" onClick={() => setRound(r.value)}
-                    style={{ flexDirection: "column", alignItems: "flex-start", textAlign: "left",
-                             borderColor: round === r.value ? "var(--accent)" : undefined,
-                             background: round === r.value ? "var(--accent-soft)" : undefined }}>
-              <span>{r.label}</span>
-              <span className="muted small" style={{ fontWeight: 400 }}>{r.hint}</span>
+        </>
+      ) : (
+        <>
+          <label htmlFor="role">Role title</label>
+          <input id="role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="For example: Backend engineer (fresher)" />
+          <label htmlFor="count">Number of questions</label>
+          <select id="count" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+            {[4, 6, 8, 10].map((n) => <option key={n} value={n}>{n} questions, about {n * 2} minutes</option>)}
+          </select>
+          <fieldset style={{ marginTop: 24 }}>
+            <legend>Round</legend>
+            <div className="rounds">
+              {ROUNDS.map((r) => (
+                <label key={r.value} className="round-option">
+                  <input type="radio" name="round" value={r.value} checked={round === r.value} onChange={() => setRound(r.value)} />
+                  <span><strong>{r.label}</strong><span>{r.hint}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {error && <p className="error">{error}</p>}
+          <div className="form-actions">
+            <button className="btn btn-primary" disabled={!bothReady || busy} onClick={start}>
+              {busy ? "Preparing your interview…" : "Start interview"}
             </button>
-          ))}
-        </div>
-        {error && <p className="error">{error}</p>}
-        <div style={{ marginTop: 20 }}>
-          <button className="btn btn-primary" disabled={!readyToStart || busy} onClick={start}>
-            {busy ? "Preparing your interview…" : "Start interview"}
-          </button>
-        </div>
-      </div>
+            <button className="btn btn-quiet" onClick={() => setStep(1)}>Back to documents</button>
+          </div>
+        </>
+      )}
     </main>
   );
 }

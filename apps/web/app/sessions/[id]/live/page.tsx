@@ -452,7 +452,7 @@ export default function CallRoom() {
             <button className="pill pill-signal" onClick={() => void sendText()} disabled={busy !== "" || !text.trim()}>
               {busy === "sending" || busy === "thinking" ? "Sending…" : "Send answer"}
             </button>
-            <span className="stage-muted small">Ctrl + Enter to send</span>
+            <span className="stage-muted small kbd-hint">Ctrl + Enter to send</span>
             <span className="spacer" />
             <button className="round" onClick={() => setTypeOpen(false)} aria-label="Close" data-tip="Close (Esc)"><X /></button>
           </div>

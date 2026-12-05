@@ -10,7 +10,8 @@
     "e2e": "playwright test",
     "test": "vitest run",
     "fetch-models": "node scripts/fetch-mediapipe.mjs",
-    "postinstall": "node scripts/fetch-mediapipe.mjs --optional"
+    "postinstall": "node scripts/fetch-mediapipe.mjs --optional",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",

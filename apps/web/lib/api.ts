@@ -309,4 +309,18 @@ export const api = {
   progress: () => request<Progress>("/progress"),
 };
 
-export const skillLabel = (id: string) => id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+/** Display names from data/skills.yaml (and rubric criteria); anything else is tidied up. */
+const SKILL_NAMES: Record<string, string> = {
+  python: "Python", java: "Java", javascript: "JavaScript", typescript: "TypeScript", cpp: "C++", csharp: "C#", go: "Go",
+  sql: "SQL", dsa: "Data structures and algorithms", oop: "Object-oriented design", os: "Operating systems",
+  networking: "Computer networks", dbms: "Database design", backend: "Backend development",
+  frontend: "Frontend development", system_design: "System design", cloud: "Cloud platforms", devops: "DevOps and CI/CD",
+  testing: "Testing", git: "Git and version control", security: "Security", ml: "Machine learning", dl: "Deep learning",
+  nlp: "NLP", cv: "Computer vision", llm: "LLMs and GenAI", data_analysis: "Data analysis", mlops: "MLOps",
+  teamwork: "Teamwork", communication: "Communication", leadership: "Leadership", problem_solving: "Problem solving",
+  ownership: "Ownership and initiative", adaptability: "Adaptability",
+};
+/** Rubric criteria keep their own short names (e.g. "ownership", not the skill "Ownership and initiative"). */
+export const criterionLabel = (name: string) => name.replace(/_/g, " ").replace(/^w/, (c) => c.toUpperCase());
+export const skillLabel = (id: string) =>
+  SKILL_NAMES[id] ?? id.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());

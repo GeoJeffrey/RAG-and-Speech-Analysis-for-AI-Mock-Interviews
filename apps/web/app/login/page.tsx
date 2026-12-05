@@ -30,7 +30,7 @@ function LoginForm() {
   }
 
   return (
-    <main className="page-narrow">
+    <main className="page-narrow auth">
       <h1>{mode === "register" ? "Create your account" : "Sign in"}</h1>
       <p className="sub">
         {mode === "register" ? "Already have one? " : "New here? "}
@@ -38,7 +38,7 @@ function LoginForm() {
           {mode === "register" ? "Sign in" : "Create an account"}
         </a>
       </p>
-      <form className="card" onSubmit={submit}>
+      <form onSubmit={submit}>
         {mode === "register" && (
           <>
             <label htmlFor="name">Name</label>
@@ -47,12 +47,13 @@ function LoginForm() {
         )}
         <label htmlFor="email">Email</label>
         <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-        <label htmlFor="password">Password {mode === "register" && <span className="muted">(8+ characters)</span>}</label>
+        <label htmlFor="password">Password</label>
         <input id="password" type="password" required minLength={8} value={password}
-               onChange={(e) => setPassword(e.target.value)}
+               onChange={(e) => setPassword(e.target.value)} aria-describedby={mode === "register" ? "pw-help" : undefined}
                autoComplete={mode === "register" ? "new-password" : "current-password"} />
+        {mode === "register" && <p className="help" id="pw-help">At least 8 characters.</p>}
         {mode === "register" && (
-          <label className="check" htmlFor="consent">
+          <label className="check" htmlFor="consent" style={{ marginTop: 20 }}>
             <input id="consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>
               I understand my resume, answers and recordings are stored to score my interviews and track progress.
@@ -61,7 +62,7 @@ function LoginForm() {
           </label>
         )}
         {error && <p className="error">{error}</p>}
-        <div style={{ marginTop: 20 }}>
+        <div className="actions">
           <button className="btn btn-primary" disabled={busy || (mode === "register" && !consent)}>
             {busy ? "Please wait…" : mode === "register" ? "Create account" : "Sign in"}
           </button>

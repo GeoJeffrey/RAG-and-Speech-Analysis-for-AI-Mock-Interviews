@@ -4,6 +4,7 @@
  * interviewer starts talking before the whole reply has arrived.
  */
 import { API_URL, CameraSignals, Persona, Turn } from "./api";
+import { setDebug } from "./media/debug";
 
 export type { Persona };
 
@@ -18,6 +19,7 @@ export type LiveEvent =
   | { type: "transcript"; text: string }
   | { type: "say_delta"; text: string; persona?: Persona | null }
   | { type: "say_done" }
+  | { type: "retry"; message: string }   // nothing usable heard; same question stays open
   | { type: "done"; report_url: string }
   | { type: "error"; message: string };
 
@@ -45,9 +47,11 @@ export class LiveConnection {
         reject(new Error(why));
       };
       const timer = setTimeout(() => fail("timed out"), timeoutMs);
-      ws.onopen = () => ws.send(JSON.stringify({ type: "auth", token }));
+      setDebug({ socket: "connecting" });
+      ws.onopen = () => { setDebug({ socket: "open" }); ws.send(JSON.stringify({ type: "auth", token })); };
       ws.onerror = () => fail("socket error");
       ws.onclose = (e) => {
+        setDebug({ socket: `closed (${e.code})` });
         if (!settled) fail(`closed (${e.code})`);
         else onEvent({ type: "error", message: e.code === 1000 ? "" : "The live connection closed." });
       };
@@ -69,6 +73,8 @@ export class LiveConnection {
   answerEnd(signals: Signals = {}) { this.send({ type: "answer_end", ...signals }); }
   textAnswer(text: string, signals: Signals = {}) { this.send({ type: "text_answer", text, ...signals }); }
   interrupt() { this.send({ type: "interrupt" }); }
+  /** Drop audio already streamed for an answer that will not be sent (too short, empty). */
+  discard() { this.send({ type: "discard" }); }
   end() { this.send({ type: "end" }); }
   close() { this.ws.onclose = null; this.ws.close(1000); }
   private send(message: object) { if (this.open) this.ws.send(JSON.stringify(message)); }

@@ -29,6 +29,9 @@ function python(): string {
   return found ? `"${found}"` : "python";
 }
 
+const FAKE_MEDIA = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"];
+const SPOKEN_WAV = path.join(__dirname, "e2e", "fixtures", "spoken-answer.wav").replace(/\\/g, "/");
+
 // The config is also loaded by worker processes; they inherit this variable,
 // so only the first load creates the temp folder.
 process.env.E2E_TMP ??= mkdtempSync(path.join(tmpdir(), "interview-e2e-"));
@@ -47,15 +50,28 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{
-    name: "chromium",
-    use: {
-      ...devices["Desktop Chrome"],
-      // A fake microphone and camera, granted without a prompt.
-      permissions: ["microphone", "camera"],
-      launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: /spoken.spec/,
+      use: {
+        ...devices["Desktop Chrome"],
+        // A fake microphone (a beep) and camera, granted without a prompt.
+        permissions: ["microphone", "camera"],
+        launchOptions: { args: FAKE_MEDIA },
+      },
     },
-  }],
+    {
+      // The fake microphone plays a recorded spoken answer, transcribed by the real Whisper.
+      name: "chromium-spoken",
+      testMatch: /spoken.spec/,
+      use: {
+        ...devices["Desktop Chrome"],
+        permissions: ["microphone", "camera"],
+        launchOptions: { args: [...FAKE_MEDIA, `--use-file-for-fake-audio-capture=${SPOKEN_WAV}`] },
+      },
+    },
+  ],
   webServer: [
     {
       command: `${python()} tests/fake_llm_server.py`,
@@ -76,6 +92,12 @@ export default defineConfig({
         OLLAMA_BASE_URL: `http://127.0.0.1:${LLM_PORT}/v1`,
         CORS_ORIGINS: `${WEB_URL},http://127.0.0.1:${WEB_PORT}`,
         REDIS_URL: "",   // jobs run in-process
+        // The repo's models config and defaults, whatever a local .env says (real env vars win over .env).
+        MODELS_CONFIG: path.join(ROOT, "config", "models.yaml"),
+        LLM_CHAT_MODEL: "", LLM_QGEN_MODEL: "", LLM_JUDGE_MODEL: "", LLM_EMBED_MODEL: "",
+        WHISPER_MODEL: process.env.E2E_WHISPER_MODEL ?? "tiny.en",   // small and fast for the spoken test
+        WHISPER_DEVICE: "cpu",
+        HF_HUB_DISABLE_SYMLINKS_WARNING: "1",
       },
       reuseExistingServer: false,
       timeout: 60_000,

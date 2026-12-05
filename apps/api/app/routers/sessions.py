@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 import uuid
 from pathlib import Path
@@ -19,11 +20,12 @@ from ..security import current_user, llm_rate_limit
 from ..services import interview
 from ..services import tracing
 from ..services.llm import get_llm
-from ..services.speech import transcribe_answer
+from ..services.speech import DIDNT_CATCH, heard_nothing, transcribe_answer
 from ..services.storage import storage
 from .documents import owned_document
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
+log = logging.getLogger(__name__)
 AUDIO_TYPES = {".webm", ".wav", ".mp3", ".m4a", ".ogg"}
 
 
@@ -102,8 +104,14 @@ async def answer_audio(session_id: uuid.UUID, background: BackgroundTasks, audio
     if suffix not in AUDIO_TYPES:
         raise HTTPException(400, "Unsupported audio format.")
     started = time.perf_counter()
-    key = storage.save(await audio.read(), suffix, prefix=f"{user.id}/audio/{session.id}")
+    data = await audio.read()
+    key = storage.save(data, suffix, prefix=f"{user.id}/audio/{session.id}")
     spoken = await transcribe_answer(str(storage.path(key)))
+    log.info("answer audio: %d bytes, %.1f s, peak %.4f, transcribed in %d ms, %d words",
+             len(data), spoken.duration_s, spoken.peak, spoken.transcribe_ms, len(spoken.words))
+    if heard_nothing(spoken):   # keep the question open rather than store an empty answer
+        storage.delete(key)
+        raise HTTPException(422, DIDNT_CATCH)
     try:
         result = await interview.submit_answer(db, session, spoken.text, words=spoken.words,
                                                eye_contact_pct=eye_contact_pct, posture_score=posture_score,

@@ -1,6 +1,6 @@
 // Self-host the MediaPipe runtime and models under public/mediapipe/, so the
 // camera analysis works offline and nothing is loaded from a CDN at runtime.
-//   npm run fetch-models
+//   npm run fetch-models          (also runs after npm install / npm ci)
 // The wasm runtime is copied from node_modules; the two .task models are
 // downloaded once (skipped when already present). Files are not committed.
 import { copyFile, mkdir, readdir, stat, writeFile } from "node:fs/promises";
@@ -23,11 +23,19 @@ const wasmDir = join(web, "node_modules", "@mediapipe", "tasks-vision", "wasm");
 for (const f of await readdir(wasmDir)) await copyFile(join(wasmDir, f), join(out, "wasm", f));
 console.log(`copied the MediaPipe wasm runtime to public/mediapipe/wasm`);
 
+// As postinstall (--optional) a failed download only warns: the app then shows
+// "Camera feedback unavailable" and everything else works.
+const optional = process.argv.includes("--optional");
 for (const [name, url] of Object.entries(MODELS)) {
   const dest = join(out, name);
   if (await exists(dest)) { console.log(`${name}: already present`); continue; }
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${name}: HTTP ${res.status} from ${url}`);
-  await writeFile(dest, Buffer.from(await res.arrayBuffer()));
-  console.log(`${name}: downloaded ${(await stat(dest)).size} bytes`);
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
+    await writeFile(dest, Buffer.from(await res.arrayBuffer()));
+    console.log(`${name}: downloaded ${(await stat(dest)).size} bytes`);
+  } catch (err) {
+    if (!optional) throw err;
+    console.warn(`${name}: not downloaded (${err.cause?.code ?? err.message}); camera feedback stays off until npm run fetch-models works`);
+  }
 }

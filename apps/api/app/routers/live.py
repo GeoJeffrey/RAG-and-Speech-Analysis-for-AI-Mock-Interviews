@@ -10,6 +10,7 @@ client -> server
   {"type":"answer_end", <signals>}             the recorded answer is complete
   {"type":"text_answer","text", <signals>}     a typed answer
   {"type":"interrupt"}                         the candidate cut the interviewer off
+  {"type":"discard"}                           drop the audio chunks sent so far (recording was unusable)
   {"type":"end"}                               end the interview now
   <signals> = eye_contact_pct, posture_score, fidget_index (all optional numbers)
 
@@ -18,6 +19,7 @@ server -> client
   {"type":"status","stage":"transcribing|thinking"}
   {"type":"transcript","text"}
   {"type":"say_delta","text"[,"persona"]}  ...  {"type":"say_done"}   (persona: the next question's asker)
+  {"type":"retry","message"}                  nothing usable was heard; the same question stays open
   {"type":"done","report_url"}
   {"type":"error","message"}
 
@@ -45,7 +47,7 @@ from ..jobs import enqueue
 from ..models import InterviewSession, Turn, User
 from ..security import decode_token, limiter
 from ..services import interview
-from ..services.speech import transcribe_answer
+from ..services.speech import DIDNT_CATCH, heard_nothing, transcribe_answer
 from ..services.tracing import attributed
 from ..services.storage import storage
 from ..settings import get_settings
@@ -146,11 +148,16 @@ class LiveInterview:
                     log.warning("transcription failed: %s", exc)
                     await self.send("error", message="Could not transcribe that recording. Try again or type it.")
                     return False
+                log.info("answer audio: %d bytes, %.1f s, peak %.4f, transcribed in %d ms, %d words",
+                         len(audio), spoken.duration_s, spoken.peak, spoken.transcribe_ms, len(spoken.words))
+                if heard_nothing(spoken):
+                    # Silence or a stray word: keep the same question open instead of
+                    # submitting an empty answer (e.g. a microphone muted in Windows).
+                    storage.delete(audio_key)
+                    await self.send("retry", message=DIDNT_CATCH)
+                    return False
                 text = spoken.text
                 await self.send("transcript", text=text)
-                if not text.strip():
-                    await self.send("error", message="I could not hear an answer. Try again a little closer to the mic.")
-                    return False
 
             await self.send("status", stage="thinking")
             plan = asyncio.create_task(interview.submit_answer(
@@ -268,6 +275,9 @@ async def live(ws: WebSocket, session_id: uuid.UUID) -> None:
                 finished = await live_interview.answer(text=None, signals=data)
             elif kind == "text_answer":
                 finished = await live_interview.answer(text=str(data.get("text", ""))[:10_000], signals=data)
+            elif kind == "discard":
+                live_interview.audio.clear()
+                continue
             elif kind == "interrupt":
                 await live_interview.interrupt()
                 continue

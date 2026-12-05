@@ -47,13 +47,21 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   await page.getByRole("button", { name: /^Panel/ }).click();
   await page.getByRole("button", { name: "Start interview" }).click();
 
+  // ── join screen: devices are opened once and checked before entering ──────
+  await expect(page).toHaveURL(/\/sessions\/[^/]+\/join$/);
+  await expect(page.getByTestId("preview")).toBeVisible();
+  await expect(page.getByTestId("join-button")).toBeEnabled();
+  await expect(page.getByTestId("mic-problem")).toHaveCount(0);
+  await expect(page.getByTestId("cam-problem")).toHaveCount(0);
+  await page.getByTestId("join-button").click();
+
   // ── live interview: answer by typing until the report opens ───────────────
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/live$/);
   // Answers go over the live WebSocket; replies stream back as text and speech.
   await expect(page.getByTestId("connection")).toHaveText("Live");
   await page.getByRole("button", { name: "Type" }).click();
-  // Opt-in camera (Chromium's fake camera here): MediaPipe runs in the page and only numbers are sent.
-  await page.getByTestId("camera-toggle").click();
+  // The camera (Chromium's fake one here) was turned on at the join screen; MediaPipe reads the
+  // shared stream in the page and only numbers are sent.
   await expect(page.getByTestId("camera-status")).toHaveText("Analysing", { timeout: 60_000 });
   await page.waitForTimeout(1500);   // let a few frames be analysed for the first answer
   // Panel round: the HR manager opens with a behavioural question.

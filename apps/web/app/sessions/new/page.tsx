@@ -133,7 +133,7 @@ export default function NewSession() {
     setError("");
     try {
       const s = await api.startSession({ resume_id: resumeId, jd_id: jdId, role_title: role, round_type: round, max_questions: count });
-      router.push(`/sessions/${s.session_id}/live`);
+      router.push(`/sessions/${s.session_id}/join`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start the interview.");
       setBusy(false);

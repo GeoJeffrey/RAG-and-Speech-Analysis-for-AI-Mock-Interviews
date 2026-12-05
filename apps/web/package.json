@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
     "test": "vitest run",
-    "fetch-models": "node scripts/fetch-mediapipe.mjs"
+    "fetch-models": "node scripts/fetch-mediapipe.mjs",
+    "postinstall": "node scripts/fetch-mediapipe.mjs --optional"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.3.0",

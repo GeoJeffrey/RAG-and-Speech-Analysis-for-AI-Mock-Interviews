@@ -1,12 +1,14 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Camera, CameraOff, Keyboard, Mic, Square, Volume2, VolumeX } from "lucide-react";
 import { useRequireAuth } from "@/components/Nav";
+import MediaDebug from "@/components/MediaDebug";
 import { accessToken, api, SessionState, skillLabel } from "@/lib/api";
 import { defaultVoice, LiveConnection, LiveEvent, LiveTurn, Persona, pickVoices, SentenceSpeaker, Signals } from "@/lib/live";
-import { useCamera } from "@/lib/camera";
-import { useMic, useRecorder } from "@/lib/media";
+import { useMedia } from "@/lib/media/MediaProvider";
+import { useAnswerRecorder } from "@/lib/media/useAnswerRecorder";
+import { useCameraAnalysis } from "@/lib/media/useCameraAnalysis";
 import { VoiceActivity } from "@/lib/vad";
 
 type Mode = "voice" | "text";
@@ -16,11 +18,13 @@ export default function LiveInterview() {
   const ready = useRequireAuth();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const search = useSearchParams();
+  const media = useMedia();
   const [state, setState] = useState<SessionState | null>(null);
   const [turn, setTurn] = useState<LiveTurn | null>(null);
   const [history, setHistory] = useState<{ q: string; a: string }[]>([]);
   const [progress, setProgress] = useState({ asked: 1, total: 0 });
-  const [mode, setMode] = useState<Mode>("voice");
+  const [mode, setMode] = useState<Mode>(search.get("type") === "1" ? "text" : "voice");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<Busy>("");
   const [error, setError] = useState("");
@@ -30,9 +34,15 @@ export default function LiveInterview() {
   const [saying, setSaying] = useState("");          // interviewer text as it streams in
   const [speaking, setSpeaking] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
-  const [bargeIn, setBargeIn] = useState(true);   // talk over the interviewer to answer
-  const recorder = useRecorder();
-  const mic = useMic(mode === "voice" && state !== null);
+  const bargeIn = media.prefs.bargeIn;   // talk over the interviewer to answer (remembered)
+  const recorder = useAnswerRecorder(media.audioTrack);
+
+  // Devices are opened on the join screen; a reload of the call goes back there.
+  useEffect(() => {
+    if (ready && media.status === "idle") router.replace(`/sessions/${id}/join${window.location.search}`);
+  }, [ready, media.status, id, router]);
+  const { release } = media;
+  useEffect(() => () => release(), [release]);   // leaving the call frees the microphone and camera
 
   const voiceOnRef = useRef(voiceOn);
   voiceOnRef.current = voiceOn;
@@ -59,10 +69,11 @@ export default function LiveInterview() {
   turnRef.current = turn;
   const answerRef = useRef("");                       // the answer being processed, for the history list
 
-  // Opt-in camera: eye contact, posture and fidgeting are measured in the browser per answer.
-  const [cameraOn, setCameraOn] = useState(false);
-  const camera = useCamera(cameraOn);
-  const signals = (): Signals => (cameraOn ? camera.takeSignals() : {});
+  // Camera feedback: eye contact, posture and fidgeting, measured in the browser per answer
+  // from the shared camera stream.
+  const cameraOn = media.prefs.camOn && !!media.videoStream;
+  const camera = useCameraAnalysis(cameraOn ? media.videoStream : null);
+  const signals = (): Signals => (cameraOn && camera.status === "on" ? camera.takeSignals() : {});
   useEffect(() => { camera.resetSignals(); }, [turn?.id, camera.resetSignals]);   // measure each answer separately
 
   // ── server events (live mode) ──────────────────────────────────────────────
@@ -100,6 +111,12 @@ export default function LiveInterview() {
         break;
       case "done":
         router.push(e.report_url);
+        break;
+      case "retry":       // nothing usable was heard: same question, try again
+        answerRef.current = "";
+        setError(e.message);
+        setSaying("");
+        setBusy("");
         break;
       case "error":
         if (e.message) setError(e.message);
@@ -151,25 +168,24 @@ export default function LiveInterview() {
 
   // ── barge-in: start answering by talking over the interviewer ───────────────
   const vad = useRef(new VoiceActivity());
-  const liveState = useRef({ speaking, recording: recorder.recording, bargeIn, busy, open: !!live?.open });
-  liveState.current = { speaking, recording: recorder.recording, bargeIn, busy, open: !!live?.open };
+  const liveState = useRef({ speaking, recording: recorder.recording, bargeIn, busy, open: !!live?.open, voice: mode === "voice" });
+  liveState.current = { speaking, recording: recorder.recording, bargeIn, busy, open: !!live?.open, voice: mode === "voice" };
   const startAnswering = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    mic.onLevel.current = (level, dtMs) => {
-      const st = liveState.current;
-      if (st.recording) return;
-      if (!st.speaking) {             // nobody talking: learn the room's noise level
-        vad.current.calibrate(level, dtMs);
-        vad.current.reset();
-        return;
-      }
-      if (st.bargeIn && st.open && !st.busy && vad.current.step(level, dtMs)) {
-        speaker.current?.cancel();
-        live?.interrupt();
-        startAnswering.current();
-      }
-    };
-  }, [mic.onLevel, live]);
+  const { addLevelListener } = media;
+  useEffect(() => addLevelListener((level, dtMs) => {
+    const st = liveState.current;
+    if (st.recording || !st.voice) return;   // the detector is off while recording
+    if (!st.speaking) {                      // nobody talking: learn the room's noise level
+      vad.current.calibrate(level, dtMs);
+      vad.current.reset();
+      return;
+    }
+    if (st.bargeIn && st.open && !st.busy && vad.current.step(level, dtMs)) {
+      speaker.current?.cancel();
+      live?.interrupt();
+      startAnswering.current();
+    }
+  }), [addLevelListener, live]);
 
   // ── standard (HTTP) mode ───────────────────────────────────────────────────
   const handleHttpResult = useCallback((answer: string, res: Awaited<ReturnType<typeof api.answerText>>) => {
@@ -204,10 +220,8 @@ export default function LiveInterview() {
   async function startRecording() {
     speaker.current?.cancel();
     setError("");
-    await recorder.start({
-      stream: mic.stream ?? undefined,
-      ...(live?.open ? { onChunk: (c: Blob) => live.sendAudio(c) } : {}),
-    });
+    await media.enableAudio();
+    recorder.start(live?.open ? (c: Blob) => live.sendAudio(c) : undefined);
   }
   startAnswering.current = () => { void startRecording(); };
 
@@ -216,7 +230,12 @@ export default function LiveInterview() {
       await startRecording();
       return;
     }
-    const blob = await recorder.stop();
+    const { blob, problem } = await recorder.stop();
+    if (problem) {                       // too short or nothing recorded: do not send it
+      live?.discard();
+      setError(problem);
+      return;
+    }
     if (live?.open) {
       setBusy("transcribing");
       setSaying("");
@@ -236,6 +255,7 @@ export default function LiveInterview() {
     if (!confirm("End the interview now? Unanswered questions are skipped.")) return;
     setBusy("ending");
     speaker.current?.cancel();
+    if (recorder.recording) { await recorder.stop(); live?.discard(); }
     if (live?.open) { live.end(); return; }
     await api.endSession(id).catch(() => undefined);
     router.push(`/sessions/${id}/report`);
@@ -259,7 +279,7 @@ export default function LiveInterview() {
         </span>
         <span className="spacer" />
         <span className="muted small">Question {Math.min(progress.asked, progress.total)} of {progress.total}</span>
-        <button className={`btn ${cameraOn ? "btn-primary" : ""}`} onClick={() => setCameraOn(!cameraOn)}
+        <button className={`btn ${cameraOn ? "btn-primary" : ""}`} onClick={() => void media.setCamOn(!media.prefs.camOn)}
                 data-testid="camera-toggle" aria-pressed={cameraOn}
                 title={cameraOn ? "Turn the camera off" : "Turn the camera on for eye-contact and posture feedback"}>
           {cameraOn ? <Camera size={16} /> : <CameraOff size={16} />}
@@ -277,14 +297,16 @@ export default function LiveInterview() {
       )}
       {cameraOn && (
         <div className="card camera" style={{ marginTop: 12 }}>
-          <video ref={camera.videoRef} muted playsInline className="camera-preview" />
+          <video ref={(v) => { if (v && v.srcObject !== media.videoStream) v.srcObject = media.videoStream; }}
+                 muted playsInline autoPlay className="camera-preview" />
           <div>
             <strong className="small">Camera on</strong>
             <p className="muted small" style={{ margin: "4px 0" }}>
               Video never leaves your browser. Only eye contact, posture and fidgeting scores are sent with each answer.
             </p>
             <span className="small" data-testid="camera-status">
-              {camera.status === "on" ? "Analysing" : camera.status === "starting" ? "Starting…" : camera.error}
+              {media.camProblem ? media.camProblem.title : camera.status === "on" ? "Analysing"
+                : camera.status === "starting" ? "Starting…" : camera.status === "unavailable" ? "Camera feedback unavailable" : ""}
             </span>
           </div>
         </div>
@@ -346,13 +368,15 @@ export default function LiveInterview() {
             </button>
             {recorder.recording && <span><span className="dot" /> {recorder.seconds}s</span>}
             <span className="meter" title="Microphone level" data-testid="mic-level">
-              <span style={{ width: `${Math.round(mic.level * 100)}%` }} />
+              <span style={{ width: `${Math.round(media.level * 100)}%` }} />
             </span>
-            {(recorder.error || mic.error) && <span className="error">{recorder.error || mic.error}</span>}
+            {(recorder.error || media.micProblem) && (
+              <span className="error">{recorder.error || `${media.micProblem?.title}. ${media.micProblem?.detail}`}</span>
+            )}
           </div>
           {connection === "live" && (
             <label className="check small" style={{ marginTop: 12 }}>
-              <input type="checkbox" checked={bargeIn} onChange={(e) => setBargeIn(e.target.checked)} />
+              <input type="checkbox" checked={bargeIn} onChange={(e) => media.updatePrefs({ bargeIn: e.target.checked })} />
               <span>
                 Start answering by speaking, even while the interviewer is talking.{" "}
                 <span className="muted">Use headphones, or laptop speakers may trigger it.</span>
@@ -387,6 +411,7 @@ export default function LiveInterview() {
           <p className="muted small">Scores appear in the report once the interview ends.</p>
         </>
       )}
+      <MediaDebug />
     </main>
   );
 }

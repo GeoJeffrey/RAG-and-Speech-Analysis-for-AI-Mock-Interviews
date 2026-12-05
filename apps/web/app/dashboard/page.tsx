@@ -94,7 +94,7 @@ export default function Dashboard() {
                     <td>{s.round_type}</td>
                     <td>{s.overall_score != null ? Math.round(s.overall_score) : s.status}</td>
                     <td>
-                      <Link href={s.status === "active" ? `/sessions/${s.id}/live` : `/sessions/${s.id}/report`}>
+                      <Link href={s.status === "active" ? `/sessions/${s.id}/join` : `/sessions/${s.id}/report`}>
                         {s.status === "active" ? "Continue" : "Report"}
                       </Link>
                     </td>

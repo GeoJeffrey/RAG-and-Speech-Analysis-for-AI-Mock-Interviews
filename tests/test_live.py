@@ -342,3 +342,70 @@ def test_a_cut_off_acknowledgement_is_closed_before_the_next_question(api, monke
         event, before = _until(ws, "turn")
     said = "".join(e["text"] for e in before if e["type"] == "say_delta")
     assert said == f"You profiled the slow endpoint and then carefully… {event['turn']['question_text']}"
+
+
+def test_heard_nothing_rules():
+    from app.services.speech import SpokenAnswer, heard_nothing
+    assert heard_nothing(SpokenAnswer(text="", peak=0.5))
+    assert heard_nothing(SpokenAnswer(text="you", peak=0.5))                     # Whisper's usual guess in silence
+    assert heard_nothing(SpokenAnswer(text="Thank you.", peak=0.0008))            # muted microphone: silent audio
+    assert heard_nothing(SpokenAnswer(text="... ?", peak=0.5))
+    assert not heard_nothing(SpokenAnswer(text="I used Redis caching.", peak=0.3))
+
+
+def test_silent_recording_gets_a_retry_and_keeps_the_question_open(api, monkeypatch):
+    tc, _ = api
+    token, headers, sid = _start(tc)
+    import app.routers.live as live
+    from app.services.speech import SpokenAnswer
+
+    replies = iter([SpokenAnswer(text="", peak=0.0009, duration_s=6.3),                 # muted mic
+                    SpokenAnswer(text="you", peak=0.2, duration_s=1.0),                  # a stray word
+                    SpokenAnswer(text=ANSWER, peak=0.4, duration_s=8.0, transcribe_ms=900)])
+    saved = []
+
+    async def fake_transcribe(path):
+        saved.append(Path(path))
+        return next(replies)
+
+    monkeypatch.setattr(live, "transcribe_answer", fake_transcribe)
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        first, _ = _until(ws, "turn")
+        for _ in range(2):
+            ws.send_bytes(b"\x1aE\xdf\xa3 audio")
+            ws.send_json({"type": "answer_end"})
+            assert ws.receive_json() == {"type": "status", "stage": "transcribing"}
+            assert ws.receive_json() == {"type": "retry", "message": "I didn't catch that — check your mic and try again."}
+        assert not any(p.exists() for p in saved)                 # the unusable recordings are not kept
+
+        ws.send_bytes(b"chunk that the browser decided not to send")
+        ws.send_json({"type": "discard"})                         # e.g. recording under half a second
+        ws.send_bytes(b"\x1aE\xdf\xa3 real answer")
+        ws.send_json({"type": "answer_end"})
+        event, before = _until(ws, "turn", "done")
+        assert {"type": "transcript", "text": ANSWER} in before
+        assert event["turn"]["id"] != first["turn"]["id"]
+        ws.send_json({"type": "end"})
+        _until(ws, "done")
+    assert saved[-1].read_bytes() == b"\x1aE\xdf\xa3 real answer"   # the discarded chunk was dropped
+    report = _wait_for_report(tc, headers, sid)
+    assert report["turns"][0]["question"] == first["turn"]["question_text"]   # the same question was answered
+    assert report["turns"][0]["answer"] == ANSWER
+
+
+def test_http_audio_answer_with_silence_is_a_422(api, monkeypatch):
+    tc, _ = api
+    _, headers, sid = _start(tc)
+    import app.routers.sessions as sessions_router
+    from app.services.speech import SpokenAnswer
+
+    async def silent(path):
+        return SpokenAnswer(text="", peak=0.0005, duration_s=5.0)
+
+    monkeypatch.setattr(sessions_router, "transcribe_answer", silent)
+    r = tc.post(f"/sessions/{sid}/answer/audio", headers=headers,
+                files={"audio": ("answer.webm", b"\x1aE\xdf\xa3 silence", "audio/webm")})
+    assert r.status_code == 422 and r.json()["detail"] == "I didn't catch that — check your mic and try again."
+    state = tc.get(f"/sessions/{sid}", headers=headers).json()
+    assert state["open_turn"] is not None and not any(t["answer_text"] for t in state["turns"])

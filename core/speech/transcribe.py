@@ -19,6 +19,7 @@ class Transcript:
     words: list[Word]
     language: str | None
     duration_s: float
+    peak: float = 1.0          # loudest sample, 0..1 (near 0: the microphone sent silence)
 
 
 @lru_cache(maxsize=1)
@@ -51,8 +52,10 @@ def load_audio(path: str, sample_rate: int = 16000):
 
 
 def transcribe(audio_path: str, language: str | None = "en") -> Transcript:
+    audio = load_audio(audio_path)
+    peak = float(abs(audio).max()) if len(audio) else 0.0
     segments, info = _model().transcribe(
-        load_audio(audio_path),
+        audio,
         language=language,
         word_timestamps=True,
         vad_filter=True,
@@ -70,7 +73,8 @@ def transcribe(audio_path: str, language: str | None = "en") -> Transcript:
         text=" ".join(texts).strip(),
         words=words,
         language=getattr(info, "language", None),
-        duration_s=float(getattr(info, "duration", 0.0) or 0.0),
+        duration_s=float(getattr(info, "duration", 0.0) or len(audio) / 16000),
+        peak=peak,
     )
 
 

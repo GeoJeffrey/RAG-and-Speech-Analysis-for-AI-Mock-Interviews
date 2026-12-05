@@ -53,6 +53,16 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
   the follow-up check and next question are planned in parallel. The browser speaks each
   sentence as soon as it arrives, so the interviewer starts talking before the reply is complete.
   If the socket cannot connect, the page falls back to plain HTTP requests.
+- **Microphone and camera.** One shared media layer (`apps/web/lib/media/`) opens the devices
+  once on the join screen and shares the stream with the recorder, level meter, barge-in
+  detector and MediaPipe. You can pick the microphone, camera and speaker (remembered). It
+  explains problems in plain words: blocked access, no device, device in use by another app,
+  device unplugged, page not on `http://localhost`, a microphone muted in Windows (the browser
+  then records pure silence), and a camera that only shows black (privacy shutter). Recordings
+  under half a second are not sent; if the server hears nothing usable it asks you to try again
+  and keeps the same question. Add `?debug=1` to the join or call URL for a diagnostics overlay,
+  and run `node scripts/probe-devices.mjs` in `apps/web` (with the app running) to measure every
+  microphone and camera in Chrome.
 - **Barge-in.** While the interviewer speaks, a small voice-activity detector watches the
   microphone (noise floor learned first, ~150 ms smoothing, ~300 ms of speech to trigger).
   Talking over the interviewer stops the speech and starts recording your answer; the turn is

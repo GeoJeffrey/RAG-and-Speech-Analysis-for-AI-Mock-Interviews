@@ -40,10 +40,8 @@ test("pre-join screen, then a spoken answer is transcribed and answered", async 
   await expect(page.getByTestId("preview")).toBeVisible();
   await expect(page.getByTestId("mic-select").locator("option")).not.toHaveCount(1);   // the fake mic is listed
   await page.getByTestId("test-mic").click();
-  await expect.poll(async () => {
-    const width = await page.getByTestId("mic-level").locator("span").evaluate((el) => (el as HTMLElement).style.width);
-    return parseFloat(width);
-  }, { timeout: 15_000 }).toBeGreaterThan(0);
+  await expect.poll(async () => Number(await page.getByTestId("mic-level").getAttribute("data-level")),
+                    { timeout: 15_000 }).toBeGreaterThan(0);
   await page.getByTestId("join-button").click();
 
   // ── in the call: record the spoken answer and send it ──────────────────────
@@ -67,6 +65,7 @@ test("pre-join screen, then a spoken answer is transcribed and answered", async 
   await expect(page.getByText(/too short to be an answer|Nothing was recorded/)).toBeVisible();
   expect(await question.getAttribute("data-turn")).toBe(secondTurn);
 
-  await page.getByRole("button", { name: "End" }).click();
+  await page.getByRole("button", { name: "Leave the interview" }).click();
+  await page.getByRole("button", { name: "Leave and see my report" }).click();
   await expect(page).toHaveURL(/\/report$/);
 });

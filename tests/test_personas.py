@@ -9,11 +9,11 @@ def test_two_personas_with_distinct_voices_and_question_types():
     personas = load_personas()
     assert set(personas) == {"priya", "arjun"}
     priya, arjun = personas["priya"], personas["arjun"]
-    assert (priya.name, priya.title) == ("Priya", "Technical Lead")
-    assert (arjun.name, arjun.title) == ("Arjun", "HR Manager")
+    assert (priya.name, priya.title) == ("Priya Shah", "Technical Lead")
+    assert (arjun.name, arjun.title) == ("Arjun Mehta", "HR Manager")
     assert priya.voice_hint["names"] != arjun.voice_hint["names"]
     assert set(priya.asks).isdisjoint(arjun.asks)
-    assert priya.public() == {"id": "priya", "name": "Priya", "title": "Technical Lead", "voice_hint": priya.voice_hint}
+    assert priya.public() == {"id": "priya", "name": "Priya Shah", "title": "Technical Lead", "voice_hint": priya.voice_hint}
 
 
 @pytest.mark.parametrize("qtype, who", [("technical", "priya"), ("situational", "priya"), ("behavioural", "arjun")])

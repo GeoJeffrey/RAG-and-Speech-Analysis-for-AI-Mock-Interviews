@@ -8,7 +8,7 @@
 #             always get different voices when the browser has more than one.
 personas:
   - id: priya
-    name: Priya
+    name: Priya Shah
     title: Technical Lead
     asks: [technical, situational]
     style: >-
@@ -17,7 +17,7 @@ personas:
     voice_hint: {lang: en-IN, names: [Neerja, Heera, Swara, "Google UK English Female", Aria, Jenny, Zira, Samantha, Female]}
 
   - id: arjun
-    name: Arjun
+    name: Arjun Mehta
     title: HR Manager
     asks: [behavioural]
     style: >-

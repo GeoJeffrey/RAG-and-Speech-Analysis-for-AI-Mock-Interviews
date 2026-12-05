@@ -119,5 +119,8 @@ export function useCameraAnalysis(videoStream: MediaStream | null) {
     return s;
   }, []);
 
-  return { status, resetSignals, takeSignals };
+  /** The numbers so far for the current answer, without resetting (live cues). */
+  const peekSignals = useCallback((): AnswerSignals => stats.current.summary(), []);
+
+  return { status, resetSignals, takeSignals, peekSignals };
 }

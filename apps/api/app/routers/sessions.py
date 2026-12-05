@@ -10,7 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.interviewer.personas import get_persona
+from core.interviewer.personas import PANEL, get_persona, load_personas
 
 from ..db import get_db
 from ..jobs import enqueue
@@ -156,6 +156,9 @@ async def get_session(session_id: uuid.UUID, user: User = Depends(current_user),
         "role_title": session.role_title, "max_questions": session.max_questions, "skill_gap": session.skill_gap,
         "retrieval_mode": session.retrieval_mode, "judge_mode": session.judge_mode,
         "question_source": session.question_source,
+        "started_at": session.started_at.isoformat() if session.started_at else None,
+        # Who is on the call: both panel interviewers, or [] for a single interviewer.
+        "interviewers": [p.public() for p in load_personas().values()] if session.round_type == PANEL else [],
         "turns": [{**_turn_out(t).model_dump(), "answer_text": t.answer_text} for t in turns],
         "open_turn": _turn_out(open_turn).model_dump() if open_turn else None,
     }

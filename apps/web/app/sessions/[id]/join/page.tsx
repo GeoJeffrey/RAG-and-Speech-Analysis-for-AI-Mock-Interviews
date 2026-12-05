@@ -1,11 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { Mic, MicOff, Video, VideoOff, Volume2 } from "lucide-react";
 import { useRequireAuth } from "@/components/Nav";
 import MediaDebug from "@/components/MediaDebug";
 import { api, SessionState } from "@/lib/api";
 import { MediaProblem } from "@/lib/media/errors";
 import { useMedia } from "@/lib/media/MediaProvider";
+
+const ROUND_NAMES: Record<string, string> = {
+  mixed: "Mixed round", technical: "Technical round", hr: "HR round", stress: "Stress round", panel: "Panel round",
+};
 
 function Problem({ problem, testId }: { problem: MediaProblem; testId: string }) {
   return (
@@ -13,6 +18,16 @@ function Problem({ problem, testId }: { problem: MediaProblem; testId: string })
       <strong>{problem.title}</strong>
       <p>{problem.detail}</p>
     </div>
+  );
+}
+
+/** Five bars that rise with the microphone level. */
+function Levels({ level }: { level: number }) {
+  const lit = Math.round(Math.min(1, level * 1.6) * 5);
+  return (
+    <span className="levels" data-testid="mic-level" data-level={Math.round(level * 100)} aria-hidden>
+      {[6, 10, 14, 18, 22].map((h, i) => <i key={h} className={i < lit ? "on" : ""} style={{ height: h }} />)}
+    </span>
   );
 }
 
@@ -45,79 +60,127 @@ export default function JoinInterview() {
   async function join(typeOnly = false) {
     setJoining(true);
     await media.enableAudio();   // created and resumed on this click, never on page load
-    router.push(`/sessions/${id}/live${typeOnly ? "?type=1" : ""}${window.location.search.includes("debug=1") ? `${typeOnly ? "&" : "?"}debug=1` : ""}`);
+    const params = new URLSearchParams(window.location.search);
+    if (typeOnly) params.set("type", "1");
+    const q = params.toString();
+    router.push(`/sessions/${id}/live${q ? `?${q}` : ""}`);
   }
 
   if (!ready) return null;
-  if (error) return <main className="page"><p className="error">{error}</p></main>;
   const micBroken = !!media.micProblem && media.micProblem.code !== "silent";
+  const camOn = media.prefs.camOn;
+  const minutes = session ? session.max_questions * 2 : 0;
+  const people = session?.interviewers ?? [];
 
   return (
-    <main className="page" data-testid="join">
-      <h1>Ready to start?</h1>
-      {session && (
-        <p className="sub">
-          {session.role_title || "Mock interview"} · {session.round_type} round · {session.max_questions} questions
-        </p>
-      )}
+    <main className="stage join" data-testid="join">
+      <div className="join-grid">
+        <section className="join-preview" aria-label="Your camera and microphone">
+          <div className="tile">
+            {camOn && media.videoStream ? (
+              <video ref={preview} muted playsInline autoPlay data-testid="preview" aria-label="Your camera preview" />
+            ) : (
+              <>
+                <span className="tile-initial" aria-hidden>You</span>
+                <span className="stage-muted small" data-testid="preview">{camOn ? "Starting your camera…" : "Camera is off"}</span>
+              </>
+            )}
+            <div className="tile-controls">
+              <button className={`round ${media.micOn ? "" : "off"}`} onClick={() => media.setMicOn(!media.micOn)}
+                      aria-pressed={media.micOn} aria-label={media.micOn ? "Turn microphone off" : "Turn microphone on"}
+                      data-tip={media.micOn ? "Turn microphone off" : "Turn microphone on"} data-testid="mic-toggle">
+                {media.micOn ? <Mic /> : <MicOff />}
+              </button>
+              <button className={`round ${camOn ? "" : "off"}`} onClick={() => void media.setCamOn(!camOn)}
+                      aria-pressed={camOn} aria-label={camOn ? "Turn camera off" : "Turn camera on"}
+                      data-tip={camOn ? "Turn camera off" : "Turn camera on"} data-testid="cam-toggle">
+                {camOn ? <Video /> : <VideoOff />}
+              </button>
+              {media.audioContext ? (
+                <Levels level={media.micOn ? media.level : 0} />
+              ) : (
+                <button className="pill pill-plain" style={{ marginLeft: "auto", height: 36 }}
+                        onClick={() => void media.enableAudio()} data-testid="test-mic">Check my microphone</button>
+              )}
+            </div>
+          </div>
 
-      <div className="card">
-        <video ref={preview} muted playsInline autoPlay className="camera-preview" data-testid="preview" />
-        <div className="row" style={{ marginTop: 12 }}>
-          <button className="btn" onClick={() => media.setMicOn(!media.micOn)} aria-pressed={media.micOn}
-                  data-testid="mic-toggle">{media.micOn ? "Mic on" : "Mic off"}</button>
-          <button className="btn" onClick={() => void media.setCamOn(!media.prefs.camOn)} aria-pressed={media.prefs.camOn}
-                  data-testid="cam-toggle">{media.prefs.camOn ? "Camera on" : "Camera off"}</button>
-          {media.audioContext ? (
-            <span className="meter" title="Microphone level" data-testid="mic-level">
-              <span style={{ width: `${Math.round(media.level * 100)}%` }} />
-            </span>
-          ) : (
-            <button className="btn" onClick={() => void media.enableAudio()} data-testid="test-mic">Test microphone</button>
-          )}
-        </div>
-
-        <div className="row" style={{ marginTop: 12 }}>
-          <label>Microphone
-            <select value={media.prefs.micId} onChange={(e) => media.updatePrefs({ micId: e.target.value })} data-testid="mic-select">
-              <option value="">System default</option>
-              {media.devices.mics.filter((d) => d.deviceId !== "default").map((d) => (
-                <option key={d.deviceId} value={d.deviceId}>{d.label || "Microphone"}</option>
-              ))}
-            </select>
-          </label>
-          <label>Camera
-            <select value={media.prefs.camId} onChange={(e) => media.updatePrefs({ camId: e.target.value })} data-testid="cam-select">
-              <option value="">System default</option>
-              {media.devices.cams.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || "Camera"}</option>)}
-            </select>
-          </label>
-          {media.speakerSelectable && (
-            <label>Speaker
-              <select value={media.prefs.speakerId} onChange={(e) => media.updatePrefs({ speakerId: e.target.value })}>
+          <div className="devices">
+            <div className="device">
+              <label htmlFor="mic">Microphone</label>
+              <select id="mic" value={media.prefs.micId} onChange={(e) => media.updatePrefs({ micId: e.target.value })}
+                      data-testid="mic-select">
                 <option value="">System default</option>
-                {media.devices.speakers.filter((d) => d.deviceId !== "default").map((d) => (
-                  <option key={d.deviceId} value={d.deviceId}>{d.label || "Speaker"}</option>
+                {media.devices.mics.filter((d) => d.deviceId !== "default").map((d) => (
+                  <option key={d.deviceId} value={d.deviceId}>{d.label || "Microphone"}</option>
                 ))}
               </select>
-            </label>
-          )}
-          <button className="btn" onClick={() => void media.playTestSound()}>Test sound</button>
-        </div>
-        <p className="muted small">Headphones recommended — they stop the interviewer hearing itself.</p>
+            </div>
+            <div className="device">
+              <label htmlFor="cam">Camera</label>
+              <select id="cam" value={media.prefs.camId} onChange={(e) => media.updatePrefs({ camId: e.target.value })}
+                      data-testid="cam-select">
+                <option value="">System default</option>
+                {media.devices.cams.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || "Camera"}</option>)}
+              </select>
+            </div>
+            <div className="device">
+              <label htmlFor="speaker">Speaker</label>
+              <div className="device-line">
+                {media.speakerSelectable ? (
+                  <select id="speaker" value={media.prefs.speakerId}
+                          onChange={(e) => media.updatePrefs({ speakerId: e.target.value })}>
+                    <option value="">System default</option>
+                    {media.devices.speakers.filter((d) => d.deviceId !== "default").map((d) => (
+                      <option key={d.deviceId} value={d.deviceId}>{d.label || "Speaker"}</option>
+                    ))}
+                  </select>
+                ) : <span id="speaker" className="stage-muted small">System default</span>}
+                <button className="round" onClick={() => void media.playTestSound()} aria-label="Play a test sound"
+                        data-tip="Play a test sound"><Volume2 /></button>
+              </div>
+            </div>
+          </div>
+          <p className="stage-note">Headphones recommended — they stop the interviewer hearing itself.</p>
+        </section>
 
-        {media.micProblem && <Problem problem={media.micProblem} testId="mic-problem" />}
-        {media.camProblem && <Problem problem={media.camProblem} testId="cam-problem" />}
-
-        <div className="row" style={{ marginTop: 16 }}>
-          <button className="btn btn-primary" onClick={() => void join()} disabled={joining || media.status !== "ready" || micBroken}
-                  data-testid="join-button">
-            {joining ? "Joining…" : "Join interview"}
-          </button>
-          {micBroken && (
-            <button className="btn" onClick={() => void join(true)} data-testid="join-typing">Join and type my answers</button>
+        <section className="join-info" aria-labelledby="join-title">
+          <h1 id="join-title">Ready to start?</h1>
+          {error && <p className="error">{error}</p>}
+          {session && (
+            <>
+              <p className="join-role">{session.role_title || "Practice interview"}</p>
+              <p className="join-meta">
+                {ROUND_NAMES[session.round_type] ?? session.round_type} · {session.max_questions} questions · ~{minutes} min
+              </p>
+              {people.length > 0 ? (
+                <ul className="people" aria-label="Interviewers">
+                  {people.map((p) => (
+                    <li key={p.id}><span className="avatar" aria-hidden>{p.name.slice(0, 1)}</span>
+                      <span>{p.name} <span className="stage-muted">· {p.title}</span></span></li>
+                  ))}
+                </ul>
+              ) : <p className="stage-muted">One interviewer</p>}
+            </>
           )}
-        </div>
+
+          {media.micProblem && <Problem problem={media.micProblem} testId="mic-problem" />}
+          {media.camProblem && <Problem problem={media.camProblem} testId="cam-problem" />}
+
+          <div className="join-actions">
+            <button className="pill pill-signal" onClick={() => void join()} data-testid="join-button"
+                    disabled={joining || media.status !== "ready" || micBroken}>
+              {joining ? "Joining…" : "Join interview"}
+            </button>
+            {micBroken && (
+              <button className="pill pill-plain" onClick={() => void join(true)} data-testid="join-typing">
+                Join and type my answers
+              </button>
+            )}
+          </div>
+          <p className="privacy">Video never leaves your browser. Only your answers, and a few camera numbers if the
+            camera is on, are sent.</p>
+        </section>
       </div>
       <MediaDebug />
     </main>

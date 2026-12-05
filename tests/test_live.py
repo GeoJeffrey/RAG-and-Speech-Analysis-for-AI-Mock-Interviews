@@ -248,7 +248,9 @@ def test_panel_round_alternates_interviewers_by_question_type(api):
     assert any(who == "priya" for _, who in asked)              # ... and the technical lead takes the rest
     for qtype, who in asked:
         assert who == ("arjun" if qtype == "behavioural" else "priya")
-    assert events[0]["turn"]["persona"]["name"] == "Arjun" and events[0]["turn"]["persona"]["voice_hint"]
+    assert events[0]["turn"]["persona"]["name"] == "Arjun Mehta" and events[0]["turn"]["persona"]["voice_hint"]
+    state = tc.get(f"/sessions/{sid}", headers=headers).json()
+    assert [p["id"] for p in state["interviewers"]] == ["priya", "arjun"] and state["started_at"]
 
     report = _wait_for_report(tc, headers, sid)
     assert [t["persona"]["id"] for t in report["turns"]] == [who for _, who in asked]

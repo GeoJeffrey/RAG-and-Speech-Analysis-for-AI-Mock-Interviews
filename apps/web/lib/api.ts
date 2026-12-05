@@ -61,6 +61,9 @@ export interface SessionState {
   retrieval_mode: RetrievalMode;
   judge_mode: JudgeMode;
   question_source: QuestionSource;
+  started_at: string | null;
+  /** Panel round: both interviewers; [] for a single interviewer. */
+  interviewers: Persona[];
   skill_gap: SkillGap | null;
   turns: (Turn & { answer_text: string | null })[];
   open_turn: Turn | null;

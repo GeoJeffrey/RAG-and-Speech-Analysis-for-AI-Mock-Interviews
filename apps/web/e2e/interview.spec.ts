@@ -59,10 +59,9 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/live$/);
   // Answers go over the live WebSocket; replies stream back as text and speech.
   await expect(page.getByTestId("connection")).toHaveText("Live");
-  await page.getByRole("button", { name: "Type" }).click();
   // The camera (Chromium's fake one here) was turned on at the join screen; MediaPipe reads the
   // shared stream in the page and only numbers are sent.
-  await expect(page.getByTestId("camera-status")).toHaveText("Analysing", { timeout: 60_000 });
+  await expect(page.getByTestId("camera-status")).toHaveText("Camera feedback on", { timeout: 60_000 });
   await page.waitForTimeout(1500);   // let a few frames be analysed for the first answer
   // Panel round: the HR manager opens with a behavioural question.
   await expect(page.getByTestId("speaker")).toContainText("Arjun");
@@ -72,6 +71,7 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
     const question = page.getByTestId("question");
     const turnId = await question.getAttribute("data-turn");
     speakers.add((await page.getByTestId("speaker").textContent()) ?? "");
+    await page.getByTestId("type-toggle").click();          // the typing sheet opens above the bar
     await page.getByPlaceholder("Type your answer…").fill(ANSWER);
     await page.getByRole("button", { name: "Send answer" }).click();
     // Next question (a new turn id) or, after the last answer, the report.

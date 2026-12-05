@@ -74,11 +74,29 @@ class RoleConfig:
         return (self.primary, *self.fallbacks)
 
 
+@dataclass(frozen=True)
+class Price:
+    input_per_m: float       # USD per million prompt tokens
+    output_per_m: float      # USD per million completion tokens
+
+
 @dataclass
 class ModelConfig:
     providers: dict[str, Provider]
     roles: dict[str, RoleConfig]
     env: Mapping[str, str] = field(default_factory=lambda: dict(os.environ))
+    pricing: dict[str, Price] = field(default_factory=dict)
+    usd_to_inr: float = 85.0
+
+    def cost_usd(self, model: str, prompt_tokens: int | None, completion_tokens: int | None) -> float | None:
+        """Cost of one call: 0 for local models, None when an API model has no price."""
+        provider = self.providers.get(model.split("/", 1)[0])
+        if provider is not None and provider.api_key_env is None:
+            return 0.0
+        price = self.pricing.get(model)
+        if price is None:
+            return None
+        return ((prompt_tokens or 0) * price.input_per_m + (completion_tokens or 0) * price.output_per_m) / 1_000_000
 
     def role(self, name: str) -> RoleConfig:
         if name not in self.roles:
@@ -152,4 +170,7 @@ def load_config(
     missing = [r for r in ROLES if r not in roles]
     if missing:
         raise ValueError(f"models config is missing roles: {missing}")
-    return ModelConfig(providers=providers, roles=roles, env=env)
+    pricing = {name: Price(float(p.get("input_per_m", 0)), float(p.get("output_per_m", 0)))
+               for name, p in (raw.get("pricing") or {}).items()}
+    usd_to_inr = float(_expand_env(str(raw.get("usd_to_inr", 85.0)), env) or 85.0)
+    return ModelConfig(providers=providers, roles=roles, env=env, pricing=pricing, usd_to_inr=usd_to_inr)

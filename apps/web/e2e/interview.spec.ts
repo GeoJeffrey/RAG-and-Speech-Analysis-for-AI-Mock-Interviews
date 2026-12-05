@@ -84,6 +84,8 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   // and posture has no shoulders to score.
   await expect(page.getByTestId("eye-contact")).toContainText(/Eye contact\s*\d+%/);
   await expect(page.getByTestId("posture")).toContainText("Posture");
+  // Tracing: tokens, cost (local models are free) and reply latency for the session.
+  await expect(page.getByTestId("usage")).toContainText(/Model usage: [\d,]+ tokens in \d+ calls · cost ₹0 \(\$0\): local models · reply time median \d+\.\d s/);
 
   // ── progress page lists the interview ─────────────────────────────────────
   await page.getByRole("navigation").getByRole("link", { name: "Progress" }).click();
@@ -94,6 +96,7 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
 
   // ── settings: delete the account ──────────────────────────────────────────
   await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByTestId("usage-total")).toContainText(/Total so far: ₹0 \(\$0\): local models for [\d,]+ tokens in \d+ model calls across 1 interview\./);
   await page.getByRole("button", { name: "Delete account and data" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { name: "Practise interviews that adapt to you" })).toBeVisible();

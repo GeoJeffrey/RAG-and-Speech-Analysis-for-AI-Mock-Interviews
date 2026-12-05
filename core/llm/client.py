@@ -15,7 +15,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from typing import Any, AsyncIterator, Protocol, TypeVar
+from typing import Any, AsyncIterator, Awaitable, Callable, Protocol, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -207,10 +207,44 @@ class ChatResult:
     attempts: list[str] = field(default_factory=list)
 
 
+@dataclass
+class CallRecord:
+    """One attempt at one model, reported to LLMClient.on_call (tracing, cost)."""
+    role: str
+    model: str                      # "provider/model"
+    provider: str
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    latency_ms: int
+    ok: bool
+    error: str | None = None
+    local: bool = False             # served by a provider without an API key (costs nothing)
+    stream: bool = False
+
+
 class LLMClient:
-    def __init__(self, config: ModelConfig | None = None, transport: Transport | None = None) -> None:
+    def __init__(self, config: ModelConfig | None = None, transport: Transport | None = None,
+                 on_call: Callable[[CallRecord], Awaitable[None]] | None = None) -> None:
         self.config = config or load_config()
         self.transport = transport or default_transport()
+        # Optional async hook called after every model attempt (failed ones included).
+        self.on_call = on_call
+
+    async def _report(self, provider: Provider, ref: ModelRef, role: str, started: float, *, ok: bool,
+                      usage: dict[str, Any] | None = None, error: str | None = None, stream: bool = False) -> None:
+        if self.on_call is None:
+            return
+        usage = usage or {}
+        record = CallRecord(
+            role=role, model=str(ref), provider=provider.name,
+            prompt_tokens=usage.get("prompt_tokens"), completion_tokens=usage.get("completion_tokens"),
+            latency_ms=int((time.perf_counter() - started) * 1000), ok=ok, error=(error or None) and error[:500],
+            local=provider.api_key_env is None, stream=stream,
+        )
+        try:
+            await self.on_call(record)
+        except Exception as exc:   # tracing must never break a model call
+            log.warning("on_call hook failed: %s", exc)
 
     # ── internals ───────────────────────────────────────────────────────────
     def _headers(self, provider: Provider) -> dict[str, str]:
@@ -257,8 +291,10 @@ class LLMClient:
             except Exception as exc:  # network, HTTP, malformed response
                 log.warning("model %s failed for role %s: %s", ref, role, exc)
                 errors.append(f"{ref}: {exc}")
+                await self._report(provider, ref, role, started, ok=False, error=str(exc))
                 continue
             usage = data.get("usage") or {}
+            await self._report(provider, ref, role, started, ok=True, usage=usage)
             return ChatResult(
                 text=text,
                 model=str(ref),
@@ -294,14 +330,16 @@ class LLMClient:
                 "stream_options": {"include_usage": True},
             }
             think, sent, leading = ThinkFilter(), False, True
+            started, usage = time.perf_counter(), None
             try:
                 async for line in self.transport.stream(
                     f"{provider.base_url}/chat/completions", self._headers(provider), body, cfg.timeout_s
                 ):
                     try:
-                        delta, _usage = parse_sse_line(line)
+                        delta, chunk_usage = parse_sse_line(line)
                     except _StreamDone:
                         break
+                    usage = chunk_usage or usage
                     piece = think.feed(delta)
                     if leading:   # drop whitespace left where a <think> block was
                         piece = piece.lstrip()
@@ -317,8 +355,10 @@ class LLMClient:
                     yield tail
                 if not sent:
                     raise LLMError("empty reply")
+                await self._report(provider, ref, role, started, ok=True, usage=usage, stream=True)
                 return
             except Exception as exc:
+                await self._report(provider, ref, role, started, ok=False, usage=usage, error=str(exc), stream=True)
                 if sent:
                     raise LLMError(f"model {ref} failed mid-reply for role {role!r}: {exc}") from exc
                 log.warning("model %s failed for role %s (stream): %s", ref, role, exc)
@@ -365,6 +405,7 @@ class LLMClient:
         errors: list[str] = []
         for provider, ref in self._candidates("embed"):
             body: dict[str, Any] = {"model": ref.model, "input": texts}
+            started = time.perf_counter()
             try:
                 data = await self.transport.post(
                     f"{provider.base_url}/embeddings", self._headers(provider), body, cfg.timeout_s
@@ -373,9 +414,12 @@ class LLMClient:
                 vectors = [list(map(float, item["embedding"])) for item in items]
             except Exception as exc:
                 errors.append(f"{ref}: {exc}")
+                await self._report(provider, ref, "embed", started, ok=False, error=str(exc))
                 continue
             if cfg.dimensions and vectors and len(vectors[0]) != cfg.dimensions:
                 errors.append(f"{ref}: returned {len(vectors[0])} dims, config expects {cfg.dimensions}")
+                await self._report(provider, ref, "embed", started, ok=False, error=errors[-1])
                 continue
+            await self._report(provider, ref, "embed", started, ok=True, usage=data.get("usage"))
             return vectors
         raise LLMError(f"All embedding models failed: {errors}")

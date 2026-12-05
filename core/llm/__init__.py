@@ -1,4 +1,4 @@
-from .client import ChatResult, LLMClient, LLMError
+from .client import CallRecord, ChatResult, LLMClient, LLMError
 from .config import ModelConfig, load_config
 
-__all__ = ["ChatResult", "LLMClient", "LLMError", "ModelConfig", "load_config"]
+__all__ = ["CallRecord", "ChatResult", "LLMClient", "LLMError", "ModelConfig", "load_config"]

@@ -71,6 +71,13 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
   `apps/web/lib/vision.ts` with unit tests. The runtime and models are self-hosted, so run
   `npm run fetch-models` once in `apps/web` (it copies the wasm from `node_modules` and downloads
   the two `.task` models into `public/mediapipe/`, which is git-ignored).
+- **Tracing, tokens, latency and cost.** Every model attempt (failed ones included) is stored
+  in `model_calls` with role, model, provider, tokens, latency and cost, attributed to the user,
+  interview and question it was made for. Prices live in `config/models.yaml` (`pricing`, USD per
+  million tokens; local models cost 0) and are shown in rupees and dollars (`USD_TO_INR`). The
+  report shows the interview's tokens, cost and median / p95 reply time; Settings shows the total
+  so far. Set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` to also send each
+  call to Langfuse as a generation (through its public ingestion API; nothing to install).
 - **Speech.** Context-aware filler detection ("I like Python" is not a filler), hedges,
   words per minute, pauses and pitch variation.
 - **Privacy.** Accounts with hashed passwords and JWTs, per-user data isolation, private
@@ -201,7 +208,7 @@ python -m eval.question_relevance report eval/gold/questions_r1.csv eval/gold/qu
 | POST | `/sessions/{id}/end` | End early and build the report |
 | GET | `/sessions`, `/sessions/{id}`, `/sessions/{id}/report` | History, state, full report |
 | GET | `/progress` | Per-skill trends and next-session recommendation |
-| GET | `/health`, `/models` | Health; which model serves each role |
+| GET | `/health`, `/models`, `/models/usage` | Health; which model serves each role; your tokens and cost so far |
 
 ## Roadmap
 

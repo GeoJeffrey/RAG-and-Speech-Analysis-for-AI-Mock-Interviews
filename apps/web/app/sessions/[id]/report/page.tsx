@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer } from "recharts";
 import { useRequireAuth } from "@/components/Nav";
 import { api, Report, ReportTurn, skillLabel } from "@/lib/api";
+import { formatCost, seconds } from "@/lib/format";
 import { eyeContactTip, postureTip } from "@/lib/vision";
 
 const fmt = (v: number | null | undefined, digits = 0, unit = "") =>
@@ -181,7 +182,13 @@ export default function ReportPage() {
 
       <h2>Question by question</h2>
       {data.turns.map((t) => <TurnCard key={t.seq} t={t} />)}
-      <p className="muted small" style={{ marginTop: 20 }}>
+      <p className="muted small" style={{ marginTop: 20 }} data-testid="usage">
+        Model usage: {(data.usage.prompt_tokens + data.usage.completion_tokens).toLocaleString()} tokens in{" "}
+        {data.usage.calls} calls · cost {formatCost(data.usage)}
+        {data.latency.turns > 0 && <> · reply time median {seconds(data.latency.median_ms)}, p95 {seconds(data.latency.p95_ms)}
+          {data.latency.first_word_median_ms != null && <> (first word after {seconds(data.latency.first_word_median_ms)})</>}</>}
+      </p>
+      <p className="muted small">
         Scored by {judge ?? "the judge model"} using a rubric, several times per answer; quotes are checked against your words.
         {r.failed_turns.length > 0 && ` ${r.failed_turns.length} answer(s) could not be scored and are left out of the averages.`}
       </p>

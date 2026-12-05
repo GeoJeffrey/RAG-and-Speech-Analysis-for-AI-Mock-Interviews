@@ -70,3 +70,12 @@ roles:
     fallbacks: []
     dimensions: 768
     timeout_s: 60
+
+# Cost tracking (USD per million tokens) for API models. Local models (providers
+# without an API key, i.e. Ollama) always cost 0 and need no entry. A model that is
+# missing here is recorded with an unknown cost. Prices change: check each
+# provider's pricing page before relying on these numbers.
+pricing:
+  groq/llama-3.1-8b-instant: {input_per_m: 0.05, output_per_m: 0.08}
+  groq/llama-3.3-70b-versatile: {input_per_m: 0.59, output_per_m: 0.79}
+usd_to_inr: ${USD_TO_INR:-85.0}     # for showing costs in rupees

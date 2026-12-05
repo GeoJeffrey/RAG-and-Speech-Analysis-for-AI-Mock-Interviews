@@ -45,6 +45,7 @@ from ..models import InterviewSession, Turn, User
 from ..security import decode_token, limiter
 from ..services import interview
 from ..services.speech import transcribe_answer
+from ..services.tracing import attributed
 from ..services.storage import storage
 from ..settings import get_settings
 from .sessions import _turn_out
@@ -162,10 +163,11 @@ class LiveInterview:
             first_say_ms: int | None = None
             try:
                 try:
-                    async for piece in interview.acknowledge(session.round_type, open_turn.question_text, text,
-                                                                open_turn.persona):
-                        first_say_ms = first_say_ms or _ms_since(started)
-                        await self.send("say_delta", text=piece)
+                    with attributed(user_id=self.user_id, session_id=self.session_id, turn_id=open_turn.id):
+                        async for piece in interview.acknowledge(session.round_type, open_turn.question_text, text,
+                                                                    open_turn.persona):
+                            first_say_ms = first_say_ms or _ms_since(started)
+                            await self.send("say_delta", text=piece)
                 except LLMError as exc:
                     log.warning("acknowledgement stream failed: %s", exc)
                 if first_say_ms is None:   # model down: still say something

@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
 
 from .db import Base, engine  # noqa: E402
 from .jobs import run_periodically  # noqa: E402
+from .services import tracing  # noqa: E402
 from .routers import auth, documents, live, me, progress, sessions, system  # noqa: E402
 from .settings import get_settings  # noqa: E402
 
@@ -38,6 +39,8 @@ async def lifespan(app: FastAPI):
         retention.cancel()
         with suppress(asyncio.CancelledError):
             await retention
+    with suppress(asyncio.TimeoutError):   # finish writing model-call traces
+        await asyncio.wait_for(tracing.flush(), timeout=10)
     await engine.dispose()
 
 

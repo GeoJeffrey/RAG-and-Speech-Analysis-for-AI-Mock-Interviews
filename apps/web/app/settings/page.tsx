@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRequireAuth } from "@/components/Nav";
-import { api, Me, ModelsInUse, signOut } from "@/lib/api";
+import { api, Me, ModelsInUse, signOut, Usage } from "@/lib/api";
+import { formatCost } from "@/lib/format";
 
 const ROLE_HELP: Record<string, string> = {
   chat: "Runs the live conversation: follow-ups and phrasing questions",
@@ -16,6 +17,7 @@ export default function Settings() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [models, setModels] = useState<ModelsInUse | null>(null);
+  const [usage, setUsage] = useState<(Usage & { sessions: number }) | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
@@ -23,6 +25,7 @@ export default function Settings() {
     if (!ready) return;
     api.me().then(setMe).catch((e) => setError(e.message));
     api.models().then(setModels).catch(() => undefined);
+    api.usage().then(setUsage).catch(() => undefined);
   }, [ready]);
 
   async function save(e: React.FormEvent) {
@@ -80,6 +83,12 @@ export default function Settings() {
       <div className="card">
         <h3>Models in use</h3>
         <p className="muted small">Set in <code>config/models.yaml</code> or with <code>LLM_*_MODEL</code> variables. Local models keep everything on this machine.</p>
+        {usage && (
+          <p className="small" data-testid="usage-total">
+            Total so far: {formatCost(usage)} for {(usage.prompt_tokens + usage.completion_tokens).toLocaleString()} tokens
+            in {usage.calls} model calls across {usage.sessions} interview{usage.sessions === 1 ? "" : "s"}.
+          </p>
+        )}
         {models ? (
           <table>
             <thead><tr><th>Role</th><th>Model</th><th>Where</th></tr></thead>

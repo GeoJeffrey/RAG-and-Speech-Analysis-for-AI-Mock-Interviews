@@ -32,6 +32,7 @@ from core.speech import analyse_timing, detect_fillers
 from ..models import Document, InterviewSession, SkillSnapshot, Turn, TurnScore, TurnSignals, User
 from ..settings import get_settings
 from .llm import get_llm
+from .tracing import attributed
 from .retrieval import as_context, retrieve
 
 log = logging.getLogger(__name__)
@@ -266,7 +267,8 @@ async def start_session(db: AsyncSession, *, user_id: uuid.UUID, resume: Documen
     )
     db.add(session)
     await db.flush()
-    first = await _plan_next(db, session, model, previous_answer="")
+    with attributed(user_id=user_id, session_id=session.id):
+        first = await _plan_next(db, session, model, previous_answer="")
     if first is None:
         raise ValueError("No questions available for this interview setup.")
     await db.commit()
@@ -310,6 +312,18 @@ async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str
     turn = await current_turn(db, session.id)
     if turn is None:
         raise LookupError("There is no open question in this session.")
+    with attributed(user_id=session.user_id, session_id=session.id, turn_id=turn.id):
+        return await _record_answer_and_plan(
+            db, session, turn, answer, words=words, eye_contact_pct=eye_contact_pct, posture_score=posture_score,
+            fidget_index=fidget_index, pitch_variation_st=pitch_variation_st, audio_key=audio_key,
+            acknowledge=acknowledge)
+
+
+async def _record_answer_and_plan(db: AsyncSession, session: InterviewSession, turn: Turn, answer: str, *,
+                                  words: list[dict] | None, eye_contact_pct: float | None,
+                                  posture_score: float | None, fidget_index: float | None,
+                                  pitch_variation_st: float | None, audio_key: str | None,
+                                  acknowledge: bool) -> dict[str, Any]:
 
     turn.answer_text, turn.answered_at, turn.audio_key = answer.strip(), utcnow(), audio_key
     signals = build_signals(turn.id, answer, words, eye_contact_pct, posture_score, fidget_index)
@@ -376,15 +390,16 @@ async def score_turn(db: AsyncSession, turn_id: int) -> None:
     turn = await db.get(Turn, turn_id)
     session = await db.get(InterviewSession, turn.session_id)
     rubric = rubric_for(turn.question_type)
-    jd_ctx = "" if session.retrieval_mode == "none" else \
-        as_context(await retrieve(db, [session.jd_id], turn.question_text, k=2), max_chars=600)
-    # Score against the question that was actually asked (follow-ups included).
-    if session.judge_mode == "plain":
-        result = await score_answer_plain(get_llm(), turn.question_text, turn.answer_text or "",
-                                          role_title=session.role_title, jd_context=jd_ctx)
-    else:
-        result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
-                                    role_title=session.role_title, jd_context=jd_ctx)
+    with attributed(user_id=session.user_id, session_id=session.id, turn_id=turn.id):
+        jd_ctx = "" if session.retrieval_mode == "none" else \
+            as_context(await retrieve(db, [session.jd_id], turn.question_text, k=2), max_chars=600)
+        # Score against the question that was actually asked (follow-ups included).
+        if session.judge_mode == "plain":
+            result = await score_answer_plain(get_llm(), turn.question_text, turn.answer_text or "",
+                                              role_title=session.role_title, jd_context=jd_ctx)
+        else:
+            result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
+                                        role_title=session.role_title, jd_context=jd_ctx)
 
     turn.score_status, turn.overall, turn.confidence = result.status, result.overall, result.confidence
     turn.feedback, turn.model_answer_hint = result.feedback or None, result.model_answer_hint or None
@@ -465,11 +480,13 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
         lines.append(f"- Q: {t.question_text}\n  scores: {crit or t.score_status}\n  feedback: {t.feedback or ''}")
     narrative: dict[str, Any]
     try:
-        out, _ = await get_llm().chat_json("judge", [
-            {"role": "system", "content": REPORT_SYSTEM.format()},
-            {"role": "user", "content": REPORT_USER.format(role=session.role_title or "not specified",
-                                                           turns="\n".join(lines)[:6000], speech=speech, skills=skills)},
-        ], _ReportOut)
+        with attributed(user_id=session.user_id, session_id=session.id):
+            out, _ = await get_llm().chat_json("judge", [
+                {"role": "system", "content": REPORT_SYSTEM.format()},
+                {"role": "user", "content": REPORT_USER.format(role=session.role_title or "not specified",
+                                                               turns="\n".join(lines)[:6000], speech=speech,
+                                                               skills=skills)},
+            ], _ReportOut)
         narrative = out.model_dump()
     except LLMError as exc:
         log.warning("report narrative failed: %s", exc)

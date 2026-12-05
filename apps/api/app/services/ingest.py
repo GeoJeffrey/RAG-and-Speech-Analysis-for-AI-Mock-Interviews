@@ -13,6 +13,7 @@ from core.rag import chunk_markdown, find_skills
 
 from ..models import Chunk, Document
 from .llm import get_llm
+from .tracing import attributed
 from .storage import storage
 
 log = logging.getLogger(__name__)
@@ -38,7 +39,8 @@ async def ingest_document(db: AsyncSession, document_id: uuid.UUID) -> None:
         chunks = chunk_markdown(doc.markdown)
         vectors: list[list[float]] | None = None
         try:
-            vectors = await get_llm().embed([c.search_text for c in chunks])
+            with attributed(user_id=doc.user_id):
+                vectors = await get_llm().embed([c.search_text for c in chunks])
         except LLMError as exc:
             # Retrieval falls back to keyword search; the document is still usable.
             log.warning("embedding failed for document %s: %s", doc.id, exc)

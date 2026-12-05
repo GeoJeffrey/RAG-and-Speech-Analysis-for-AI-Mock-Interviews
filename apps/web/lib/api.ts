@@ -120,6 +120,8 @@ export interface Report {
   retrieval_mode: RetrievalMode;
   judge_mode: JudgeMode;
   question_source: QuestionSource;
+  usage: Usage;
+  latency: Latency;
   report: null | {
     overall: number | null;
     criteria: Record<string, number>;
@@ -155,6 +157,26 @@ export interface Progress {
   sessions: { id: string; at: string; overall: number | null; round_type: string }[];
   skills: { id: string; name: string; history: { at: string; mastery: number; sd: number }[] }[];
   recommendation: { focus_skills: { id: string; name: string; mastery: number }[]; round_type: string; note: string };
+}
+
+/** Model calls, tokens and cost (local models cost 0; cost_complete is false when an API model had no price). */
+export interface Usage {
+  calls: number;
+  failed_calls: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  cost_usd: number;
+  cost_inr: number;
+  cost_complete: boolean;
+  by_role: Record<string, { calls: number; tokens: number; latency_ms_median: number | null }>;
+}
+
+export interface Latency {
+  turns: number;
+  median_ms: number | null;
+  p95_ms: number | null;
+  first_word_median_ms: number | null;
+  first_word_p95_ms: number | null;
 }
 
 export type ModelsInUse = Record<string, { active: string | null; candidates: string[]; mode: string }>;
@@ -246,6 +268,7 @@ export const api = {
   exportData: () => request<unknown>("/me/data"),
   deleteAccount: () => request<void>("/me/data", { method: "DELETE" }),
   models: () => request<ModelsInUse>("/models"),
+  usage: () => request<Usage & { sessions: number }>("/models/usage"),
 
   documents: () => request<DocumentInfo[]>("/documents"),
   document: (id: string) => request<DocumentInfo>(`/documents/${id}`),

@@ -274,3 +274,52 @@ def test_http_answer_stores_camera_signals(api):
     report = _wait_for_report(tc, headers, sid)
     signals = report["turns"][0]["signals"]
     assert (signals["eye_contact_pct"], signals["posture_score"], signals["fidget_index"]) == (64, 70, 33)
+
+
+def test_model_calls_are_recorded_and_attributed(api):
+    tc, _ = api
+    token, headers, sid = _start(tc)
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        first, _ = _until(ws, "turn")
+        ws.send_json({"type": "text_answer", "text": ANSWER})
+        _until(ws, "turn", "done")
+        ws.send_json({"type": "end"})
+        _until(ws, "done")
+    _wait_for_report(tc, headers, sid)
+
+    import app.services.tracing as tracing
+    tc.portal.call(tracing.flush)
+
+    import asyncio
+    import uuid
+
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.models import ModelCall
+
+    async def rows():
+        async with SessionLocal() as db:
+            return (await db.execute(select(ModelCall))).scalars().all()
+    calls = asyncio.run(rows())
+    session_calls = [c for c in calls if c.session_id == uuid.UUID(sid)]
+    roles = {c.role for c in session_calls}
+    assert {"qgen", "chat", "judge", "embed"} <= roles
+    answered = first["turn"]["id"]
+    acks = [c for c in session_calls if c.role == "chat" and c.turn_id == answered]
+    assert acks and all(c.prompt_tokens == 10 and c.completion_tokens == 5 for c in acks)
+    assert any(c.role == "judge" and c.turn_id == answered for c in session_calls)        # scoring
+    assert any(c.role == "judge" and c.turn_id is None for c in session_calls)           # the report narrative
+    assert all(c.cost_usd == 0.0 and c.ok for c in session_calls)                       # local models are free
+    assert any(c.session_id is None and c.role == "embed" and c.user_id for c in calls)  # document ingestion
+
+    report = tc.get(f"/sessions/{sid}/report", headers=headers).json()
+    usage, latency = report["usage"], report["latency"]
+    assert usage["calls"] == len(session_calls) and usage["cost_usd"] == 0 and usage["cost_complete"]
+    assert usage["prompt_tokens"] == sum(c.prompt_tokens or 0 for c in session_calls)
+    assert latency["turns"] == 1 and latency["median_ms"] is not None and latency["first_word_median_ms"] is not None
+
+    total = tc.get("/models/usage", headers=headers).json()
+    assert total["sessions"] == 1 and total["calls"] == len([c for c in calls if c.user_id == session_calls[0].user_id])
+    assert "chat" in tc.get("/models", headers=headers).json()     # the settings model table is unchanged

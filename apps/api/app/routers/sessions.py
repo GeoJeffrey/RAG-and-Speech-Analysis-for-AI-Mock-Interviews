@@ -13,10 +13,12 @@ from core.interviewer.personas import get_persona
 
 from ..db import get_db
 from ..jobs import enqueue
-from ..models import InterviewSession, Turn, TurnScore, TurnSignals, User
+from ..models import InterviewSession, ModelCall, Turn, TurnScore, TurnSignals, User
 from ..schemas import AnswerIn, AnswerOut, SessionCreateIn, SessionStartOut, SessionSummary, TurnOut
 from ..security import current_user, llm_rate_limit
 from ..services import interview
+from ..services import tracing
+from ..services.llm import get_llm
 from ..services.speech import transcribe_answer
 from ..services.storage import storage
 from .documents import owned_document
@@ -160,7 +162,10 @@ async def get_report(session_id: uuid.UUID, user: User = Depends(current_user),
     ids = [t.id for t in turns]
     scores = (await db.execute(select(TurnScore).where(TurnScore.turn_id.in_(ids)))).scalars().all() if ids else []
     signals = {s.turn_id: s for s in (await db.execute(select(TurnSignals).where(TurnSignals.turn_id.in_(ids)))).scalars()} if ids else {}
+    calls = (await db.execute(select(ModelCall).where(ModelCall.session_id == session.id))).scalars().all()
     return {
+        "usage": tracing.usage_summary(list(calls), get_llm().config.usd_to_inr),
+        "latency": tracing.latency_summary([t.turn_ms for t in turns], [t.first_say_ms for t in turns]),
         "status": session.status,                      # "scoring" until the report job finishes
         "overall": session.overall_score,
         "report": session.report,

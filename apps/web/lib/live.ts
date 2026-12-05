@@ -3,7 +3,9 @@
  * and a speaker that reads streamed text aloud sentence by sentence, so the
  * interviewer starts talking before the whole reply has arrived.
  */
-import { API_URL, Turn } from "./api";
+import { API_URL, Persona, Turn } from "./api";
+
+export type { Persona };
 
 // ── protocol ─────────────────────────────────────────────────────────────────
 export interface Signals {
@@ -12,14 +14,13 @@ export interface Signals {
   fidget_index?: number | null;
 }
 
-export interface Persona { id: string; name: string; title: string; voice_hint?: string }
-export type LiveTurn = Turn & { persona: Persona | null };
+export type LiveTurn = Turn & { persona?: Persona | null };
 
 export type LiveEvent =
   | { type: "turn"; turn: LiveTurn; progress: { asked: number; total: number } }
   | { type: "status"; stage: "transcribing" | "thinking" }
   | { type: "transcript"; text: string }
-  | { type: "say_delta"; text: string }
+  | { type: "say_delta"; text: string; persona?: Persona | null }
   | { type: "say_done" }
   | { type: "done"; report_url: string }
   | { type: "error"; message: string };
@@ -148,6 +149,28 @@ export class SentenceSpeaker {
     u.onerror = finished;
     window.speechSynthesis.speak(u);   // utterances queue up in order
   }
+}
+
+/** Choose a browser voice for each persona: the best match for its hint
+ * (names first, then language), and a different voice for each persona
+ * while the browser has unused English voices. */
+export function pickVoices<V extends { name: string; lang: string }>(personas: Persona[], voices: V[]): Record<string, V | null> {
+  const english = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+  const used = new Set<V>();
+  const out: Record<string, V | null> = {};
+  for (const p of personas) {
+    const names = (p.voice_hint?.names ?? []).map((n) => n.toLowerCase());
+    const lang = (p.voice_hint?.lang ?? "").toLowerCase();
+    const score = (v: V) => {
+      const i = names.findIndex((n) => v.name.toLowerCase().includes(n));
+      return (i >= 0 ? 100 - i : 0) + (lang && v.lang.toLowerCase().replace("_", "-") === lang ? 10 : 0);
+    };
+    const pool = english.filter((v) => !used.has(v));
+    const ranked = [...(pool.length ? pool : english)].sort((a, b) => score(b) - score(a));
+    out[p.id] = ranked[0] ?? null;
+    if (ranked[0]) used.add(ranked[0]);
+  }
+  return out;
 }
 
 export function defaultVoice(): SpeechSynthesisVoice | null {

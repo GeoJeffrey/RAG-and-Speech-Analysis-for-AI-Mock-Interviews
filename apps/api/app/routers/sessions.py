@@ -9,6 +9,8 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from core.interviewer.personas import get_persona
+
 from ..db import get_db
 from ..jobs import enqueue
 from ..models import InterviewSession, Turn, TurnScore, TurnSignals, User
@@ -28,8 +30,10 @@ def _ms_since(started: float) -> int:
 
 
 def _turn_out(t: Turn) -> TurnOut:
+    persona = get_persona(t.persona)
     return TurnOut(id=t.id, seq=t.seq, skill=t.skill, question_type=t.question_type,
-                   is_followup=t.is_followup, question_text=t.question_text)
+                   is_followup=t.is_followup, question_text=t.question_text,
+                   persona=persona.public() if persona else None)
 
 
 async def owned_session(db: AsyncSession, user: User, session_id: uuid.UUID, *, lock: bool = False) -> InterviewSession:
@@ -169,6 +173,7 @@ async def get_report(session_id: uuid.UUID, user: User = Depends(current_user),
                 "overall": t.overall, "confidence": t.confidence, "feedback": t.feedback,
                 "model_answer_hint": t.model_answer_hint,
                 "question_source": t.question_source, "interrupted": t.interrupted,
+                "persona": _turn_out(t).persona,
                 "grounding": t.grounding, "grounding_source": t.grounding_source,
                 "criteria": [{"name": s.criterion, "score": s.score, "evidence": s.evidence, "reason": s.reason}
                              for s in scores if s.turn_id == t.id],

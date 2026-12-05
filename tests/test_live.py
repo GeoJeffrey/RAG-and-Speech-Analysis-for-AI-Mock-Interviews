@@ -221,3 +221,37 @@ def test_interrupt_flags_the_question_being_asked(api):
         _until(ws, "done")
     report = _wait_for_report(tc, headers, sid)
     assert [t["interrupted"] for t in report["turns"]] == [True, False]
+
+
+def test_panel_round_alternates_interviewers_by_question_type(api):
+    tc, transport = api
+    token, headers, sid = _start(tc, round_type="panel")
+    events = []
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        event, _ = _until(ws, "turn")
+        events.append(event)
+        while True:
+            ws.send_json({"type": "text_answer", "text": ANSWER})
+            event, _ = _until(ws, "turn", "done")
+            if event["type"] == "done":
+                break
+            events.append(event)
+
+    asked = [(e["turn"]["question_type"], e["turn"]["persona"]["id"]) for e in events]
+    assert asked[0] == ("behavioural", "arjun")                 # the policy opens with a behavioural question
+    assert any(who == "priya" for _, who in asked)              # ... and the technical lead takes the rest
+    for qtype, who in asked:
+        assert who == ("arjun" if qtype == "behavioural" else "priya")
+    assert events[0]["turn"]["persona"]["name"] == "Arjun" and events[0]["turn"]["persona"]["voice_hint"]
+
+    report = _wait_for_report(tc, headers, sid)
+    assert [t["persona"]["id"] for t in report["turns"]] == [who for _, who in asked]
+
+    # Each interviewer's style reaches the question writer and the acknowledgement.
+    prompts = [b["messages"] for _, b in transport.calls if "messages" in b]
+    writer = [m[1]["content"] for m in prompts if "You write interview questions" in m[0]["content"]]
+    assert any("Interview style: Arjun, an HR manager" in p for p in writer)
+    assert any("Interview style: Priya, a technical lead" in p for p in writer)
+    acks = [m[0]["content"] for m in prompts if "acknowledges what they said" in m[0]["content"]]
+    assert any("Arjun, an HR manager" in a for a in acks)

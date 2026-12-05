@@ -44,7 +44,7 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
 
   await page.getByLabel("Role title").fill("Backend Engineer");
   await page.getByLabel("Number of questions").selectOption("4");
-  await page.getByRole("button", { name: /^Mixed/ }).click();
+  await page.getByRole("button", { name: /^Panel/ }).click();
   await page.getByRole("button", { name: "Start interview" }).click();
 
   // ── live interview: answer by typing until the report opens ───────────────
@@ -52,10 +52,14 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   // Answers go over the live WebSocket; replies stream back as text and speech.
   await expect(page.getByTestId("connection")).toHaveText("Live");
   await page.getByRole("button", { name: "Type" }).click();
+  // Panel round: the HR manager opens with a behavioural question.
+  await expect(page.getByTestId("speaker")).toContainText("Arjun");
+  const speakers = new Set<string>();
   const onReport = () => /\/sessions\/[^/]+\/report$/.test(new URL(page.url()).pathname);
   for (let i = 0; i < 8 && !onReport(); i++) {
     const question = page.getByTestId("question");
     const turnId = await question.getAttribute("data-turn");
+    speakers.add((await page.getByTestId("speaker").textContent()) ?? "");
     await page.getByPlaceholder("Type your answer…").fill(ANSWER);
     await page.getByRole("button", { name: "Send answer" }).click();
     // Next question (a new turn id) or, after the last answer, the report.
@@ -63,6 +67,7 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
                       { timeout: 30_000 }).toBe(true);
   }
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/report$/);
+  expect([...speakers].some((s) => s.includes("Priya"))).toBe(true);   // the technical lead asks too
 
   // ── report: polls while answers are scored ────────────────────────────────
   await expect(page.getByRole("heading", { name: "Interview report" })).toBeVisible({ timeout: 60_000 });
@@ -70,6 +75,7 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   await expect(page.getByRole("heading", { name: "Practise next" })).toBeVisible();
   // Questions are written for this resume and JD; the report shows what each was based on.
   await expect(page.getByTestId("grounding").first()).toHaveText(/^Based on (your resume|the job description): “.+”$/);
+  await expect(page.getByTestId("asked-by").first()).toContainText("Arjun");
 
   // ── progress page lists the interview ─────────────────────────────────────
   await page.getByRole("navigation").getByRole("link", { name: "Progress" }).click();

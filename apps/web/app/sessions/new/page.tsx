@@ -10,6 +10,7 @@ const ROUNDS: { value: RoundType; label: string; hint: string }[] = [
   { value: "technical", label: "Technical", hint: "Only skills from the job description" },
   { value: "hr", label: "HR", hint: "Behavioural and situational questions" },
   { value: "stress", label: "Stress", hint: "A tougher interviewer who pushes back" },
+  { value: "panel", label: "Panel", hint: "Two interviewers: a technical lead and an HR manager" },
 ];
 
 function DocPicker({ kind, docs, selected, onSelect, onAdded }: {

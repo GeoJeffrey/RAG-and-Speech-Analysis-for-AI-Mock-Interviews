@@ -19,6 +19,7 @@ from core.interviewer import (
     AdaptivePolicy, FixedPolicy, InterviewState, NextQuestion, QuestionBank, SkillModel, should_follow_up,
 )
 from core.interviewer import qgen
+from core.interviewer.personas import get_persona, persona_for
 from core.llm import LLMError
 from core.llm.prompts import (
     ACK_SYSTEM, ACK_USER, PHRASE_SYSTEM, PHRASE_USER, QUICK_CHECK_SYSTEM, QUICK_CHECK_USER, REPORT_SYSTEM, REPORT_USER, REPORT_VERSION,
@@ -41,7 +42,14 @@ STYLES = {
     "technical": "focused technical",
     "hr": "warm HR",
     "stress": "tough, sceptical senior",
+    "panel": "friendly but professional panel",
 }
+
+
+def style_for(round_type: str, persona_id: str | None = None) -> str:
+    """The interviewer's style: the panel persona's, else the round's."""
+    persona = get_persona(persona_id)
+    return persona.style if persona else STYLES.get(round_type, STYLES["mixed"])
 
 
 @lru_cache
@@ -78,9 +86,10 @@ class _Generated(BaseModel):
     question: str
 
 
-async def phrase(round_type: str, previous_answer: str, question: str, resume_context: str) -> str:
+async def phrase(round_type: str, previous_answer: str, question: str, resume_context: str,
+                 persona_id: str | None = None) -> str:
     messages = [
-        {"role": "system", "content": PHRASE_SYSTEM.format(style=STYLES.get(round_type, STYLES["mixed"]))},
+        {"role": "system", "content": PHRASE_SYSTEM.format(style=style_for(round_type, persona_id))},
         {"role": "user", "content": PHRASE_USER.format(
             previous_answer=previous_answer[:800] or "(this is the first question)",
             question=question, resume_context=resume_context)},
@@ -95,11 +104,12 @@ async def phrase(round_type: str, previous_answer: str, question: str, resume_co
         return ("Thanks. " if previous_answer else "") + question
 
 
-async def acknowledge(round_type: str, question: str, answer: str) -> AsyncIterator[str]:
+async def acknowledge(round_type: str, question: str, answer: str,
+                      persona_id: str | None = None) -> AsyncIterator[str]:
     """Stream one short sentence acknowledging the answer (live mode). It is
     spoken while the next question is still being planned."""
     messages = [
-        {"role": "system", "content": ACK_SYSTEM.format(style=STYLES.get(round_type, STYLES["mixed"]))},
+        {"role": "system", "content": ACK_SYSTEM.format(style=style_for(round_type, persona_id))},
         {"role": "user", "content": ACK_USER.format(question=question, answer=answer[:1500])},
     ]
     async for piece in get_llm().chat_stream("chat", messages, max_tokens=60):
@@ -181,6 +191,7 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
     default_type = nxt.question.type if nxt.question else \
         ("behavioural" if categories().get(nxt.skill) == "behavioural" else "technical")
     generated_mode = session.question_source == "generated"
+    persona = persona_for(session.round_type, default_type)   # panel: who asks this type of question
     if session.retrieval_mode == "none":
         resume_ctx = jd_ctx = "none"   # experiment arm: same text as a retrieval that found nothing
     else:
@@ -191,7 +202,8 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
     gen = None
     if generated_mode:
         gen = await _generated(db, session, nxt, skill_name, default_type, jd_ctx=jd_ctx, resume_ctx=resume_ctx,
-                               asked=[t.question_text for t in turns], previous_answer=previous_answer)
+                               asked=[t.question_text for t in turns], previous_answer=previous_answer,
+                               style=persona.style if persona else None)
     if gen is not None:
         # One model call wrote both the acknowledgement and the question: no phrase() call needed.
         said = f"{gen.ack or 'Thanks.'} {gen.question}" if previous_answer and acknowledge else gen.question
@@ -203,12 +215,14 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
         else:   # the bank has nothing left for this skill
             base_text = await generate_question(nxt.skill, nxt.difficulty, resume_ctx)
             qtype, bank_id, source = default_type, None, "fallback"
-        said = await phrase(session.round_type, previous_answer, base_text, resume_ctx) if acknowledge else base_text
+        said = await phrase(session.round_type, previous_answer, base_text, resume_ctx,
+                            persona.id if persona else None) if acknowledge else base_text
 
     turn = Turn(
         session_id=session.id, seq=await _next_seq(db, session.id), skill=nxt.skill, question_type=qtype,
         difficulty=nxt.difficulty, bank_question_id=bank_id, is_followup=False, question_text=said,
-        question_source=source, grounding=(gen.grounding or None) if gen else None,
+        question_source=source, persona=persona.id if persona else None,
+        grounding=(gen.grounding or None) if gen else None,
         grounding_source=gen.grounding_source if gen else None,
         qgen_prompt_version=gen.prompt_version if gen else None, policy_reason=nxt.reason,
     )
@@ -219,7 +233,7 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
 
 async def _generated(db: AsyncSession, session: InterviewSession, nxt: NextQuestion, skill_name: str,
                      question_type: str, *, jd_ctx: str, resume_ctx: str, asked: list[str],
-                     previous_answer: str) -> qgen.GeneratedQuestion | None:
+                     previous_answer: str, style: str | None = None) -> qgen.GeneratedQuestion | None:
     """A question written for this role, JD and resume, or None to fall back to the bank."""
     user = await db.get(User, session.user_id)
     try:
@@ -228,6 +242,7 @@ async def _generated(db: AsyncSession, session: InterviewSession, nxt: NextQuest
             round_type=session.round_type, skill_name=skill_name, difficulty=nxt.difficulty,
             question_type=question_type, jd_context=jd_ctx, resume_context=resume_ctx, asked_questions=asked,
             examples=qgen.bank_examples(bank().questions, nxt.skill, nxt.difficulty), previous_answer=previous_answer,
+            style=style,
         )
     except LLMError as exc:
         log.warning("question generation failed, using a bank question: %s", exc)
@@ -312,7 +327,8 @@ async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str
         next_turn = Turn(
             session_id=session.id, seq=turn.seq + 1, skill=turn.skill, question_type=turn.question_type,
             difficulty=turn.difficulty, is_followup=True, question_text=check.followup_question.strip(),
-            question_source=turn.question_source, policy_reason=f"follow-up: {check.reason}",
+            question_source=turn.question_source, persona=turn.persona,   # the same interviewer follows up
+            policy_reason=f"follow-up: {check.reason}",
         )
         db.add(next_turn)
         await db.flush()

@@ -31,6 +31,7 @@ ROUND_STYLES = {
     "technical": "a focused technical round",
     "hr": "a warm HR round about behaviour and situations",
     "stress": "a stress interview: sceptical, probing, pushes for specifics",
+    "panel": "a panel interview with two interviewers",
 }
 DIFFICULTY = {1: "1 (fundamentals)", 2: "2 (applied)", 3: "3 (design and trade-offs)"}
 
@@ -137,12 +138,14 @@ def _block(lines: Sequence[str] | str, empty: str = "none") -> str:
 
 def build_messages(*, role_title: str, level: str, round_type: str, skill_name: str, difficulty: int,
                    question_type: str, jd_context: str, resume_context: str, asked_questions: Sequence[str],
-                   examples: Sequence[str], previous_answer: str = "") -> list[dict[str, str]]:
+                   examples: Sequence[str], previous_answer: str = "",
+                   style: str | None = None) -> list[dict[str, str]]:
+    """`style` (e.g. a panel persona) replaces the round's default interview style."""
     return [
         {"role": "system", "content": QGEN_SYSTEM.format()},
         {"role": "user", "content": QGEN_USER.format(
             role=role_title or "software engineer", level=level or "fresher",
-            style=ROUND_STYLES.get(round_type, ROUND_STYLES["mixed"]),
+            style=style or ROUND_STYLES.get(round_type, ROUND_STYLES["mixed"]),
             skill=skill_name, difficulty=DIFFICULTY.get(difficulty, DIFFICULTY[2]), question_type=question_type,
             jd_context=_block(jd_context), resume_context=_block(resume_context),
             asked=_block(asked_questions), examples=_block(examples),
@@ -167,6 +170,7 @@ async def generate_question(
     examples: Sequence[str],
     previous_answer: str = "",
     role: str | None = None,
+    style: str | None = None,
 ) -> GeneratedQuestion | None:
     """Write one question. On a failed check the model gets one retry with
     the reason; if that fails too, return None so the caller falls back to a
@@ -175,7 +179,7 @@ async def generate_question(
     messages = build_messages(
         role_title=role_title, level=level, round_type=round_type, skill_name=skill_name, difficulty=difficulty,
         question_type=question_type, jd_context=jd_context, resume_context=resume_context,
-        asked_questions=asked_questions, examples=examples, previous_answer=previous_answer,
+        asked_questions=asked_questions, examples=examples, previous_answer=previous_answer, style=style,
     )
     for attempt in (1, 2):
         out, call = await client.chat_json(role, messages, _QGenOut)

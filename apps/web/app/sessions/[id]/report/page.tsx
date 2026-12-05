@@ -20,7 +20,14 @@ function TurnCard({ t }: { t: ReportTurn }) {
   return (
     <div className="card">
       <div className="row">
+        {t.persona && (
+          <span className="row small" style={{ gap: 6 }} data-testid="asked-by">
+            <span className="avatar" aria-hidden>{t.persona.name.slice(0, 1)}</span>
+            <span>{t.persona.name} <span className="muted">· {t.persona.title}</span></span>
+          </span>
+        )}
         <span className="chip">{t.is_followup ? "follow-up" : skillLabel(t.skill)}</span>
+        {t.interrupted && <span className="chip" title="You started answering while the question was being asked">interrupted</span>}
         <span className="spacer" />
         {t.score_status === "failed" ? (
           <span className="chip chip-bad">not scored</span>

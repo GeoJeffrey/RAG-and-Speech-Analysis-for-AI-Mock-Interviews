@@ -5,7 +5,15 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 // ── types ────────────────────────────────────────────────────────────────────
-export type RoundType = "mixed" | "technical" | "hr" | "stress";
+export type RoundType = "mixed" | "technical" | "hr" | "stress" | "panel";
+
+/** Panel round interviewer (data/personas.yaml). */
+export interface Persona {
+  id: string;
+  name: string;
+  title: string;
+  voice_hint?: { lang?: string; names?: string[] };
+}
 /** Experiment switches, fixed per session: no retrieved context, or the plain 1-10 baseline judge. */
 export type RetrievalMode = "hybrid" | "none";
 export type JudgeMode = "rubric" | "plain";
@@ -32,6 +40,7 @@ export interface Turn {
   question_type: string;
   is_followup: boolean;
   question_text: string;
+  persona?: Persona | null;
 }
 
 export interface SkillGap {
@@ -78,6 +87,8 @@ export interface ReportTurn {
   confidence: number | null;
   feedback: string | null;
   model_answer_hint: string | null;
+  persona: Persona | null;
+  interrupted: boolean;
   question_source: "generated" | "bank" | "fallback";
   /** Exact resume / job-description words the question was based on (verified), if any. */
   grounding: string | null;

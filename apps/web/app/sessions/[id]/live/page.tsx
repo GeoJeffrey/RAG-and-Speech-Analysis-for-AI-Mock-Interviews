@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Keyboard, Mic, Square, Volume2, VolumeX } from "lucide-react";
 import { useRequireAuth } from "@/components/Nav";
 import { accessToken, api, SessionState, skillLabel } from "@/lib/api";
-import { LiveConnection, LiveEvent, LiveTurn, SentenceSpeaker, Signals } from "@/lib/live";
+import { defaultVoice, LiveConnection, LiveEvent, LiveTurn, Persona, pickVoices, SentenceSpeaker, Signals } from "@/lib/live";
 import { useMic, useRecorder } from "@/lib/media";
 import { VoiceActivity } from "@/lib/vad";
 
@@ -35,8 +35,25 @@ export default function LiveInterview() {
 
   const voiceOnRef = useRef(voiceOn);
   voiceOnRef.current = voiceOn;
+  // Panel round: each interviewer speaks with their own voice. Personas are
+  // remembered in the order they appear, so voice choices stay stable.
+  const personas = useRef<Persona[]>([]);
+  const voicePersona = useRef<Persona | null>(null);
+  const [speakerPersona, setSpeakerPersona] = useState<Persona | null>(null);
+  const speakAs = (p: Persona | null | undefined) => {
+    if (p && !personas.current.some((x) => x.id === p.id)) personas.current.push(p);
+    voicePersona.current = p ?? null;
+    setSpeakerPersona(p ?? null);
+  };
+  const voiceFor = (): SpeechSynthesisVoice | null => {
+    const p = voicePersona.current;
+    if (!p || typeof window === "undefined" || !("speechSynthesis" in window)) return defaultVoice();
+    return pickVoices(personas.current, window.speechSynthesis.getVoices())[p.id] ?? defaultVoice();
+  };
   const speaker = useRef<SentenceSpeaker | null>(null);
-  if (!speaker.current) speaker.current = new SentenceSpeaker({ enabled: () => voiceOnRef.current, onSpeaking: setSpeaking });
+  if (!speaker.current) {
+    speaker.current = new SentenceSpeaker({ enabled: () => voiceOnRef.current, voice: voiceFor, onSpeaking: setSpeaking });
+  }
   const turnRef = useRef<LiveTurn | null>(null);
   turnRef.current = turn;
   const answerRef = useRef("");                       // the answer being processed, for the history list
@@ -60,11 +77,16 @@ export default function LiveInterview() {
       case "status":
         setBusy(e.stage);
         setSaying("");
+        speakAs(turnRef.current?.persona);   // the acknowledgement comes from whoever asked
         break;
       case "transcript":
         answerRef.current = e.text;
         break;
       case "say_delta":
+        if (e.persona && e.persona.id !== voicePersona.current?.id) {
+          speaker.current?.flush();             // finish the previous speaker's sentence in their voice
+          speakAs(e.persona);
+        }
         setSaying((s) => s + e.text);
         speaker.current?.push(e.text);
         break;
@@ -104,7 +126,7 @@ export default function LiveInterview() {
         } catch {
           if (cancelled) return;
           setConnection("standard");
-          setTurn(s.open_turn ? { ...s.open_turn, persona: null } : null);
+          setTurn(s.open_turn);
         }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Could not load the interview.");
@@ -118,6 +140,7 @@ export default function LiveInterview() {
   useEffect(() => {
     if (!turn || firstSpoken.current) return;
     firstSpoken.current = true;
+    speakAs(turn.persona);
     speaker.current?.say(turn.question_text);
   }, [turn]);
 
@@ -150,7 +173,8 @@ export default function LiveInterview() {
     setText("");
     if (res.done || !res.next_turn) router.push(`/sessions/${id}/report`);
     else {
-      setTurn({ ...res.next_turn, persona: null });
+      setTurn(res.next_turn);
+      speakAs(res.next_turn.persona);
       speaker.current?.say(res.next_turn.question_text);
     }
   }, [turn, id, router]);
@@ -262,6 +286,15 @@ export default function LiveInterview() {
       )}
 
       <div className="card">
+        {(busy && saying ? speakerPersona : turn.persona) && (() => {
+          const p = (busy && saying ? speakerPersona : turn.persona)!;
+          return (
+            <div className="row" style={{ marginBottom: 10 }} data-testid="speaker">
+              <span className="avatar" aria-hidden>{p.name.slice(0, 1)}</span>
+              <span><strong>{p.name}</strong> <span className="muted small">{p.title}</span></span>
+            </div>
+          );
+        })()}
         <div className="row small muted" style={{ marginBottom: 10 }}>
           <span>{turn.is_followup ? "Follow-up" : skillLabel(turn.skill)}</span>
           <span>·</span>

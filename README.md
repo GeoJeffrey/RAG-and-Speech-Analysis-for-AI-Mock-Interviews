@@ -58,6 +58,11 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
   Talking over the interviewer stops the speech and starts recording your answer; the turn is
   marked `interrupted`. A level meter shows the mic is live. Use headphones: laptop speakers
   can trigger it, so it can be switched off in the room.
+- **Panel round.** Two interviewers from `data/personas.yaml`: Priya, Technical Lead (technical
+  and situational questions, direct) and Arjun, HR Manager (behavioural, warm). The policy's
+  question type decides who asks; that persona's style goes into the question and
+  acknowledgement prompts, each speaks with a different browser voice, and the room and the
+  report show who asked. The other rounds keep a single interviewer.
 - **Speech.** Context-aware filler detection ("I like Python" is not a filler), hedges,
   words per minute, pauses and pitch variation.
 - **Privacy.** Accounts with hashed passwords and JWTs, per-user data isolation, private

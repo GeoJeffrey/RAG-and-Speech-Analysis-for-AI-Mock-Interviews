@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
-RoundType = Literal["mixed", "technical", "hr", "stress"]
+RoundType = Literal["mixed", "technical", "hr", "stress", "panel"]
 RetrievalMode = Literal["hybrid", "none"]
 JudgeMode = Literal["rubric", "plain"]
 QuestionSource = Literal["generated", "bank"]
@@ -84,6 +84,7 @@ class TurnOut(BaseModel):
     question_type: str
     is_followup: bool
     question_text: str
+    persona: dict[str, Any] | None = None   # panel round: {id, name, title, voice_hint}
 
 
 class SessionStartOut(BaseModel):

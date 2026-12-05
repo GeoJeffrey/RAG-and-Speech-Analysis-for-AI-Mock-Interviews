@@ -130,6 +130,7 @@ class Turn(Base):
     turn_ms: Mapped[int | None] = mapped_column(Integer)
     # The candidate started talking while the interviewer was still asking this question (barge-in).
     interrupted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    persona: Mapped[str | None] = mapped_column(String(30))    # panel round: who asked (data/personas.yaml)
     policy_reason: Mapped[str] = mapped_column(Text, default="")
     answer_text: Mapped[str | None] = mapped_column(Text)
     audio_key: Mapped[str | None] = mapped_column(String(255))

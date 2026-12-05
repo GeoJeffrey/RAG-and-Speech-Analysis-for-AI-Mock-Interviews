@@ -17,7 +17,7 @@ server -> client
   {"type":"turn","turn":{...TurnOut,"persona"},"progress":{asked,total}}
   {"type":"status","stage":"transcribing|thinking"}
   {"type":"transcript","text"}
-  {"type":"say_delta","text"}  ...  {"type":"say_done"}
+  {"type":"say_delta","text"[,"persona"]}  ...  {"type":"say_done"}   (persona: the next question's asker)
   {"type":"done","report_url"}
   {"type":"error","message"}
 
@@ -71,7 +71,7 @@ def _number(value: Any, low: float = 0.0, high: float = 100.0) -> float | None:
 
 
 def turn_event(turn: Turn, progress: dict[str, int]) -> dict[str, Any]:
-    return {"type": "turn", "turn": {**_turn_out(turn).model_dump(), "persona": None}, "progress": progress}
+    return {"type": "turn", "turn": _turn_out(turn).model_dump(), "progress": progress}
 
 
 async def _progress(db, session: InterviewSession) -> dict[str, int]:
@@ -160,7 +160,8 @@ class LiveInterview:
             first_say_ms: int | None = None
             try:
                 try:
-                    async for piece in interview.acknowledge(session.round_type, open_turn.question_text, text):
+                    async for piece in interview.acknowledge(session.round_type, open_turn.question_text, text,
+                                                                open_turn.persona):
                         first_say_ms = first_say_ms or _ms_since(started)
                         await self.send("say_delta", text=piece)
                 except LLMError as exc:
@@ -174,8 +175,9 @@ class LiveInterview:
                     await asyncio.gather(plan, return_exceptions=True)
 
             next_turn: Turn | None = result["next_turn"]
-            if next_turn is not None:
-                await self.send("say_delta", text=" " + next_turn.question_text)
+            if next_turn is not None:   # tagged with who asks it, so a panel switches voice here
+                await self.send("say_delta", text=" " + next_turn.question_text,
+                                persona=_turn_out(next_turn).persona)
             await self.send("say_done")
             await interview.record_latency(db, result["answered_turn_id"], first_say_ms=first_say_ms,
                                            transcribe_ms=spoken.transcribe_ms if spoken else None,

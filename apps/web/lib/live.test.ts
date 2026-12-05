@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liveUrl, takeSentences } from "./live";
+import { liveUrl, pickVoices, takeSentences } from "./live";
 
 describe("takeSentences", () => {
   it("returns finished sentences and keeps the rest for later", () => {
@@ -19,5 +19,31 @@ describe("liveUrl", () => {
   it("turns the API URL into a WebSocket URL", () => {
     expect(liveUrl("abc", "http://localhost:8000")).toBe("ws://localhost:8000/sessions/abc/live");
     expect(liveUrl("abc", "https://api.example.com/")).toBe("wss://api.example.com/sessions/abc/live");
+  });
+});
+
+describe("pickVoices", () => {
+  const priya = { id: "priya", name: "Priya", title: "Technical Lead",
+                  voice_hint: { lang: "en-IN", names: ["Neerja", "Female"] } };
+  const arjun = { id: "arjun", name: "Arjun", title: "HR Manager",
+                  voice_hint: { lang: "en-IN", names: ["Prabhat", "Male"] } };
+  const v = (name: string, lang: string) => ({ name, lang });
+
+  it("matches hinted voice names and gives each persona its own voice", () => {
+    const voices = [v("Microsoft David - English (US)", "en-US"), v("Microsoft Neerja Online - English (India)", "en-IN"),
+                    v("Microsoft Prabhat Online - English (India)", "en-IN"), v("Hindi", "hi-IN")];
+    const picked = pickVoices([priya, arjun], voices);
+    expect(picked.priya?.name).toContain("Neerja");
+    expect(picked.arjun?.name).toContain("Prabhat");
+  });
+
+  it("falls back to any other English voice, then shares one if that is all there is", () => {
+    const two = pickVoices([priya, arjun], [v("Google US English", "en-US"), v("Google UK English Male", "en-GB")]);
+    expect(two.priya?.name).not.toBe(two.arjun?.name);
+    expect(two.arjun?.name).toBe("Google UK English Male");
+    const one = pickVoices([priya, arjun], [v("Only voice", "en-US")]);
+    expect(one.priya?.name).toBe("Only voice");
+    expect(one.arjun?.name).toBe("Only voice");
+    expect(pickVoices([priya], [])).toEqual({ priya: null });
   });
 });

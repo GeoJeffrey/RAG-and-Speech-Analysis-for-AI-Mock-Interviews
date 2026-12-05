@@ -17,7 +17,7 @@ import yaml
 from .skill_model import PRIOR_VAR, SkillModel
 
 DEFAULT_BANK_DIR = Path(__file__).resolve().parents[2] / "data" / "question_bank"
-ROUND_TYPES = ("mixed", "technical", "hr", "stress")
+ROUND_TYPES = ("mixed", "technical", "hr", "stress", "panel")
 
 
 @dataclass(frozen=True)
@@ -95,7 +95,7 @@ def _wants_behavioural(state: InterviewState) -> bool | None:
         return True
     if state.round_type == "technical":
         return False
-    # mixed: start with a behavioural opener, then every third question.
+    # mixed and panel: start with a behavioural opener, then every third question.
     n = len(state.asked)
     return True if n == 0 or n % 3 == 2 else False
 

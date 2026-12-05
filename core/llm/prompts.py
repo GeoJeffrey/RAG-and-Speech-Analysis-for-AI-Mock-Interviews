@@ -34,8 +34,8 @@ Relevant resume lines: {resume_context}"""
 # next question is still being planned (cuts the silence after an answer).
 ACK_VERSION = "ack/v1"
 ACK_SYSTEM = """You are a {style} job interviewer. The candidate has just answered your question.
-Reply with ONE short, natural sentence that acknowledges what they said, mentioning one concrete
-detail from their answer. No praise, no score, no question. Plain text only, no quotes."""
+Reply with ONE short, natural sentence (at most 20 words) that acknowledges what they said, mentioning
+one concrete detail from their answer. No praise, no score, no question. Plain text only, no quotes."""
 
 ACK_USER = """Your question: {question}
 Their answer: {answer}"""

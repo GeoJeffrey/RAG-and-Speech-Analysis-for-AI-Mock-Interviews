@@ -59,10 +59,11 @@ async def record_call(rec: CallRecord) -> None:
         _spawn(send_to_langfuse(rec, ctx, cost))
 
 
-async def _write(rec: CallRecord, ctx: dict[str, Any], cost: float | None, attempts: int = 30) -> None:
+async def _write(rec: CallRecord, ctx: dict[str, Any], cost: float | None, attempts: int = 180) -> None:
     """Insert the row, retrying: the call may have been made inside a request whose
     transaction still holds SQLite's single write lock, or refers to a session or
-    turn that is not committed yet. Both clear once that request commits."""
+    turn that is not committed yet. Both clear once that request commits; with slow
+    local models that can take minutes on SQLite, so retries go on for about six minutes."""
     from ..db import SessionLocal
     from ..models import ModelCall
 

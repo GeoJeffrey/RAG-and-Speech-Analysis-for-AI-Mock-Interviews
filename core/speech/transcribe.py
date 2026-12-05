@@ -32,9 +32,27 @@ def _model():
     )
 
 
+def load_audio(path: str, sample_rate: int = 16000):
+    """Decode any audio file (webm/opus from the browser, wav, mp3, ...) to mono
+    float32 at 16 kHz with PyAV. faster-whisper's own decoder passes an argument
+    that newer PyAV releases removed, so decoding happens here instead."""
+    import av  # installed with faster-whisper
+    import numpy as np
+
+    resampler = av.AudioResampler(format="s16", layout="mono", rate=sample_rate)
+    chunks = []
+    with av.open(path, mode="r") as container:
+        for frame in container.decode(audio=0):
+            chunks.extend(f.to_ndarray() for f in resampler.resample(frame))
+        chunks.extend(f.to_ndarray() for f in resampler.resample(None))   # flush
+    if not chunks:
+        return np.zeros(0, dtype=np.float32)
+    return np.concatenate(chunks, axis=1).flatten().astype(np.float32) / 32768.0
+
+
 def transcribe(audio_path: str, language: str | None = "en") -> Transcript:
     segments, info = _model().transcribe(
-        audio_path,
+        load_audio(audio_path),
         language=language,
         word_timestamps=True,
         vad_filter=True,

@@ -113,7 +113,7 @@ async def acknowledge(round_type: str, question: str, answer: str,
         {"role": "system", "content": ACK_SYSTEM.format(style=style_for(round_type, persona_id))},
         {"role": "user", "content": ACK_USER.format(question=question, answer=answer[:1500])},
     ]
-    async for piece in get_llm().chat_stream("chat", messages, max_tokens=60):
+    async for piece in get_llm().chat_stream("chat", messages, max_tokens=80):
         yield piece
 
 

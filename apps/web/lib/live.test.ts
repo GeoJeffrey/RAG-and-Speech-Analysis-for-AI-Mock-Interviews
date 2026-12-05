@@ -47,3 +47,10 @@ describe("pickVoices", () => {
     expect(pickVoices([priya], [])).toEqual({ priya: null });
   });
 });
+
+describe("takeSentences with a cut-off acknowledgement", () => {
+  it("ends a sentence at an ellipsis", () => {
+    expect(takeSentences("You profiled the endpoint and… How would you")).toEqual(
+      { sentences: ["You profiled the endpoint and…"], rest: "How would you" });
+  });
+});

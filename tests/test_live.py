@@ -323,3 +323,22 @@ def test_model_calls_are_recorded_and_attributed(api):
     total = tc.get("/models/usage", headers=headers).json()
     assert total["sessions"] == 1 and total["calls"] == len([c for c in calls if c.user_id == session_calls[0].user_id])
     assert "chat" in tc.get("/models", headers=headers).json()     # the settings model table is unchanged
+
+
+def test_a_cut_off_acknowledgement_is_closed_before_the_next_question(api, monkeypatch):
+    tc, _ = api
+    token, _, sid = _start(tc)
+    from app.services import interview
+
+    async def rambling(*args, **kwargs):
+        for piece in ["You profiled the slow ", "endpoint and then carefully"]:   # stopped by max_tokens
+            yield piece
+
+    monkeypatch.setattr(interview, "acknowledge", rambling)
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        _until(ws, "turn")
+        ws.send_json({"type": "text_answer", "text": ANSWER})
+        event, before = _until(ws, "turn")
+    said = "".join(e["text"] for e in before if e["type"] == "say_delta")
+    assert said == f"You profiled the slow endpoint and then carefully… {event['turn']['question_text']}"

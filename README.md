@@ -130,6 +130,18 @@ uvicorn app.main:app --reload       # SQLite + in-process jobs, no Redis needed
 
 Model tags change often; check `ollama list` and edit `config/models.yaml` to match.
 
+### Local models on a small GPU (6 GB)
+
+- Keep every role on one model while the live interview runs. When chat and judge use different
+  models that do not fit in VRAM together, Ollama unloads and reloads them each time the
+  background judge and the live turn alternate (one to two minutes per load on a laptop).
+  Set for example `LLM_JUDGE_MODEL` to the chat model, or put the judge on an API key.
+- Avoid reasoning-only builds for the `chat` and `qgen` roles: they write their reasoning
+  before every reply, which is far too slow for a live turn.
+- faster-whisper runs on the CPU by default (`WHISPER_DEVICE=cpu`) so the GPU stays free for
+  the model; expect about 3 s to transcribe a 15 s answer with the `small` model.
+- Laptops throttle the GPU on battery or when hot; latency then rises sharply.
+
 ### Tests
 
 ```bash

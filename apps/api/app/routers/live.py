@@ -30,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 import uuid
 from typing import Any
@@ -161,18 +162,24 @@ class LiveInterview:
                 audio_key=audio_key, acknowledge=False,
             ))
             first_say_ms: int | None = None
+            ack = ""
             try:
                 try:
                     with attributed(user_id=self.user_id, session_id=self.session_id, turn_id=open_turn.id):
                         async for piece in interview.acknowledge(session.round_type, open_turn.question_text, text,
                                                                     open_turn.persona):
                             first_say_ms = first_say_ms or _ms_since(started)
+                            ack += piece
                             await self.send("say_delta", text=piece)
                 except LLMError as exc:
                     log.warning("acknowledgement stream failed: %s", exc)
                 if first_say_ms is None:   # model down: still say something
                     first_say_ms = _ms_since(started)
                     await self.send("say_delta", text="Thank you.")
+                elif not re.search(r"[.!?][\"”’)]*\s*$", ack):
+                    # Cut off by max_tokens: close the sentence so the speaker finishes it
+                    # before the next question starts.
+                    await self.send("say_delta", text="…")
                 result = await plan
             finally:
                 if not plan.done():   # client went away mid-turn: let the DB work finish cleanly

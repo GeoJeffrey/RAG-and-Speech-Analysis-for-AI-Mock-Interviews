@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer } from "recharts";
 import { useRequireAuth } from "@/components/Nav";
 import { api, Report, ReportTurn, skillLabel } from "@/lib/api";
+import { eyeContactTip, postureTip } from "@/lib/vision";
 
 const fmt = (v: number | null | undefined, digits = 0, unit = "") =>
   v == null ? "—" : `${v.toFixed(digits)}${unit}`;
@@ -71,6 +72,7 @@ function TurnCard({ t }: { t: ReportTurn }) {
               {t.signals.wpm != null && <>Pace {Math.round(t.signals.wpm)} wpm · </>}
               Fillers {t.signals.filler_rate_pct.toFixed(1)}%{fillers.length > 0 && ` (${fillers.map(([k, v]) => `${k} ×${v}`).join(", ")})`}
               {t.signals.eye_contact_pct != null && <> · Eye contact {Math.round(t.signals.eye_contact_pct)}%</>}
+              {t.signals.posture_score != null && <> · Posture {Math.round(t.signals.posture_score)}</>}
             </p>
           )}
         </div>
@@ -137,8 +139,12 @@ export default function ReportPage() {
           <div className="value">{fmt(r.speech.avg_wpm)}</div><div className="hint">words per minute (120–160 is comfortable)</div></div>
         <div className="card stat"><div className="label">Filler words</div>
           <div className="value">{fmt(r.speech.filler_rate_pct, 1, "%")}</div><div className="hint">of words; under 3% is good</div></div>
-        <div className="card stat"><div className="label">Eye contact</div>
-          <div className="value">{fmt(r.speech.eye_contact_pct, 0, "%")}</div><div className="hint">when the camera was on</div></div>
+        <div className="card stat" data-testid="eye-contact"><div className="label">Eye contact</div>
+          <div className="value">{fmt(r.speech.eye_contact_pct, 0, "%")}</div>
+          <div className="hint">{eyeContactTip(r.speech.eye_contact_pct)}</div></div>
+        <div className="card stat" data-testid="posture"><div className="label">Posture</div>
+          <div className="value">{fmt(r.speech.posture_score)}</div>
+          <div className="hint">{postureTip(r.speech.posture_score, r.speech.fidget_index)}</div></div>
       </div>
 
       <div className="grid grid-2" style={{ marginTop: 16 }}>

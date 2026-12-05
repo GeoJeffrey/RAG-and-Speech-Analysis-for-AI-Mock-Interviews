@@ -77,7 +77,8 @@ async def answer_text(session_id: uuid.UUID, body: AnswerIn, background: Backgro
         raise HTTPException(409, "This interview has ended.")
     try:
         result = await interview.submit_answer(db, session, body.text, words=body.words,
-                                               eye_contact_pct=body.eye_contact_pct)
+                                               eye_contact_pct=body.eye_contact_pct,
+                                               posture_score=body.posture_score, fidget_index=body.fidget_index)
     except LookupError as exc:
         raise HTTPException(409, str(exc)) from exc
     await interview.record_latency(db, result["answered_turn_id"], turn_ms=_ms_since(started))
@@ -87,6 +88,8 @@ async def answer_text(session_id: uuid.UUID, body: AnswerIn, background: Backgro
 @router.post("/{session_id}/answer/audio", response_model=AnswerOut)
 async def answer_audio(session_id: uuid.UUID, background: BackgroundTasks, audio: UploadFile = File(...),
                        eye_contact_pct: float | None = Form(default=None, ge=0, le=100),
+                       posture_score: float | None = Form(default=None, ge=0, le=100),
+                       fidget_index: float | None = Form(default=None, ge=0, le=100),
                        user: User = Depends(llm_rate_limit), db: AsyncSession = Depends(get_db)) -> AnswerOut:
     """Spoken answer: transcribed locally with faster-whisper (word timestamps),
     then handled like a text answer plus pace, pause and pitch features."""
@@ -101,8 +104,8 @@ async def answer_audio(session_id: uuid.UUID, background: BackgroundTasks, audio
     spoken = await transcribe_answer(str(storage.path(key)))
     try:
         result = await interview.submit_answer(db, session, spoken.text, words=spoken.words,
-                                               eye_contact_pct=eye_contact_pct,
-                                               pitch_variation_st=spoken.pitch_variation_st, audio_key=key)
+                                               eye_contact_pct=eye_contact_pct, posture_score=posture_score,
+                                               fidget_index=fidget_index, pitch_variation_st=spoken.pitch_variation_st, audio_key=key)
     except LookupError as exc:
         raise HTTPException(409, str(exc)) from exc
     await interview.record_latency(db, result["answered_turn_id"], transcribe_ms=spoken.transcribe_ms,
@@ -181,6 +184,7 @@ async def get_report(session_id: uuid.UUID, user: User = Depends(current_user),
                     "wpm": signals[t.id].wpm, "filler_rate_pct": signals[t.id].filler_rate_pct,
                     "fillers": signals[t.id].fillers, "hedges": signals[t.id].hedges,
                     "pause_count": signals[t.id].pause_count, "eye_contact_pct": signals[t.id].eye_contact_pct,
+                    "posture_score": signals[t.id].posture_score, "fidget_index": signals[t.id].fidget_index,
                 },
             }
             for t in turns

@@ -129,7 +129,8 @@ def test_text_answers_run_the_interview_to_the_report(api):
 
         turns = 0
         while True:
-            ws.send_json({"type": "text_answer", "text": ANSWER, "eye_contact_pct": 72})
+            ws.send_json({"type": "text_answer", "text": ANSWER, "eye_contact_pct": 72, "posture_score": 81.5,
+                          "fidget_index": 12, "unknown_field": "ignored"})
             event, before = _until(ws, "turn", "done")
             kinds = [e["type"] for e in before]
             assert kinds[0] == "status" and before[0]["stage"] == "thinking"
@@ -149,6 +150,9 @@ def test_text_answers_run_the_interview_to_the_report(api):
     report = _wait_for_report(tc, headers, sid)
     assert report["overall"] == 75.0 and len(report["turns"]) == turns
     assert all(t["signals"]["eye_contact_pct"] == 72 for t in report["turns"])
+    assert all((t["signals"]["posture_score"], t["signals"]["fidget_index"]) == (81.5, 12) for t in report["turns"])
+    speech = report["report"]["speech"]
+    assert (speech["eye_contact_pct"], speech["posture_score"], speech["fidget_index"]) == (72, 81.5, 12)
 
     acks = [b for _, b in transport.calls if "messages" in b and "acknowledges what they said" in b["messages"][0]["content"]]
     assert len(acks) == turns and all(b["stream"] for b in acks)
@@ -193,7 +197,7 @@ def test_recorded_answer_is_transcribed_then_answered(api, monkeypatch):
                                      "message": "No audio arrived. Check the microphone, or type your answer."}
         ws.send_bytes(b"\x1aE\xdf\xa3 webm header")
         ws.send_bytes(b" chunk two")
-        ws.send_json({"type": "answer_end", "eye_contact_pct": 55})
+        ws.send_json({"type": "answer_end", "eye_contact_pct": 55, "posture_score": 150})   # 150: out of range
         event, before = _until(ws, "turn", "done")
         assert [e.get("stage") for e in before if e["type"] == "status"] == ["transcribing", "thinking"]
         assert {"type": "transcript", "text": ANSWER} in before
@@ -204,6 +208,7 @@ def test_recorded_answer_is_transcribed_then_answered(api, monkeypatch):
     report = _wait_for_report(tc, headers, sid)
     first = report["turns"][0]
     assert first["answer"] == ANSWER and first["signals"]["eye_contact_pct"] == 55
+    assert first["signals"]["posture_score"] is None                                   # dropped, not stored
 
 
 def test_interrupt_flags_the_question_being_asked(api):
@@ -255,3 +260,17 @@ def test_panel_round_alternates_interviewers_by_question_type(api):
     assert any("Interview style: Priya, a technical lead" in p for p in writer)
     acks = [m[0]["content"] for m in prompts if "acknowledges what they said" in m[0]["content"]]
     assert any("Arjun, an HR manager" in a for a in acks)
+
+
+def test_http_answer_stores_camera_signals(api):
+    tc, _ = api
+    _, headers, sid = _start(tc)
+    r = tc.post(f"/sessions/{sid}/answer", headers=headers,
+                json={"text": ANSWER, "eye_contact_pct": 64, "posture_score": 70, "fidget_index": 33})
+    assert r.status_code == 200, r.text
+    bad = tc.post(f"/sessions/{sid}/answer", headers=headers, json={"text": ANSWER, "posture_score": 101})
+    assert bad.status_code == 422
+    tc.post(f"/sessions/{sid}/end", headers=headers)
+    report = _wait_for_report(tc, headers, sid)
+    signals = report["turns"][0]["signals"]
+    assert (signals["eye_contact_pct"], signals["posture_score"], signals["fidget_index"]) == (64, 70, 33)

@@ -154,6 +154,8 @@ class LiveInterview:
             plan = asyncio.create_task(interview.submit_answer(
                 db, session, text, words=spoken.words if spoken else None,
                 eye_contact_pct=_number(signals.get("eye_contact_pct")),
+                posture_score=_number(signals.get("posture_score")),
+                fidget_index=_number(signals.get("fidget_index")),
                 pitch_variation_st=spoken.pitch_variation_st if spoken else None,
                 audio_key=audio_key, acknowledge=False,
             ))

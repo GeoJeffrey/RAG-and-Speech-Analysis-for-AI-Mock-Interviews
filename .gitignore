@@ -38,3 +38,6 @@ playwright-report/
 Thumbs.db
 .vscode/
 .idea/
+
+# MediaPipe runtime and models (npm run fetch-models)
+apps/web/public/mediapipe/

@@ -182,6 +182,8 @@ class TurnSignals(Base):
     fillers: Mapped[dict[str, int] | None] = mapped_column(JSON)
     hedges: Mapped[dict[str, int] | None] = mapped_column(JSON)
     eye_contact_pct: Mapped[float | None] = mapped_column(Float)   # computed in the browser
+    posture_score: Mapped[float | None] = mapped_column(Float)     # 0-100, browser (MediaPipe pose)
+    fidget_index: Mapped[float | None] = mapped_column(Float)      # 0-100, browser (MediaPipe pose)
     spoken: Mapped[bool] = mapped_column(Boolean, default=False)
 
 

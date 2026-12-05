@@ -3,16 +3,12 @@
  * and a speaker that reads streamed text aloud sentence by sentence, so the
  * interviewer starts talking before the whole reply has arrived.
  */
-import { API_URL, Persona, Turn } from "./api";
+import { API_URL, CameraSignals, Persona, Turn } from "./api";
 
 export type { Persona };
 
 // ── protocol ─────────────────────────────────────────────────────────────────
-export interface Signals {
-  eye_contact_pct?: number | null;
-  posture_score?: number | null;
-  fidget_index?: number | null;
-}
+export type Signals = CameraSignals;
 
 export type LiveTurn = Turn & { persona?: Persona | null };
 

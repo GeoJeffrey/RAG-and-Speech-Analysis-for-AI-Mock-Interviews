@@ -287,12 +287,13 @@ async def current_turn(db: AsyncSession, session_id: uuid.UUID) -> Turn | None:
     )).scalars().first()
 
 
-def build_signals(turn_id: int, answer: str, words: list[dict] | None, eye_contact_pct: float | None) -> TurnSignals:
+def build_signals(turn_id: int, answer: str, words: list[dict] | None, eye_contact_pct: float | None,
+                  posture_score: float | None = None, fidget_index: float | None = None) -> TurnSignals:
     fillers = detect_fillers(answer)
     sig = TurnSignals(
         turn_id=turn_id, words=fillers.total_words, filler_count=fillers.total_fillers,
         filler_rate_pct=fillers.filler_rate_pct, fillers=fillers.found, hedges=fillers.hedges,
-        eye_contact_pct=eye_contact_pct, spoken=bool(words),
+        eye_contact_pct=eye_contact_pct, posture_score=posture_score, fidget_index=fidget_index, spoken=bool(words),
     )
     if words:
         timing = analyse_timing(words)
@@ -303,6 +304,7 @@ def build_signals(turn_id: int, answer: str, words: list[dict] | None, eye_conta
 
 async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str, *,
                         words: list[dict] | None = None, eye_contact_pct: float | None = None,
+                        posture_score: float | None = None, fidget_index: float | None = None,
                         pitch_variation_st: float | None = None, audio_key: str | None = None,
                         acknowledge: bool = True) -> dict[str, Any]:
     turn = await current_turn(db, session.id)
@@ -310,7 +312,7 @@ async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str
         raise LookupError("There is no open question in this session.")
 
     turn.answer_text, turn.answered_at, turn.audio_key = answer.strip(), utcnow(), audio_key
-    signals = build_signals(turn.id, answer, words, eye_contact_pct)
+    signals = build_signals(turn.id, answer, words, eye_contact_pct, posture_score, fidget_index)
     signals.pitch_variation_st = pitch_variation_st
     db.add(signals)
 
@@ -449,6 +451,8 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
         "filler_rate_pct": _mean([s.filler_rate_pct for s in signals]),
         "long_pauses": sum(s.long_pause_count or 0 for s in spoken),
         "eye_contact_pct": _mean([s.eye_contact_pct for s in signals]),
+        "posture_score": _mean([s.posture_score for s in signals]),
+        "fidget_index": _mean([s.fidget_index for s in signals]),
         "pitch_variation_st": _mean([s.pitch_variation_st for s in spoken]),
     }
     skills = {k: round(v["mastery"], 2) for k, v in (session.skill_state or {}).items() if v.get("observations")}

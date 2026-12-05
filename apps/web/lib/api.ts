@@ -66,6 +66,12 @@ export interface SessionState {
   open_turn: Turn | null;
 }
 
+export interface CameraSignals {
+  eye_contact_pct?: number | null;
+  posture_score?: number | null;
+  fidget_index?: number | null;
+}
+
 export interface AnswerResult {
   done: boolean;
   next_turn: Turn | null;
@@ -101,6 +107,8 @@ export interface ReportTurn {
     hedges: Record<string, number> | null;
     pause_count: number | null;
     eye_contact_pct: number | null;
+    posture_score: number | null;
+    fidget_index: number | null;
   } | null;
 }
 
@@ -120,6 +128,8 @@ export interface Report {
       filler_rate_pct: number | null;
       long_pauses: number;
       eye_contact_pct: number | null;
+      posture_score: number | null;
+      fidget_index: number | null;
       pitch_variation_st: number | null;
     };
     skills: Record<string, number>;
@@ -256,15 +266,16 @@ export const api = {
     request<SessionStart>("/sessions", { method: "POST", body: json(body) }),
   session: (id: string) => request<SessionState>(`/sessions/${id}`),
   sessions: () => request<SessionSummary[]>("/sessions"),
-  answerText: (id: string, text: string, eyeContactPct?: number | null) =>
+  /** Camera numbers (eye contact, posture, fidgeting) travel with the answer; video never does. */
+  answerText: (id: string, text: string, signals: CameraSignals = {}) =>
     request<AnswerResult>(`/sessions/${id}/answer`, {
       method: "POST",
-      body: json({ text, eye_contact_pct: eyeContactPct ?? null }),
+      body: json({ text, ...signals }),
     }),
-  answerAudio(id: string, audio: Blob, eyeContactPct?: number | null) {
+  answerAudio(id: string, audio: Blob, signals: CameraSignals = {}) {
     const form = new FormData();
     form.append("audio", audio, "answer.webm");
-    if (eyeContactPct != null) form.append("eye_contact_pct", String(eyeContactPct));
+    for (const [k, v] of Object.entries(signals)) if (v != null) form.append(k, String(v));
     return request<AnswerResult>(`/sessions/${id}/answer/audio`, { method: "POST", body: form });
   },
   endSession: (id: string) => request<{ status: string }>(`/sessions/${id}/end`, { method: "POST" }),

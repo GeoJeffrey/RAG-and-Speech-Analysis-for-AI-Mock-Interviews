@@ -94,6 +94,9 @@ jobs:
       - name: Install web
         working-directory: apps/web
         run: npm ci --no-audit --no-fund
+      - name: MediaPipe runtime and models (self-hosted under public/mediapipe)
+        working-directory: apps/web
+        run: npm run fetch-models
       - name: Install Chromium
         working-directory: apps/web
         run: npx playwright install --with-deps chromium

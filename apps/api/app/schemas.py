@@ -97,6 +97,8 @@ class AnswerIn(BaseModel):
     text: str = Field(max_length=10_000)
     words: list[dict[str, Any]] | None = Field(default=None, description="Optional word timestamps")
     eye_contact_pct: float | None = Field(default=None, ge=0, le=100)
+    posture_score: float | None = Field(default=None, ge=0, le=100)
+    fidget_index: float | None = Field(default=None, ge=0, le=100)
 
 
 class AnswerOut(BaseModel):

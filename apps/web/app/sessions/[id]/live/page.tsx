@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Keyboard, Mic, Square, Volume2, VolumeX } from "lucide-react";
+import { Camera, CameraOff, Keyboard, Mic, Square, Volume2, VolumeX } from "lucide-react";
 import { useRequireAuth } from "@/components/Nav";
 import { accessToken, api, SessionState, skillLabel } from "@/lib/api";
 import { defaultVoice, LiveConnection, LiveEvent, LiveTurn, Persona, pickVoices, SentenceSpeaker, Signals } from "@/lib/live";
+import { useCamera } from "@/lib/camera";
 import { useMic, useRecorder } from "@/lib/media";
 import { VoiceActivity } from "@/lib/vad";
 
@@ -58,7 +59,11 @@ export default function LiveInterview() {
   turnRef.current = turn;
   const answerRef = useRef("");                       // the answer being processed, for the history list
 
-  const signals = (): Signals => ({});               // camera signals are added with the camera (section 4)
+  // Opt-in camera: eye contact, posture and fidgeting are measured in the browser per answer.
+  const [cameraOn, setCameraOn] = useState(false);
+  const camera = useCamera(cameraOn);
+  const signals = (): Signals => (cameraOn ? camera.takeSignals() : {});
+  useEffect(() => { camera.resetSignals(); }, [turn?.id, camera.resetSignals]);   // measure each answer separately
 
   // ── server events (live mode) ──────────────────────────────────────────────
   const onEvent = useCallback((e: LiveEvent) => {
@@ -191,7 +196,7 @@ export default function LiveInterview() {
       return;
     }
     setBusy("sending");
-    try { handleHttpResult(text, await api.answerText(id, text)); }
+    try { handleHttpResult(text, await api.answerText(id, text, signals())); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not send the answer."); }
     finally { setBusy(""); }
   }
@@ -220,7 +225,7 @@ export default function LiveInterview() {
     }
     setBusy("transcribing");
     try {
-      const res = await api.answerAudio(id, blob);
+      const res = await api.answerAudio(id, blob, signals());
       handleHttpResult(res.transcript ?? "(spoken answer)", res);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not process the recording.");
@@ -254,6 +259,11 @@ export default function LiveInterview() {
         </span>
         <span className="spacer" />
         <span className="muted small">Question {Math.min(progress.asked, progress.total)} of {progress.total}</span>
+        <button className={`btn ${cameraOn ? "btn-primary" : ""}`} onClick={() => setCameraOn(!cameraOn)}
+                data-testid="camera-toggle" aria-pressed={cameraOn}
+                title={cameraOn ? "Turn the camera off" : "Turn the camera on for eye-contact and posture feedback"}>
+          {cameraOn ? <Camera size={16} /> : <CameraOff size={16} />}
+        </button>
         <button className="btn" onClick={() => { if (voiceOn) speaker.current?.cancel(); setVoiceOn(!voiceOn); }}
                 title="Read questions aloud">
           {voiceOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
@@ -264,6 +274,20 @@ export default function LiveInterview() {
         <p className="muted small" style={{ marginTop: 8 }}>
           Live mode is not available right now, so replies come all at once instead of streaming.
         </p>
+      )}
+      {cameraOn && (
+        <div className="card camera" style={{ marginTop: 12 }}>
+          <video ref={camera.videoRef} muted playsInline className="camera-preview" />
+          <div>
+            <strong className="small">Camera on</strong>
+            <p className="muted small" style={{ margin: "4px 0" }}>
+              Video never leaves your browser. Only eye contact, posture and fidgeting scores are sent with each answer.
+            </p>
+            <span className="small" data-testid="camera-status">
+              {camera.status === "on" ? "Analysing" : camera.status === "starting" ? "Starting…" : camera.error}
+            </span>
+          </div>
+        </div>
       )}
       <div className="bar" style={{ margin: "14px 0 24px" }}>
         <span style={{ width: `${(100 * Math.min(progress.asked, progress.total)) / Math.max(progress.total, 1)}%` }} />

@@ -52,6 +52,10 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   // Answers go over the live WebSocket; replies stream back as text and speech.
   await expect(page.getByTestId("connection")).toHaveText("Live");
   await page.getByRole("button", { name: "Type" }).click();
+  // Opt-in camera (Chromium's fake camera here): MediaPipe runs in the page and only numbers are sent.
+  await page.getByTestId("camera-toggle").click();
+  await expect(page.getByTestId("camera-status")).toHaveText("Analysing", { timeout: 60_000 });
+  await page.waitForTimeout(1500);   // let a few frames be analysed for the first answer
   // Panel round: the HR manager opens with a behavioural question.
   await expect(page.getByTestId("speaker")).toContainText("Arjun");
   const speakers = new Set<string>();
@@ -63,7 +67,7 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
     await page.getByPlaceholder("Type your answer…").fill(ANSWER);
     await page.getByRole("button", { name: "Send answer" }).click();
     // Next question (a new turn id) or, after the last answer, the report.
-    await expect.poll(async () => onReport() || (await question.getAttribute("data-turn").catch(() => turnId)) !== turnId,
+    await expect.poll(async () => onReport() || (await question.getAttribute("data-turn", { timeout: 1000 }).catch(() => turnId)) !== turnId,
                       { timeout: 30_000 }).toBe(true);
   }
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/report$/);
@@ -76,6 +80,10 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   // Questions are written for this resume and JD; the report shows what each was based on.
   await expect(page.getByTestId("grounding").first()).toHaveText(/^Based on (your resume|the job description): “.+”$/);
   await expect(page.getByTestId("asked-by").first()).toContainText("Arjun");
+  // Camera feedback: the fake camera shows no face, so eye contact is a measured 0% (not "—"),
+  // and posture has no shoulders to score.
+  await expect(page.getByTestId("eye-contact")).toContainText(/Eye contact\s*\d+%/);
+  await expect(page.getByTestId("posture")).toContainText("Posture");
 
   // ── progress page lists the interview ─────────────────────────────────────
   await page.getByRole("navigation").getByRole("link", { name: "Progress" }).click();

@@ -63,6 +63,14 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
   question type decides who asks; that persona's style goes into the question and
   acknowledgement prompts, each speaks with a different browser voice, and the room and the
   report show who asked. The other rounds keep a single interviewer.
+- **Camera feedback (opt-in, in the browser only).** MediaPipe face and pose landmarks run in
+  the page (GPU, CPU fallback, at most ~10 frames per second). Per answer the browser computes
+  eye contact (% of frames with head yaw and pitch within ±15° and both irises centred), a 0-100
+  posture score (level shoulders, head over shoulders) and a fidget index (nose and wrist
+  movement); only these three numbers are sent. Video never leaves the browser. The maths is in
+  `apps/web/lib/vision.ts` with unit tests. The runtime and models are self-hosted, so run
+  `npm run fetch-models` once in `apps/web` (it copies the wasm from `node_modules` and downloads
+  the two `.task` models into `public/mediapipe/`, which is git-ignored).
 - **Speech.** Context-aware filler detection ("I like Python" is not a filler), hedges,
   words per minute, pauses and pitch variation.
 - **Privacy.** Accounts with hashed passwords and JWTs, per-user data isolation, private
@@ -131,6 +139,8 @@ report, progress page, account deletion) with Playwright:
 cd apps/web
 npm ci
 npx playwright install chromium
+npm run fetch-models          # MediaPipe models for the camera step
+npm run test                  # unit tests (vitest)
 npm run e2e
 ```
 

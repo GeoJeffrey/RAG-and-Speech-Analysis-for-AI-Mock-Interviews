@@ -10,19 +10,24 @@ const LINKS = [
   { href: "/settings", label: "Settings" },
 ];
 
+/** The join screen and the call are full screen, without the app's navigation. */
+const FULL_SCREEN = /^\/sessions\/[^/]+\/(join|live)$/;
+
 export default function Nav() {
   const path = usePathname();
   const router = useRouter();
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => setSignedIn(isSignedIn()), [path]);
+  if (path && FULL_SCREEN.test(path)) return null;
 
   return (
-    <nav className="nav">
-      <Link href="/" className="brand">AI Mock Interview</Link>
+    <nav className="nav" aria-label="Main">
+      <Link href="/" className="brand">Interview practice</Link>
       {signedIn ? (
         <>
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className={path?.startsWith(l.href) ? "active" : ""}>{l.label}</Link>
+            <Link key={l.href} href={l.href} className={path?.startsWith(l.href) ? "active" : ""}
+                  aria-current={path?.startsWith(l.href) ? "page" : undefined}>{l.label}</Link>
           ))}
           <a href="#" onClick={(e) => { e.preventDefault(); signOut(); router.push("/login"); }}>Sign out</a>
         </>

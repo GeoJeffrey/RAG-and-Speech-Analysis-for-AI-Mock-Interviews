@@ -1,0 +1,160 @@
+/**
+ * Live interview client: the WebSocket protocol of apps/api/app/routers/live.py
+ * and a speaker that reads streamed text aloud sentence by sentence, so the
+ * interviewer starts talking before the whole reply has arrived.
+ */
+import { API_URL, Turn } from "./api";
+
+// ── protocol ─────────────────────────────────────────────────────────────────
+export interface Signals {
+  eye_contact_pct?: number | null;
+  posture_score?: number | null;
+  fidget_index?: number | null;
+}
+
+export interface Persona { id: string; name: string; title: string; voice_hint?: string }
+export type LiveTurn = Turn & { persona: Persona | null };
+
+export type LiveEvent =
+  | { type: "turn"; turn: LiveTurn; progress: { asked: number; total: number } }
+  | { type: "status"; stage: "transcribing" | "thinking" }
+  | { type: "transcript"; text: string }
+  | { type: "say_delta"; text: string }
+  | { type: "say_done" }
+  | { type: "done"; report_url: string }
+  | { type: "error"; message: string };
+
+export function liveUrl(sessionId: string, apiUrl: string = API_URL): string {
+  return `${apiUrl.replace(/^http/, "ws").replace(/\/$/, "")}/sessions/${sessionId}/live`;
+}
+
+export class LiveConnection {
+  private constructor(private ws: WebSocket) {}
+
+  /** Open the socket, authenticate, and resolve once the first turn (or done)
+   * arrives. Rejects if the server cannot be reached or refuses the token. */
+  static connect(sessionId: string, token: string, onEvent: (e: LiveEvent) => void,
+                 timeoutMs = 8000): Promise<LiveConnection> {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const ws = new WebSocket(liveUrl(sessionId));
+      ws.binaryType = "arraybuffer";
+      const conn = new LiveConnection(ws);
+      const fail = (why: string) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { ws.close(); } catch { /* already closed */ }
+        reject(new Error(why));
+      };
+      const timer = setTimeout(() => fail("timed out"), timeoutMs);
+      ws.onopen = () => ws.send(JSON.stringify({ type: "auth", token }));
+      ws.onerror = () => fail("socket error");
+      ws.onclose = (e) => {
+        if (!settled) fail(`closed (${e.code})`);
+        else onEvent({ type: "error", message: e.code === 1000 ? "" : "The live connection closed." });
+      };
+      ws.onmessage = (msg) => {
+        let event: LiveEvent;
+        try { event = JSON.parse(String(msg.data)); } catch { return; }
+        if (!settled && (event.type === "turn" || event.type === "done")) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(conn);
+        }
+        onEvent(event);
+      };
+    });
+  }
+
+  get open(): boolean { return this.ws.readyState === WebSocket.OPEN; }
+  sendAudio(chunk: Blob) { if (this.open && chunk.size) this.ws.send(chunk); }
+  answerEnd(signals: Signals = {}) { this.send({ type: "answer_end", ...signals }); }
+  textAnswer(text: string, signals: Signals = {}) { this.send({ type: "text_answer", text, ...signals }); }
+  interrupt() { this.send({ type: "interrupt" }); }
+  end() { this.send({ type: "end" }); }
+  close() { this.ws.onclose = null; this.ws.close(1000); }
+  private send(message: object) { if (this.open) this.ws.send(JSON.stringify(message)); }
+}
+
+// ── speaking streamed text ───────────────────────────────────────────────────
+/** Split complete sentences off the front of `buffer`. A sentence ends at
+ * . ? or ! followed by whitespace, so "3.5" or a half-streamed sentence is
+ * kept back until more text arrives (or the stream ends). */
+export function takeSentences(buffer: string): { sentences: string[]; rest: string } {
+  const sentences: string[] = [];
+  const re = /[^.!?]*[.!?]+["”’)]*\s+/y;
+  let rest = buffer;
+  let m: RegExpExecArray | null;
+  re.lastIndex = 0;
+  while ((m = re.exec(rest)) !== null) {
+    const s = m[0].trim();
+    if (s) sentences.push(s);
+    rest = rest.slice(m[0].length);
+    re.lastIndex = 0;
+  }
+  return { sentences, rest };
+}
+
+export interface SpeakerOptions {
+  enabled: () => boolean;
+  voice?: () => SpeechSynthesisVoice | null;
+  onSpeaking?: (speaking: boolean) => void;
+}
+
+export class SentenceSpeaker {
+  private buffer = "";
+  private pending = 0;
+
+  constructor(private opts: SpeakerOptions) {}
+
+  /** Add streamed text; complete sentences are spoken at once. */
+  push(delta: string) {
+    this.buffer += delta;
+    const { sentences, rest } = takeSentences(this.buffer);
+    this.buffer = rest;
+    sentences.forEach((s) => this.speak(s));
+  }
+
+  /** The stream ended: speak whatever is left. */
+  flush() {
+    const rest = this.buffer.trim();
+    this.buffer = "";
+    if (rest) this.speak(rest);
+  }
+
+  /** Speak a whole text (e.g. the first question, which is not streamed). */
+  say(text: string) { this.push(text + " "); this.flush(); }
+
+  cancel() {
+    this.buffer = "";
+    this.pending = 0;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    this.opts.onSpeaking?.(false);
+  }
+
+  get speaking(): boolean { return this.pending > 0; }
+
+  private speak(text: string) {
+    if (!this.opts.enabled() || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = this.opts.voice?.() ?? defaultVoice();
+    u.rate = 0.98;
+    this.pending += 1;
+    this.opts.onSpeaking?.(true);
+    const finished = () => {
+      this.pending = Math.max(0, this.pending - 1);
+      if (this.pending === 0) this.opts.onSpeaking?.(false);
+    };
+    u.onend = finished;
+    u.onerror = finished;
+    window.speechSynthesis.speak(u);   // utterances queue up in order
+  }
+}
+
+export function defaultVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  return voices.find((v) => /en-(IN|GB|US)/.test(v.lang) && /natural|google|aria|neural/i.test(v.name))
+    ?? voices.find((v) => v.lang.startsWith("en")) ?? null;
+}

@@ -30,6 +30,17 @@ Next question to ask: {question}
 Relevant resume lines: {resume_context}"""
 
 
+# Live mode: a one-sentence acknowledgement, streamed and spoken while the
+# next question is still being planned (cuts the silence after an answer).
+ACK_VERSION = "ack/v1"
+ACK_SYSTEM = """You are a {style} job interviewer. The candidate has just answered your question.
+Reply with ONE short, natural sentence that acknowledges what they said, mentioning one concrete
+detail from their answer. No praise, no score, no question. Plain text only, no quotes."""
+
+ACK_USER = """Your question: {question}
+Their answer: {answer}"""
+
+
 # Question generation: the policy picks skill, difficulty and type; this
 # prompt writes the question for this role, job description and resume. It
 # also writes the short acknowledgement of the previous answer, so the fast

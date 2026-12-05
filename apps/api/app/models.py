@@ -122,6 +122,11 @@ class Turn(Base):
     grounding: Mapped[str | None] = mapped_column(Text)            # verified resume/JD quote the question is based on
     grounding_source: Mapped[str | None] = mapped_column(String(10))   # resume | jd
     qgen_prompt_version: Mapped[str | None] = mapped_column(String(50))
+    # Latency of the reply to this turn's answer (live and HTTP paths), for the report's
+    # median / p95: speech-to-text, time to the first streamed word, and the whole turn.
+    transcribe_ms: Mapped[int | None] = mapped_column(Integer)
+    first_say_ms: Mapped[int | None] = mapped_column(Integer)
+    turn_ms: Mapped[int | None] = mapped_column(Integer)
     policy_reason: Mapped[str] = mapped_column(Text, default="")
     answer_text: Mapped[str | None] = mapped_column(Text)
     audio_key: Mapped[str | None] = mapped_column(String(255))

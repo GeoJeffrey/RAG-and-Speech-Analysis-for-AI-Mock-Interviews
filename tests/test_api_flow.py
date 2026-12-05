@@ -13,7 +13,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 pytest.importorskip("aiosqlite")
 
-from .fakes import fake_model  # noqa: E402
+from .fakes import fake_model, fake_stream  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
@@ -37,6 +37,11 @@ class _Transport:
     async def post(self, url, headers, body, timeout):
         CALLS.append((url, body))
         return fake_model(url, body)
+
+    async def stream(self, url, headers, body, timeout):
+        CALLS.append((url, body))
+        for line in fake_stream(url, body):
+            yield line
 
 
 @pytest.fixture

@@ -1,6 +1,7 @@
 """Tiny OpenAI-compatible model server for the browser (Playwright) test.
 
-Serves POST /v1/chat/completions and POST /v1/embeddings with the same fake
+Serves POST /v1/chat/completions (plain or "stream": true, as server-sent
+events) and POST /v1/embeddings with the same fake
 replies as the API test (tests/fakes.py), plus GET /health. Standard library
 only. Point the API at it with OLLAMA_BASE_URL=http://127.0.0.1:<port>/v1.
 
@@ -14,9 +15,9 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 try:
-    from .fakes import fake_model
+    from .fakes import fake_model, fake_stream
 except ImportError:   # run as a script: tests/ is on sys.path
-    from fakes import fake_model
+    from fakes import fake_model, fake_stream
 
 ROUTES = ("/v1/chat/completions", "/v1/embeddings")
 
@@ -30,6 +31,16 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _stream(self, lines: list[str]) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        for line in lines:
+            self.wfile.write(line.encode() + b"\n")
+            self.wfile.flush()
+        self.close_connection = True
+
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/health":
             self._send(200, {"status": "ok"})
@@ -42,7 +53,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
-            self._send(200, fake_model(self.path, body))
+            if body.get("stream"):
+                self._stream(fake_stream(self.path, body))
+            else:
+                self._send(200, fake_model(self.path, body))
         except Exception as exc:   # report, never crash the server
             self._send(400, {"error": str(exc)})
 

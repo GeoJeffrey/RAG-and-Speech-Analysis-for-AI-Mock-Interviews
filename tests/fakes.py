@@ -4,6 +4,9 @@
 prompt, so they stay deterministic: every rubric criterion scores 4, the
 plain judge gives 7/10 and no answer triggers a follow-up.
 
+Streamed requests ("stream": true) get the same reply as server-sent events,
+in small chunks; the live-mode acknowledgement prompt gets ACK_REPLY.
+
 Question generation (qgen) writes a different question per turn, grounded in
 the first resume (else JD) line it was given. When the role title contains
 "junk" it returns an invalid question, so callers fall back to the bank."""
@@ -52,6 +55,26 @@ def fake_qgen(prompt: str) -> dict:
     first = "(this is the first question)" in prompt
     return {"ack": "" if first else "Thanks for walking me through that.", "question": question,
             "type": "technical", "grounding": grounding}
+
+
+ACK_REPLY = "Thanks, the detail about the caching layer is clear."
+
+
+def sse_lines(text: str, size: int = 8, usage: dict | None = None) -> list[str]:
+    """`text` as an OpenAI-compatible SSE stream: delta chunks, usage, [DONE]."""
+    lines = []
+    for i in range(0, len(text), size):
+        lines += ["data: " + json.dumps({"choices": [{"index": 0, "delta": {"content": text[i:i + size]}}]}), ""]
+    lines += ["data: " + json.dumps({"choices": [], "usage": usage or {"prompt_tokens": 10, "completion_tokens": 5}}),
+              "", "data: [DONE]", ""]
+    return lines
+
+
+def fake_stream(url: str, body: dict) -> list[str]:
+    system = body["messages"][0]["content"]
+    if "acknowledges what they said" in system:
+        return sse_lines(ACK_REPLY)
+    return sse_lines(fake_model(url, body)["choices"][0]["message"]["content"])
 
 
 def fake_model(url: str, body: dict) -> dict:

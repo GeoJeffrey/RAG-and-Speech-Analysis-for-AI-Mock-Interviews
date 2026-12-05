@@ -28,6 +28,21 @@ class FakeTransport:
             raise result
         return result
 
+    async def stream(self, url, headers, body, timeout):
+        """Stream the handler's reply as SSE: {"sse": [lines]} as given, a
+        chat reply split into chunks, or an Exception raised before any line."""
+        from tests.fakes import sse_lines
+
+        self.calls.append((url, body, headers))
+        result = self.handler(url, body)
+        if isinstance(result, Exception):
+            raise result
+        lines = result["sse"] if "sse" in result else sse_lines(result["choices"][0]["message"]["content"])
+        for line in lines:
+            if isinstance(line, Exception):
+                raise line
+            yield line
+
 
 def chat_reply(content: str | dict) -> dict:
     if isinstance(content, dict):

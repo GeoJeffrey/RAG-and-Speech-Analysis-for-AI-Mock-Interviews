@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import asyncio
 import json
+import time
 import uuid
 from pathlib import Path
 
@@ -15,11 +15,16 @@ from ..models import InterviewSession, Turn, TurnScore, TurnSignals, User
 from ..schemas import AnswerIn, AnswerOut, SessionCreateIn, SessionStartOut, SessionSummary, TurnOut
 from ..security import current_user, llm_rate_limit
 from ..services import interview
+from ..services.speech import transcribe_answer
 from ..services.storage import storage
 from .documents import owned_document
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 AUDIO_TYPES = {".webm", ".wav", ".mp3", ".m4a", ".ogg"}
+
+
+def _ms_since(started: float) -> int:
+    return int((time.perf_counter() - started) * 1000)
 
 
 def _turn_out(t: Turn) -> TurnOut:
@@ -62,6 +67,7 @@ async def _after_answer(result: dict, session: InterviewSession, background: Bac
 @router.post("/{session_id}/answer", response_model=AnswerOut)
 async def answer_text(session_id: uuid.UUID, body: AnswerIn, background: BackgroundTasks,
                       user: User = Depends(llm_rate_limit), db: AsyncSession = Depends(get_db)) -> AnswerOut:
+    started = time.perf_counter()
     session = await owned_session(db, user, session_id, lock=True)
     if session.status != "active":
         raise HTTPException(409, "This interview has ended.")
@@ -70,6 +76,7 @@ async def answer_text(session_id: uuid.UUID, body: AnswerIn, background: Backgro
                                                eye_contact_pct=body.eye_contact_pct)
     except LookupError as exc:
         raise HTTPException(409, str(exc)) from exc
+    await interview.record_latency(db, result["answered_turn_id"], turn_ms=_ms_since(started))
     return await _after_answer(result, session, background)
 
 
@@ -85,26 +92,19 @@ async def answer_audio(session_id: uuid.UUID, background: BackgroundTasks, audio
     suffix = Path(audio.filename or "answer.webm").suffix.lower() or ".webm"
     if suffix not in AUDIO_TYPES:
         raise HTTPException(400, "Unsupported audio format.")
+    started = time.perf_counter()
     key = storage.save(await audio.read(), suffix, prefix=f"{user.id}/audio/{session.id}")
-    path = str(storage.path(key))
-
-    from core.speech.transcribe import pitch_track, transcribe   # heavy, optional dependencies
-    from core.speech.prosody import pitch_variation_semitones
-
-    transcript = await asyncio.to_thread(transcribe, path)
+    spoken = await transcribe_answer(str(storage.path(key)))
     try:
-        pitch = pitch_variation_semitones(await asyncio.to_thread(pitch_track, path))
-    except Exception:
-        pitch = None   # librosa missing or audio too short: pitch is optional
-    words = [{"word": w.word, "start": w.start, "end": w.end} for w in transcript.words]
-    try:
-        result = await interview.submit_answer(db, session, transcript.text, words=words,
-                                               eye_contact_pct=eye_contact_pct, pitch_variation_st=pitch,
-                                               audio_key=key)
+        result = await interview.submit_answer(db, session, spoken.text, words=spoken.words,
+                                               eye_contact_pct=eye_contact_pct,
+                                               pitch_variation_st=spoken.pitch_variation_st, audio_key=key)
     except LookupError as exc:
         raise HTTPException(409, str(exc)) from exc
+    await interview.record_latency(db, result["answered_turn_id"], transcribe_ms=spoken.transcribe_ms,
+                                   turn_ms=_ms_since(started))
     out = await _after_answer(result, session, background)
-    out.transcript = transcript.text
+    out.transcript = spoken.text
     return out
 
 

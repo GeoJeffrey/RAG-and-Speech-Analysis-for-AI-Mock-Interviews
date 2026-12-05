@@ -1,7 +1,15 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** Record the microphone with MediaRecorder; returns a webm/ogg Blob on stop. */
+export interface RecordOptions {
+  /** Called with each 250 ms chunk while recording (live mode streams them over the socket). */
+  onChunk?: (chunk: Blob) => void;
+  /** Record this stream (e.g. the mic already open for the level meter); it is not stopped afterwards. */
+  stream?: MediaStream;
+}
+
+/** Record the microphone with MediaRecorder; returns a webm/ogg Blob on stop.
+ * The last chunk is delivered to onChunk before stop() resolves. */
 export function useRecorder() {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -11,16 +19,20 @@ export function useRecorder() {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const resolver = useRef<((b: Blob) => void) | null>(null);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (opts: RecordOptions = {}) => {
     setError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = opts.stream ?? await navigator.mediaDevices.getUserMedia({ audio: true });
       const type = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/ogg";
       const rec = new MediaRecorder(stream, { mimeType: type });
       chunks.current = [];
-      rec.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
+      rec.ondataavailable = (e) => {
+        if (!e.data.size) return;
+        chunks.current.push(e.data);
+        opts.onChunk?.(e.data);
+      };
       rec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        if (!opts.stream) stream.getTracks().forEach((t) => t.stop());
         resolver.current?.(new Blob(chunks.current, { type }));
       };
       rec.start(250);

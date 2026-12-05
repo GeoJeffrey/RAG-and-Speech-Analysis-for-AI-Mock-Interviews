@@ -1,0 +1,206 @@
+"""Live interview over the WebSocket (apps/api/app/routers/live.py), against
+the fake model. Skipped when the API dependencies are not installed."""
+import os
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+pytest.importorskip("aiosqlite")
+
+from starlette.websockets import WebSocketDisconnect  # noqa: E402
+
+from .fakes import ACK_REPLY, fake_model, fake_stream  # noqa: E402
+from .test_api_flow import JD, RESUME  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "apps" / "api"))
+
+ANSWER = "I designed the schema, wrote the FastAPI endpoints and added tests for the caching layer."
+
+
+class _Transport:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict]] = []
+
+    async def post(self, url, headers, body, timeout):
+        self.calls.append((url, body))
+        return fake_model(url, body)
+
+    async def stream(self, url, headers, body, timeout):
+        self.calls.append((url, body))
+        for line in fake_stream(url, body):
+            yield line
+
+
+@pytest.fixture
+def api(tmp_path, monkeypatch):
+    os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{tmp_path}/test.db"
+    os.environ["STORAGE_DIR"] = str(tmp_path / "storage")
+    os.environ["JWT_SECRET"] = "test-secret-" + "x" * 40
+    os.environ.pop("REDIS_URL", None)
+    for mod in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
+        del sys.modules[mod]
+
+    from core.llm import LLMClient, load_config
+
+    import app.services.llm as llm_service
+    transport = _Transport()
+    llm_service.get_llm.cache_clear()
+    monkeypatch.setattr(llm_service, "LLMClient", lambda cfg: LLMClient(load_config(env={}), transport=transport))
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    with TestClient(app) as tc:
+        yield tc, transport
+
+
+def _start(tc, email="live@example.com", **create):
+    r = tc.post("/auth/register", json={"email": email, "password": "password123", "consent": True})
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    resume = tc.post("/documents/text", headers=headers, json={"kind": "resume", "text": RESUME}).json()
+    jd = tc.post("/documents/text", headers=headers, json={"kind": "jd", "text": JD}).json()
+    for doc in (resume, jd):
+        for _ in range(50):
+            if tc.get(f"/documents/{doc['id']}", headers=headers).json()["status"] == "ready":
+                break
+            time.sleep(0.1)
+    r = tc.post("/sessions", headers=headers,
+                json={"resume_id": resume["id"], "jd_id": jd["id"], "max_questions": 3, **create})
+    assert r.status_code == 201, r.text
+    return token, headers, r.json()["session_id"]
+
+
+def _until(ws, *kinds):
+    """Receive events until one of `kinds`; return (that event, everything before it)."""
+    seen = []
+    while True:
+        event = ws.receive_json()
+        if event["type"] in kinds:
+            return event, seen
+        assert event["type"] != "error", event
+        seen.append(event)
+
+
+def _wait_for_report(tc, headers, sid):
+    for _ in range(100):
+        report = tc.get(f"/sessions/{sid}/report", headers=headers).json()
+        if report["status"] == "completed":
+            return report
+        time.sleep(0.1)
+    raise AssertionError("report never completed")
+
+
+def test_auth_is_required_and_checked(api):
+    tc, _ = api
+    token, _, sid = _start(tc)
+    other, _, _ = _start(tc, email="other@example.com")
+
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": "not-a-token"})
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+        assert exc.value.code == 4401
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "text_answer", "text": "skipping auth"})
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+        assert exc.value.code == 4401
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:   # someone else's interview
+        ws.send_json({"type": "auth", "token": other})
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+        assert exc.value.code == 4404
+
+
+def test_text_answers_run_the_interview_to_the_report(api):
+    tc, transport = api
+    token, headers, sid = _start(tc)
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        event, _ = _until(ws, "turn")
+        assert event["turn"]["question_text"] and "persona" in event["turn"]
+        assert event["progress"] == {"asked": 1, "total": 3}
+
+        turns = 0
+        while True:
+            ws.send_json({"type": "text_answer", "text": ANSWER, "eye_contact_pct": 72})
+            event, before = _until(ws, "turn", "done")
+            kinds = [e["type"] for e in before]
+            assert kinds[0] == "status" and before[0]["stage"] == "thinking"
+            said = "".join(e["text"] for e in before if e["type"] == "say_delta")
+            assert said.startswith(ACK_REPLY)                    # the streamed acknowledgement comes first
+            assert kinds[-1] == "say_done"
+            assert kinds.count("say_delta") > 2                  # streamed in pieces, not one blob
+            turns += 1
+            if event["type"] == "done":
+                assert event["report_url"] == f"/sessions/{sid}/report"
+                assert said == ACK_REPLY                          # no next question after the last answer
+                break
+            assert said == f"{ACK_REPLY} {event['turn']['question_text']}"
+            assert not event["turn"]["question_text"].startswith("Thanks for walking me through that.")
+            assert turns <= 6
+
+    report = _wait_for_report(tc, headers, sid)
+    assert report["overall"] == 75.0 and len(report["turns"]) == turns
+    assert all(t["signals"]["eye_contact_pct"] == 72 for t in report["turns"])
+
+    acks = [b for _, b in transport.calls if "messages" in b and "acknowledges what they said" in b["messages"][0]["content"]]
+    assert len(acks) == turns and all(b["stream"] for b in acks)
+
+    from sqlalchemy import select
+
+    import asyncio
+    from app.db import SessionLocal
+    from app.models import Turn
+
+    async def latency():
+        async with SessionLocal() as db:
+            return (await db.execute(select(Turn.first_say_ms, Turn.turn_ms))).all()
+    rows = asyncio.run(latency())
+    assert rows and all(first is not None and total is not None and first <= total for first, total in rows)
+
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:   # a finished interview just says done
+        ws.send_json({"type": "auth", "token": token})
+        assert ws.receive_json()["type"] == "done"
+
+
+def test_recorded_answer_is_transcribed_then_answered(api, monkeypatch):
+    tc, _ = api
+    token, headers, sid = _start(tc)
+    import app.routers.live as live
+    from app.services.speech import SpokenAnswer
+
+    received = {}
+
+    async def fake_transcribe(path):
+        received["bytes"] = Path(path).read_bytes()
+        return SpokenAnswer(text=ANSWER, words=[{"word": "I", "start": 0.0, "end": 0.2},
+                                                {"word": "designed", "start": 0.2, "end": 0.7}],
+                            pitch_variation_st=2.5, transcribe_ms=850)
+
+    monkeypatch.setattr(live, "transcribe_answer", fake_transcribe)
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        _until(ws, "turn")
+        ws.send_json({"type": "answer_end"})                       # nothing recorded yet
+        assert ws.receive_json() == {"type": "error",
+                                     "message": "No audio arrived. Check the microphone, or type your answer."}
+        ws.send_bytes(b"\x1aE\xdf\xa3 webm header")
+        ws.send_bytes(b" chunk two")
+        ws.send_json({"type": "answer_end", "eye_contact_pct": 55})
+        event, before = _until(ws, "turn", "done")
+        assert [e.get("stage") for e in before if e["type"] == "status"] == ["transcribing", "thinking"]
+        assert {"type": "transcript", "text": ANSWER} in before
+        ws.send_json({"type": "end"})
+        _until(ws, "done")
+
+    assert received["bytes"] == b"\x1aE\xdf\xa3 webm header chunk two"
+    report = _wait_for_report(tc, headers, sid)
+    first = report["turns"][0]
+    assert first["answer"] == ANSWER and first["signals"]["eye_contact_pct"] == 55

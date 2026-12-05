@@ -49,18 +49,19 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
 
   // ── live interview: answer by typing until the report opens ───────────────
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/live$/);
+  // Answers go over the live WebSocket; replies stream back as text and speech.
+  await expect(page.getByTestId("connection")).toHaveText("Live");
   await page.getByRole("button", { name: "Type" }).click();
-  let done = false;
-  for (let i = 0; i < 8 && !done; i++) {
+  const onReport = () => /\/sessions\/[^/]+\/report$/.test(new URL(page.url()).pathname);
+  for (let i = 0; i < 8 && !onReport(); i++) {
+    const question = page.getByTestId("question");
+    const turnId = await question.getAttribute("data-turn");
     await page.getByPlaceholder("Type your answer…").fill(ANSWER);
-    const [response] = await Promise.all([
-      page.waitForResponse((r) => /\/sessions\/[^/]+\/answer$/.test(r.url()) && r.request().method() === "POST"),
-      page.getByRole("button", { name: "Send answer" }).click(),
-    ]);
-    expect(response.status()).toBe(200);
-    done = (await response.json()).done;
+    await page.getByRole("button", { name: "Send answer" }).click();
+    // Next question (a new turn id) or, after the last answer, the report.
+    await expect.poll(async () => onReport() || (await question.getAttribute("data-turn").catch(() => turnId)) !== turnId,
+                      { timeout: 30_000 }).toBe(true);
   }
-  expect(done).toBe(true);
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/report$/);
 
   // ── report: polls while answers are scored ────────────────────────────────

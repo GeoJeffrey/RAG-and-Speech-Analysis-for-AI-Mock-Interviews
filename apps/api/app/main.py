@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
 
 from .db import Base, engine  # noqa: E402
 from .jobs import run_periodically  # noqa: E402
-from .routers import auth, documents, me, progress, sessions, system  # noqa: E402
+from .routers import auth, documents, live, me, progress, sessions, system  # noqa: E402
 from .settings import get_settings  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -50,5 +50,5 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
-for r in (system.router, auth.router, me.router, documents.router, sessions.router, progress.router):
+for r in (system.router, auth.router, me.router, documents.router, sessions.router, live.router, progress.router):
     app.include_router(r)

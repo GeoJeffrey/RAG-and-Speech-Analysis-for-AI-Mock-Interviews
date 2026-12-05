@@ -9,7 +9,7 @@ import statistics
 import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
-from typing import Any
+from typing import Any, AsyncIterator
 
 from pydantic import BaseModel
 from sqlalchemy import func, select, update
@@ -21,7 +21,7 @@ from core.interviewer import (
 from core.interviewer import qgen
 from core.llm import LLMError
 from core.llm.prompts import (
-    PHRASE_SYSTEM, PHRASE_USER, QUICK_CHECK_SYSTEM, QUICK_CHECK_USER, REPORT_SYSTEM, REPORT_USER, REPORT_VERSION,
+    ACK_SYSTEM, ACK_USER, PHRASE_SYSTEM, PHRASE_USER, QUICK_CHECK_SYSTEM, QUICK_CHECK_USER, REPORT_SYSTEM, REPORT_USER, REPORT_VERSION,
 )
 from core.rag import load_skills, skill_gap
 from core.scoring import rubric_for, score_answer, score_answer_plain
@@ -95,6 +95,17 @@ async def phrase(round_type: str, previous_answer: str, question: str, resume_co
         return ("Thanks. " if previous_answer else "") + question
 
 
+async def acknowledge(round_type: str, question: str, answer: str) -> AsyncIterator[str]:
+    """Stream one short sentence acknowledging the answer (live mode). It is
+    spoken while the next question is still being planned."""
+    messages = [
+        {"role": "system", "content": ACK_SYSTEM.format(style=STYLES.get(round_type, STYLES["mixed"]))},
+        {"role": "user", "content": ACK_USER.format(question=question, answer=answer[:1500])},
+    ]
+    async for piece in get_llm().chat_stream("chat", messages, max_tokens=60):
+        yield piece
+
+
 async def quick_check(round_type: str, question: str, answer: str) -> _QuickCheck:
     messages = [
         {"role": "system", "content": QUICK_CHECK_SYSTEM.format()},
@@ -149,7 +160,10 @@ async def _next_seq(db: AsyncSession, session_id: uuid.UUID) -> int:
 
 
 async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillModel,
-                     previous_answer: str) -> Turn | None:
+                     previous_answer: str, acknowledge: bool = True) -> Turn | None:
+    """Pick and word the next main question. With acknowledge=False (live
+    mode, where a streamed acknowledgement is spoken separately) the text is
+    the bare question."""
     turns = (await db.execute(select(Turn).where(Turn.session_id == session.id).order_by(Turn.seq))).scalars().all()
     main = [t for t in turns if not t.is_followup]
     state = InterviewState(
@@ -180,7 +194,7 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
                                asked=[t.question_text for t in turns], previous_answer=previous_answer)
     if gen is not None:
         # One model call wrote both the acknowledgement and the question: no phrase() call needed.
-        said = f"{gen.ack or 'Thanks.'} {gen.question}" if previous_answer else gen.question
+        said = f"{gen.ack or 'Thanks.'} {gen.question}" if previous_answer and acknowledge else gen.question
         qtype, bank_id, source = gen.type, None, "generated"
     else:
         if nxt.question is not None:
@@ -189,7 +203,7 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
         else:   # the bank has nothing left for this skill
             base_text = await generate_question(nxt.skill, nxt.difficulty, resume_ctx)
             qtype, bank_id, source = default_type, None, "fallback"
-        said = await phrase(session.round_type, previous_answer, base_text, resume_ctx)
+        said = await phrase(session.round_type, previous_answer, base_text, resume_ctx) if acknowledge else base_text
 
     turn = Turn(
         session_id=session.id, seq=await _next_seq(db, session.id), skill=nxt.skill, question_type=qtype,
@@ -274,7 +288,8 @@ def build_signals(turn_id: int, answer: str, words: list[dict] | None, eye_conta
 
 async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str, *,
                         words: list[dict] | None = None, eye_contact_pct: float | None = None,
-                        pitch_variation_st: float | None = None, audio_key: str | None = None) -> dict[str, Any]:
+                        pitch_variation_st: float | None = None, audio_key: str | None = None,
+                        acknowledge: bool = True) -> dict[str, Any]:
     turn = await current_turn(db, session.id)
     if turn is None:
         raise LookupError("There is no open question in this session.")
@@ -303,7 +318,7 @@ async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str
         await db.flush()
     else:
         model = SkillModel.from_snapshot(session.skill_state or {})
-        next_turn = await _plan_next(db, session, model, previous_answer=answer)
+        next_turn = await _plan_next(db, session, model, previous_answer=answer, acknowledge=acknowledge)
 
     done = next_turn is None
     if done:
@@ -312,6 +327,15 @@ async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str
     main_asked = sum(1 for t in turns if not t.is_followup) + (1 if next_turn is not None and not next_turn.is_followup else 0)
     return {"answered_turn_id": turn.id, "next_turn": next_turn, "done": done,
             "progress": {"asked": min(main_asked, session.max_questions), "total": session.max_questions}}
+
+
+async def record_latency(db: AsyncSession, turn_id: int, **ms: int | None) -> None:
+    """Store how long the reply to this turn's answer took (transcribe_ms,
+    first_say_ms, turn_ms); used for the report's median / p95."""
+    values = {k: v for k, v in ms.items() if v is not None}
+    if values:
+        await db.execute(update(Turn).where(Turn.id == turn_id).values(**values))
+        await db.commit()
 
 
 async def end_early(db: AsyncSession, session: InterviewSession) -> None:

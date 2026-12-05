@@ -47,6 +47,12 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
   model, several times; the median is kept and the spread becomes a confidence value.
   Evidence quotes must appear in the answer or they are dropped. A failed scoring call
   is stored as *failed*, never as zero.
+- **Live mode.** The interview room talks to the API over a WebSocket
+  (`/sessions/{id}/live`). Recorded audio streams up in 250 ms chunks; after each answer the
+  server transcribes it, then streams a one-sentence acknowledgement from the chat model while
+  the follow-up check and next question are planned in parallel. The browser speaks each
+  sentence as soon as it arrives, so the interviewer starts talking before the reply is complete.
+  If the socket cannot connect, the page falls back to plain HTTP requests.
 - **Speech.** Context-aware filler detection ("I like Python" is not a filler), hedges,
   words per minute, pauses and pitch variation.
 - **Privacy.** Accounts with hashed passwords and JWTs, per-user data isolation, private
@@ -171,6 +177,7 @@ python -m eval.question_relevance report eval/gold/questions_r1.csv eval/gold/qu
 | GET / DELETE | `/documents/{id}`, `/documents/{id}/file` | Status, owner-only download, delete |
 | POST | `/sessions` | Start an interview; returns the skill gap and first question |
 | POST | `/sessions/{id}/answer`, `/sessions/{id}/answer/audio` | Text or spoken answer; returns the next question |
+| WS | `/sessions/{id}/live` | Live interview: streamed audio in, streamed speech out (protocol in `apps/api/app/routers/live.py`) |
 | POST | `/sessions/{id}/end` | End early and build the report |
 | GET | `/sessions`, `/sessions/{id}`, `/sessions/{id}/report` | History, state, full report |
 | GET | `/progress` | Per-skill trends and next-session recommendation |

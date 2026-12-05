@@ -58,11 +58,21 @@ async def _arq_pool() -> Any:
     return _pool
 
 
-async def enqueue(name: str, *args: Any, background: BackgroundTasks) -> None:
+_running: set[asyncio.Task[None]] = set()   # strong references, so in-process jobs are not garbage-collected
+
+
+async def enqueue(name: str, *args: Any, background: BackgroundTasks | None = None) -> None:
+    """Queue a job. Without Redis it runs in this process: after the HTTP
+    response when `background` is given, otherwise (WebSocket handlers, which
+    have no BackgroundTasks) as a task on the running event loop."""
     if name not in JOBS:
         raise KeyError(name)
     if get_settings().redis_url:
         pool = await _arq_pool()
         await pool.enqueue_job(name, *args)
-    else:
+    elif background is not None:
         background.add_task(run_job, name, *args)
+    else:
+        task = asyncio.create_task(run_job(name, *args))
+        _running.add(task)
+        task.add_done_callback(_running.discard)

@@ -156,6 +156,11 @@ export function signOut() {
   localStorage.removeItem(REFRESH);
 }
 
+/** The current access token (for the live WebSocket, which cannot send headers). */
+export function accessToken(): string | null {
+  return typeof window !== "undefined" ? localStorage.getItem(ACCESS) : null;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);

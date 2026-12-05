@@ -15,7 +15,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from typing import Any, Protocol, TypeVar
+from typing import Any, AsyncIterator, Protocol, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -33,12 +33,86 @@ def strip_reasoning(text: str) -> str:
     return _THINK.sub("", text).strip()
 
 
+class ThinkFilter:
+    """Removes <think>...</think> from streamed text, even when a tag is split
+    across chunks: a possible partial tag at the end of a chunk is held back
+    until the next chunk shows whether it is one."""
+
+    OPEN, CLOSE = "<think>", "</think>"
+
+    def __init__(self) -> None:
+        self._buf = ""
+        self._inside = False
+
+    @staticmethod
+    def _partial_tail(text: str, tag: str) -> int:
+        """Length of the longest end of `text` that is a start of `tag`."""
+        low = text.lower()
+        for k in range(min(len(tag) - 1, len(text)), 0, -1):
+            if low.endswith(tag[:k]):
+                return k
+        return 0
+
+    def feed(self, chunk: str) -> str:
+        self._buf += chunk
+        out: list[str] = []
+        while True:
+            low = self._buf.lower()
+            if self._inside:
+                i = low.find(self.CLOSE)
+                if i < 0:
+                    self._buf = self._buf[len(self._buf) - self._partial_tail(self._buf, self.CLOSE):]
+                    break
+                self._buf, self._inside = self._buf[i + len(self.CLOSE):], False
+            else:
+                i = low.find(self.OPEN)
+                if i < 0:
+                    keep = self._partial_tail(self._buf, self.OPEN)
+                    out.append(self._buf[: len(self._buf) - keep])
+                    self._buf = self._buf[len(self._buf) - keep:]
+                    break
+                out.append(self._buf[:i])
+                self._buf, self._inside = self._buf[i + len(self.OPEN):], True
+        return "".join(out)
+
+    def flush(self) -> str:
+        rest = "" if self._inside else self._buf
+        self._buf = ""
+        return rest
+
+
+class _StreamDone(Exception):
+    pass
+
+
+def parse_sse_line(line: str) -> tuple[str, dict[str, Any] | None]:
+    """One line of an OpenAI-compatible SSE stream -> (text delta, usage or None).
+    Raises _StreamDone at "data: [DONE]"; non-data lines give ("", None)."""
+    line = line.strip()
+    if not line.startswith("data:"):
+        return "", None
+    payload = line[5:].strip()
+    if payload == "[DONE]":
+        raise _StreamDone
+    data = json.loads(payload)
+    if "error" in data:
+        raise LLMError(f"stream error: {data['error']}")
+    choices = data.get("choices") or []
+    delta = (choices[0].get("delta") or {}).get("content") if choices else None
+    return delta or "", data.get("usage")
+
+
 class LLMError(RuntimeError):
     """Raised when every candidate model for a role failed."""
 
 
 class Transport(Protocol):
     async def post(self, url: str, headers: dict[str, str], body: dict[str, Any], timeout: float) -> dict[str, Any]:
+        ...
+
+    def stream(self, url: str, headers: dict[str, str], body: dict[str, Any],
+               timeout: float) -> AsyncIterator[str]:
+        """POST and yield the response body line by line (server-sent events)."""
         ...
 
 
@@ -62,6 +136,36 @@ class UrllibTransport:
 
         return await asyncio.to_thread(_send)
 
+    async def stream(self, url: str, headers: dict[str, str], body: dict[str, Any],
+                     timeout: float) -> AsyncIterator[str]:
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue[Any] = asyncio.Queue()
+        end = object()
+
+        def _read() -> None:
+            req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
+                                         headers={"Content-Type": "application/json", **headers})
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    for raw in resp:
+                        loop.call_soon_threadsafe(queue.put_nowait, raw.decode("utf-8", "replace"))
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", "replace")[:300]
+                loop.call_soon_threadsafe(queue.put_nowait, LLMError(f"HTTP {exc.code} from {url}: {detail}"))
+            except Exception as exc:
+                loop.call_soon_threadsafe(queue.put_nowait, exc)
+            finally:
+                loop.call_soon_threadsafe(queue.put_nowait, end)
+
+        reader = asyncio.ensure_future(asyncio.to_thread(_read))
+        try:
+            while (item := await queue.get()) is not end:
+                if isinstance(item, BaseException):
+                    raise item
+                yield item
+        finally:
+            reader.cancel()
+
 
 class HttpxTransport:
     def __init__(self) -> None:
@@ -74,6 +178,15 @@ class HttpxTransport:
         if resp.status_code >= 400:
             raise LLMError(f"HTTP {resp.status_code} from {url}: {resp.text[:300]}")
         return resp.json()
+
+    async def stream(self, url: str, headers: dict[str, str], body: dict[str, Any],
+                     timeout: float) -> AsyncIterator[str]:
+        async with self._client.stream("POST", url, headers=headers, json=body, timeout=timeout) as resp:
+            if resp.status_code >= 400:
+                detail = (await resp.aread()).decode("utf-8", "replace")[:300]
+                raise LLMError(f"HTTP {resp.status_code} from {url}: {detail}")
+            async for line in resp.aiter_lines():
+                yield line
 
 
 def default_transport() -> Transport:
@@ -155,6 +268,61 @@ class LLMClient:
                 completion_tokens=usage.get("completion_tokens"),
                 attempts=errors,
             )
+        raise LLMError(f"All models failed for role {role!r}: {errors}")
+
+    async def chat_stream(
+        self,
+        role: str,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> AsyncIterator[str]:
+        """Stream the reply as text deltas (reasoning blocks removed). Falls
+        through to the next candidate only if a model fails before its first
+        token; a failure mid-reply raises LLMError, because the caller has
+        already shown part of it."""
+        cfg = self.config.role(role)
+        errors: list[str] = []
+        for provider, ref in self._candidates(role):
+            body: dict[str, Any] = {
+                "model": ref.model,
+                "messages": messages,
+                "temperature": cfg.temperature if temperature is None else temperature,
+                "max_tokens": max_tokens or cfg.max_tokens,
+                "stream": True,
+                "stream_options": {"include_usage": True},
+            }
+            think, sent, leading = ThinkFilter(), False, True
+            try:
+                async for line in self.transport.stream(
+                    f"{provider.base_url}/chat/completions", self._headers(provider), body, cfg.timeout_s
+                ):
+                    try:
+                        delta, _usage = parse_sse_line(line)
+                    except _StreamDone:
+                        break
+                    piece = think.feed(delta)
+                    if leading:   # drop whitespace left where a <think> block was
+                        piece = piece.lstrip()
+                        leading = not piece
+                    if piece:
+                        sent = True
+                        yield piece
+                tail = think.flush()
+                if leading:
+                    tail = tail.lstrip()
+                if tail:
+                    sent = True
+                    yield tail
+                if not sent:
+                    raise LLMError("empty reply")
+                return
+            except Exception as exc:
+                if sent:
+                    raise LLMError(f"model {ref} failed mid-reply for role {role!r}: {exc}") from exc
+                log.warning("model %s failed for role %s (stream): %s", ref, role, exc)
+                errors.append(f"{ref}: {exc}")
         raise LLMError(f"All models failed for role {role!r}: {errors}")
 
     async def chat_json(

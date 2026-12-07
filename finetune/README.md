@@ -17,7 +17,8 @@ finetune/
   build_judge_data.py       step 1: build finetune/data/judge/{train,val}.jsonl + stats.json
   train.py                  QLoRA training with Unsloth (any task)
   train_judge.py            step 2: train the judge (Qwen2.5-3B-Instruct)
-  export_ollama.py          merge, quantise to GGUF Q4_K_M, register in Ollama
+  merge_lora.py             merge a LoRA adapter into the 16-bit base, one tensor at a time
+  export_ollama.py          GGUF Q4_K_M with llama.cpp, register in Ollama
   cache/                    every teacher reply (git-ignored)
   out/                      adapters, merged weights, GGUF files (git-ignored)
 eval/judge_compare.py       step 3: compare judges on the human-rated answers
@@ -27,16 +28,26 @@ eval/judge_compare.py       step 3: compare judges on the human-rated answers
 
 Python 3.11 in its own environment (the app's environment is 3.14, which PyTorch and Unsloth
 do not support yet). Native Windows works: Unsloth runs with `triton-windows`. On the
-development laptop the C: drive is full, so caches go to `D:\Tools\ft-cache`.
+development laptop every cache is on D: (`HF_HOME`, `PIP_CACHE_DIR`, `UV_CACHE_DIR` and
+`TORCH_HOME` point at `D:\Tools\ft-cache`), because C: is nearly full.
 
 ```bash
 export UV_CACHE_DIR=D:/Tools/ft-cache/uv TMP=D:/Tools/ft-cache/tmp TEMP=D:/Tools/ft-cache/tmp HF_HOME=D:/Tools/ft-cache/hf
 uv venv -p 3.11 finetune/.venv
-uv pip install -p finetune/.venv/Scripts/python.exe torch torchvision --index-url https://download.pytorch.org/whl/cu124
-uv pip install -p finetune/.venv/Scripts/python.exe unsloth triton-windows "bitsandbytes>=0.45" pyyaml pydantic python-dotenv httpx
+uv pip install -p finetune/.venv/Scripts/python.exe unsloth triton-windows "bitsandbytes>=0.45" pyyaml pydantic python-dotenv httpx pytest
+# Unsloth pulls in a CPU-only PyTorch; replace it with the CUDA build of the same version:
+uv pip install -p finetune/.venv/Scripts/python.exe "torch==2.14.1" torchvision \
+    --index-url https://download.pytorch.org/whl/cu130 --reinstall-package torch --reinstall-package torchvision
 ```
 
-If native Windows fails, the same commands work in WSL2 (Ubuntu) with `bin/python` paths.
+For the export: llama.cpp release b13045 or later in `D:\Tools\llama.cpp`, with the Windows
+CPU build in `bin\` (for `llama-quantize.exe`) and the source in `src\` (for the converter
+scripts), plus
+`uv pip install -p finetune/.venv/Scripts/python.exe -e D:/Tools/llama.cpp/src/gguf-py sentencepiece protobuf`.
+
+Hugging Face's "xet" download protocol hung on the development network; the scripts set
+`HF_HUB_DISABLE_XET=1`, which uses plain HTTPS. If native Windows fails, the same commands
+work in WSL2 (Ubuntu) with `bin/python` paths.
 
 ## 2. Build the judge data
 
@@ -93,17 +104,22 @@ Unsloth gradient checkpointing, 2 epochs, learning rate 2e-4 (cosine), loss on t
 assistant's JSON only. Writes `finetune/out/judge-3b/adapter/` and `train_report.json`
 (examples, steps, time, train and validation loss, peak GPU memory).
 
-`--base qwen3-4b` tries Qwen3-4B; see the results below for whether it fits.
+`--base qwen3-4b` trains Qwen3-4B-Instruct-2507 instead (it fits; see below).
 
 ## 4. Export to Ollama
 
 ```bash
+finetune/.venv/Scripts/python -m finetune.export_ollama --base-only --name interview-judge-base   # once: the baseline
 finetune/.venv/Scripts/python -m finetune.export_ollama --adapter finetune/out/judge-3b/adapter --name interview-judge
 ```
 
-Merges the adapter into the 16-bit base, then `ollama create --quantize q4_K_M` turns it
-into a Q4_K_M GGUF and registers `interview-judge` (ChatML template as in training, 4,096
-context, temperature 0.2). The GGUF file is also copied to `finetune/out/judge-3b/`.
+`merge_lora.py` merges the adapter into the 16-bit base one layer at a time; the usual merge
+needs about twice the model's size in RAM, and it crashed on the laptop. llama.cpp then
+converts the merged model to GGUF and quantises it to Q4_K_M, and `ollama create` registers
+it (ChatML template as in training, 4,096 context, temperature 0.2). The 16-bit
+intermediates are deleted as they are used; peak disk use is about 12 GB. Ollama cannot do
+these steps itself for Qwen2 any more: its `--quantize` only makes its own formats and
+rejects Qwen2, and it no longer accepts LoRA adapters.
 
 ## 5. Compare
 
@@ -113,3 +129,23 @@ python -m eval.judge_compare
 
 See `eval/judge_compare.py`. Results: `eval/results/judge_compare.md` and `.csv`.
 The app's judge role points at `ollama/interview-judge` only if it beats the base model.
+
+## Measured on the development laptop
+
+RTX 3060 Laptop (6 GB), 16 GB RAM with 2-4 GB free, native Windows, PyTorch 2.14.1 + CUDA
+13.0, Unsloth 2026.12.
+
+| | Qwen2.5-3B-Instruct | Qwen3-4B-Instruct-2507 |
+|---|---|---|
+| Peak GPU memory, 4,096-token examples, batch 1 | 2.98 GB | 3.80 GB |
+| Time per optimiser step (2 examples, ~2,200 tokens each) | ~10 s | ~14 s |
+| Estimated full training (1,350 examples, 2 epochs) | ~3.5-4 h | ~5 h |
+
+- Export (streaming merge, GGUF, Q4_K_M, register): 6.5 minutes; 1.8-1.9 GB GGUF.
+- `interview-judge-base` (plain Qwen2.5-3B, Q4_K_M) is registered as the baseline.
+- First comparison run, on the 2 answers in `eval/gold/sample_gold.csv` only (not evidence):
+  plain 3B QWK 0.87, MAE 0.5, 14.7 s per answer, 2.2 GB GPU; current 1.5B QWK -0.15,
+  MAE 1.75, 8.0 s per answer, 1.2 GB GPU.
+
+Still needed: the teacher's data (`GROQ_API_KEY`), then training, export, and a comparison
+on the real human-rated answers.

@@ -201,6 +201,10 @@ if present, else `python`; set `E2E_PYTHON` to choose another. CI runs it in the
 
 ## Evaluation (for the thesis)
 
+Running interviews with participants: set `STUDY_MODE=1`. Each participant reads and accepts
+`data/consent.md` (fill in the researcher and supervisor contact lines first) before their first
+interview; the accepted version and time are stored. Withdrawal is "Delete account and data".
+
 Human ratings of real interview answers: export blind rating sheets, rate, and import them
 with `eval/rating_sheets.py` (see [docs/RATING.md](docs/RATING.md)).
 

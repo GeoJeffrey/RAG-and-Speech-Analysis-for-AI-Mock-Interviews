@@ -113,3 +113,10 @@
   .nav .brand { display: none; }
   .nav { justify-content: space-between; }
 }
+
+/* ── Study consent ───────────────────────────────────────────────────────── */
+.consent h2 { font-size: var(--t-18); margin: var(--s5) 0 var(--s2); }
+.consent ul { padding-left: var(--s5); margin: var(--s2) 0; }
+.consent li { margin-bottom: var(--s1); }
+.consent fieldset { margin-top: var(--s6); padding: var(--s5) 0 0; border-top: 1px solid var(--line); }
+.consent .check { font-size: var(--t-15); margin-top: var(--s3); }

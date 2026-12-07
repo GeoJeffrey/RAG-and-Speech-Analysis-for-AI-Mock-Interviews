@@ -15,6 +15,7 @@ from core.interviewer.personas import PANEL, get_persona, load_personas
 from ..db import get_db
 from ..jobs import enqueue
 from ..models import InterviewSession, ModelCall, Turn, TurnScore, TurnSignals, User
+from ..settings import get_settings
 from ..schemas import AnswerIn, AnswerOut, SessionCreateIn, SessionStartOut, SessionSummary, TurnOut
 from ..security import current_user, llm_rate_limit
 from ..services import interview
@@ -50,6 +51,9 @@ async def owned_session(db: AsyncSession, user: User, session_id: uuid.UUID, *, 
 @router.post("", response_model=SessionStartOut, status_code=201)
 async def create_session(body: SessionCreateIn, user: User = Depends(llm_rate_limit),
                          db: AsyncSession = Depends(get_db)) -> SessionStartOut:
+    settings = get_settings()
+    if settings.study_mode and user.study_consent_version != settings.consent_version:
+        raise HTTPException(403, "consent_required")
     resume = await owned_document(db, user, body.resume_id)
     jd = await owned_document(db, user, body.jd_id)
     if resume.kind != "resume" or jd.kind != "jd":

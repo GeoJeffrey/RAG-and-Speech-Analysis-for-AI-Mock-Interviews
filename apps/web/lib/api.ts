@@ -20,7 +20,11 @@ export type JudgeMode = "rubric" | "plain";
 /** "generated": questions written for this role/JD/resume (default); "bank": hand-written baseline. */
 export type QuestionSource = "generated" | "bank";
 
-export interface Me { id: string; email: string; name: string; target_role: string; level: string }
+export interface Me { id: string; email: string; name: string; target_role: string; level: string;
+                     study_consent_version?: string | null }
+
+/** Research study (GET /study): whether consent is needed, and the text to show. */
+export interface StudyInfo { enabled: boolean; consent_version: string; consent_text: string; consented: boolean }
 
 export interface DocumentInfo {
   id: string;
@@ -266,6 +270,9 @@ export const api = {
     saveTokens(await request("/auth/login", { method: "POST", body: json({ email, password }) }, false));
   },
   me: () => request<Me>("/me"),
+  study: () => request<StudyInfo>("/study"),
+  giveConsent: (version: string) =>
+    request<StudyInfo>("/study/consent", { method: "POST", body: JSON.stringify({ version, agree: true }) }),
   updateMe: (patch: Partial<Pick<Me, "name" | "target_role" | "level">>) =>
     request<Me>("/me", { method: "PATCH", body: json(patch) }),
   exportData: () => request<unknown>("/me/data"),

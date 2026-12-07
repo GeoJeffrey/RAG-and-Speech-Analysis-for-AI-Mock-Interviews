@@ -201,6 +201,9 @@ if present, else `python`; set `E2E_PYTHON` to choose another. CI runs it in the
 
 ## Evaluation (for the thesis)
 
+Human ratings of real interview answers: export blind rating sheets, rate, and import them
+with `eval/rating_sheets.py` (see [docs/RATING.md](docs/RATING.md)).
+
 1. Collect answers and have at least two people rate each one on the rubric criteria.
    Save them as `eval/gold/<name>.csv` (see `eval/gold/sample_gold.csv` for the columns).
 2. Run the judge and compare with the humans:

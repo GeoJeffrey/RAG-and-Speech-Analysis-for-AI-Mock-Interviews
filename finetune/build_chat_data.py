@@ -115,7 +115,11 @@ async def run(args) -> int:
         c.transport.example_counter = lambda: len(examples)
     try:
         # 1. profiles (cheap model, cached)
-        profiles = await pf.generate(small, args.profiles, pf.load_generated())
+        try:
+            profiles = await pf.generate(small, args.profiles, pf.load_generated())
+        except DailyLimitReached as exc:
+            profiles = pf.load_generated()
+            stopped = f"{args.cheap}: {exc}"
         pf.save_generated([p for p in profiles if p.id.startswith("gen-")])
         train_profiles = [p for p in pf.training_profiles()]
         assert not {p.id for p in train_profiles} & set(pf.HELD_OUT)
@@ -135,6 +139,10 @@ async def run(args) -> int:
             msgs = cd.ack_prompt(round_type, a["question"], a["answer"], persona)
             try:
                 res = await small.chat("qgen", msgs, max_tokens=400)
+            except DailyLimitReached as exc:
+                # The cheap model is out for today: skip to the questions and follow-ups.
+                stopped = f"{args.cheap}: {exc}"
+                break
             except LLMError:
                 rejected[("ack", "teacher error")] += 1
                 continue

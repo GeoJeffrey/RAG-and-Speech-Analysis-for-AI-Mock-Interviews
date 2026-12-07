@@ -112,7 +112,7 @@ replay of the same audio took 7 s to 38 s depending on free memory; see SPEECH_E
 1. A larger model for scoring only, such as a 3–4B instruction model (about 2 GB). With the
    1.5B chat model it would fit in the 6 GB GPU (about 3.4 GB), so nothing is swapped; scoring
    is a background job, so its slower speed does not affect the conversation. Or score with
-   an API model (`groq/llama-3.3-70b-versatile` is configured as the fallback).
+   an API model (`groq/openai/gpt-oss-120b` is configured as the fallback).
 2. Find the cause of the failed score for long answers; raise the scoring context if needed.
 3. Free RAM before an interview (close Docker Desktop and other heavy programs), or use
    `WHISPER_PARTIAL_MODEL=tiny.en` for cheaper captions.

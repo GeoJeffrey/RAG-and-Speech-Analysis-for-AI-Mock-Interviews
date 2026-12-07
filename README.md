@@ -207,7 +207,7 @@ if present, else `python`; set `E2E_PYTHON` to choose another. CI runs it in the
 
 ```bash
 python -m eval.run_eval --gold eval/gold/my_gold.csv --samples 3 --label local-9b
-LLM_JUDGE_MODEL=groq/llama-3.3-70b-versatile python -m eval.run_eval --gold eval/gold/my_gold.csv --label groq-70b
+LLM_JUDGE_MODEL=groq/openai/gpt-oss-120b python -m eval.run_eval --gold eval/gold/my_gold.csv --label groq-120b
 ```
 
 Each run reports quadratic weighted kappa (with a bootstrap 95% CI), Spearman and MAE for

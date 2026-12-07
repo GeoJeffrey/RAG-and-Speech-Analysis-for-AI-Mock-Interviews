@@ -41,3 +41,4 @@ Thumbs.db
 
 # MediaPipe runtime and models (npm run fetch-models)
 apps/web/public/mediapipe/
+eval/speech/

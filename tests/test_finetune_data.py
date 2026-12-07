@@ -339,3 +339,5 @@ def test_provider_lists_its_keys_in_order():
     assert p.api_keys({"GROQ_API_KEY": "a", "GROQ_API_KEY_2": "b"}) == ["a", "b"]
     assert p.api_keys({"GROQ_API_KEY": "a"}) == ["a"]
     assert p.api_keys({"GROQ_API_KEY": "a", "GROQ_API_KEY_2": "a"}) == ["a"]
+    bare = Provider("groq", "u", "GROQ_API_KEY")                     # no backups configured
+    assert bare.api_keys({"GROQ_API_KEY": "a", "GROQ_API_KEY_2": "b"}) == ["a", "b"]

@@ -43,7 +43,10 @@ class Provider:
     def api_keys(self, env: Mapping[str, str]) -> list[str]:
         """The primary key, then each backup key that is set (no duplicates)."""
         out: list[str] = []
-        for name in (self.api_key_env, *self.backup_key_envs):
+        # Configured backups, then the <NAME>_2, <NAME>_3 ... convention, so a backup key in
+        # .env works whichever models config is in use.
+        numbered = [f"{self.api_key_env}_{i}" for i in range(2, 10)] if self.api_key_env else []
+        for name in (self.api_key_env, *self.backup_key_envs, *numbered):
             key = env.get(name) if name else None
             if key and key not in out:
                 out.append(key)

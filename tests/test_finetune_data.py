@@ -209,3 +209,133 @@ def test_teacher_specific_fields_are_sent_and_part_of_the_cache_key(tmp_path):
     asyncio.run(t.post("u", {}, {"model": "big", "messages": []}, 1))
     asyncio.run(t.post("u", {}, {"model": "big", "messages": []}, 1))     # cached: no second call
     assert inner.bodies == [{"model": "big", "messages": [], "reasoning_effort": "low"}]
+
+
+def test_a_fixed_tenth_of_answers_is_rescored():
+    from finetune.build_judge_data import picked_for_rescore
+
+    picks = [picked_for_rescore("q1", f"answer {i}", 0.1) for i in range(2000)]
+    assert 0.07 < sum(picks) / len(picks) < 0.13
+    assert picks == [picked_for_rescore("q1", f"answer {i}", 0.1) for i in range(2000)]   # same every run
+
+
+def test_rescore_agreement_report():
+    from finetune.build_judge_data import rescore_agreement
+
+    pairs = [({"a": 3, "b": 4}, {"a": 3, "b": 4}), ({"a": 2, "b": 5}, {"a": 3, "b": 3})]
+    out = rescore_agreement(pairs)
+    assert out == {"answers": 2, "criterion_scores": 4, "exact": 0.5, "within_1": 0.75,
+                   "mean_abs_diff": 0.75, "all_criteria_identical": 0.5}
+    assert rescore_agreement([]) == {"answers": 0}
+
+
+def test_target_is_lowered_to_what_fits_but_not_below_the_minimum():
+    from datetime import datetime, timedelta
+
+    from finetune.build_judge_data import deadline, lowered_target
+
+    tomorrow_night = (datetime.now() + timedelta(days=1)).replace(hour=23, minute=59)
+    assert lowered_target(150, 120, tomorrow_night, 400) == 400           # 150 + 120 x 1 day < 400
+    assert lowered_target(300, 250, tomorrow_night, 400) == 550
+    assert deadline("tuesday 23:59").weekday() == 1 and deadline("tuesday 23:59") > datetime.now()
+
+
+def test_two_teachers_within_a_point_take_the_first_teachers_score():
+    outputs = [_out([3, 4, 2, 5, 3]), _out([4, 4, 3, 4, 3])]
+    assert jd.agreement(RUBRIC, outputs, samples=2)[0]
+    assert [c["score"] for c in jd.training_target(RUBRIC, ANSWER, outputs)["criteria"]] == [3, 4, 2, 5, 3]
+
+
+def test_pacing_counts_what_a_call_really_used(tmp_path):
+    b = Budget(Limits(requests_per_minute=100, tokens_per_minute=2_000, tokens_per_day=10**9, requests_per_day=10**6),
+               tmp_path / "b.json", clock=lambda: 0.0)
+
+    async def run():
+        await b.before_call(1_500)        # reserves the maximum ...
+        b.after_call(400)                 # ... but only 400 were used
+        await b.before_call(1_500)        # fits now: 400 + 1,500 <= 2,000, no wait
+
+    asyncio.run(asyncio.wait_for(run(), 2))
+    assert sum(n for _, n in b._window) == 1_900
+
+
+# ── backup API keys ──
+KEY1, KEY2 = "gsk_FAKE_KEY_ONE_0000", "gsk_FAKE_KEY_TWO_0000"
+DAILY_429 = ("HTTP 429 from u: Rate limit reached for model `m` in organization `org_x` on requests per day (RPD): "
+             "Limit 1000, Used 1000, Requested 1. Please try again in 3h12m5s.")
+MINUTE_429 = ("HTTP 429 from u: Rate limit reached for model `m` in organization `org_x` on tokens per minute (TPM): "
+              "Limit 8000, Used 7900, Requested 900. Please try again in 6.5s.")
+
+
+class _FakeGroq:
+    """Answers by key: a list of replies per Authorization header."""
+
+    def __init__(self, replies_by_key):
+        self.replies = {k: list(v) for k, v in replies_by_key.items()}
+        self.keys_used = []
+
+    async def post(self, url, headers, body, timeout):
+        key = headers["Authorization"].removeprefix("Bearer ")
+        self.keys_used.append(key)
+        reply = self.replies[key].pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+def test_a_daily_limit_on_key_1_switches_to_key_2_and_the_build_continues(tmp_path, capsys):
+    from core.llm.client import LLMError
+    from finetune.teacher import daily_limit_kind
+
+    groq = _FakeGroq({KEY1: [LLMError(DAILY_429)], KEY2: [_reply("a"), _reply("b")]})
+    t = CachingTransport(groq, tmp_path, keys=[KEY1, KEY2], budgets=[None, None], label="m")
+    t.example_counter = lambda: 137
+
+    async def run():
+        first = await t.post("u", {"Authorization": f"Bearer {KEY1}"}, {"model": "m", "n": 1}, 1)
+        second = await t.post("u", {"Authorization": f"Bearer {KEY1}"}, {"model": "m", "n": 2}, 1)
+        return first, second
+
+    first, second = asyncio.run(run())
+    assert first["choices"][0]["message"]["content"] == "a" and second["choices"][0]["message"]["content"] == "b"
+    assert groq.keys_used == [KEY1, KEY2, KEY2]                     # stays on key 2 afterwards
+    assert t.last_slot == 2
+    out = capsys.readouterr().out
+    assert "switched to Groq key 2 at example 137, reason: requests per day" in out
+    assert KEY1 not in out and KEY2 not in out                       # never the key itself
+    cached = "".join(p.read_text(encoding="utf-8") for p in tmp_path.rglob("*.json"))
+    assert '"key_slot": 2' in cached and KEY1 not in cached and KEY2 not in cached
+    assert daily_limit_kind(DAILY_429) == "requests per day" and daily_limit_kind(MINUTE_429) is None
+
+
+def test_a_per_minute_limit_waits_on_the_same_key(tmp_path):
+    from core.llm.client import LLMError
+
+    slept = []
+
+    async def fake_sleep(s):
+        slept.append(s)
+
+    groq = _FakeGroq({KEY1: [LLMError(MINUTE_429), _reply("ok")], KEY2: []})
+    t = CachingTransport(groq, tmp_path, keys=[KEY1, KEY2], budgets=[None, None], sleep=fake_sleep)
+    asyncio.run(t.post("u", {}, {"model": "m"}, 1))
+    assert groq.keys_used == [KEY1, KEY1] and slept == [6.5] and t.slot == 0
+
+
+def test_when_every_key_is_used_up_the_run_stops_for_the_day(tmp_path):
+    from core.llm.client import LLMError
+
+    tpd = DAILY_429.replace("requests per day (RPD)", "tokens per day (TPD)")
+    groq = _FakeGroq({KEY1: [LLMError(tpd)], KEY2: [LLMError(tpd)]})
+    t = CachingTransport(groq, tmp_path, keys=[KEY1, KEY2], budgets=[None, None])
+    with pytest.raises(DailyLimitReached, match="every key"):
+        asyncio.run(t.post("u", {}, {"model": "m"}, 1))
+
+
+def test_provider_lists_its_keys_in_order():
+    from core.llm.config import Provider
+
+    p = Provider("groq", "u", "GROQ_API_KEY", backup_key_envs=("GROQ_API_KEY_2",))
+    assert p.api_keys({"GROQ_API_KEY": "a", "GROQ_API_KEY_2": "b"}) == ["a", "b"]
+    assert p.api_keys({"GROQ_API_KEY": "a"}) == ["a"]
+    assert p.api_keys({"GROQ_API_KEY": "a", "GROQ_API_KEY_2": "a"}) == ["a"]

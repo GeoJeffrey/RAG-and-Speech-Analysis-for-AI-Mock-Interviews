@@ -31,6 +31,11 @@ from core.llm.config import ModelConfig, ModelRef, RoleConfig, load_config
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TEACHER = "groq/openai/gpt-oss-120b"
+# Several models, each with its own free daily limit on Groq: each answer is scored once by
+# each (kept only if they agree), and answer writing is spread over them. qwen/qwen3.8-27b
+# also works but its free tier allows only 1,000 output tokens a minute (under 2 judge calls
+# a minute), so it is left out of the default for speed: add it with --teachers.
+DEFAULT_TEACHERS = ("groq/openai/gpt-oss-120b", "groq/openai/gpt-oss-20b")
 # Extra request fields per teacher model. gpt-oss reasons before answering;
 # low effort keeps the reasoning (and the daily token budget) small.
 EXTRA_BODY = {"openai/gpt-oss-120b": {"reasoning_effort": "low"}, "openai/gpt-oss-20b": {"reasoning_effort": "low"}}
@@ -89,7 +94,8 @@ class Budget:
 
     def __init__(self, limits: Limits, path: Path, clock=time.monotonic, sleep=asyncio.sleep) -> None:
         self.limits, self.path, self.clock, self.sleep = limits, path, clock, sleep
-        self._window: list[tuple[float, int]] = []   # (time, tokens) of calls in the last minute
+        self._window: list[list] = []   # [time, tokens] of calls in the last minute
+        self._last: list | None = None   # the latest call's entry, corrected to real usage afterwards
         self._lock = asyncio.Lock()
         self.today = self._load()
 
@@ -123,9 +129,13 @@ class Budget:
                     break
                 oldest = min(t for t, _ in self._window)
                 await self.sleep(max(0.5, 60 - (now - oldest)))
-            self._window.append((self.clock(), estimated_tokens))
+            self._last = [self.clock(), estimated_tokens]
+            self._window.append(self._last)
 
     def after_call(self, tokens: int) -> None:
+        if self._last is not None:   # pace by what the call really used, not its maximum
+            self._last[1] = tokens
+            self._last = None
         self.today["requests"] += 1
         self.today["tokens"] += tokens
         self._save()
@@ -138,6 +148,15 @@ def estimate_tokens(body: dict[str, Any]) -> int:
 
 
 _RETRY_IN = re.compile(r"try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?", re.I)
+_DAILY = (("requests per day", "requests per day"), ("(rpd)", "requests per day"),
+          ("tokens per day", "tokens per day"), ("(tpd)", "tokens per day"))
+
+
+def daily_limit_kind(error: str) -> str | None:
+    """'requests per day' or 'tokens per day' when a 429 is about a DAILY limit,
+    else None (per-minute limits such as RPM, TPM, OTPM: wait, do not switch)."""
+    low = error.lower()
+    return next((kind for marker, kind in _DAILY if marker in low), None)
 
 
 def retry_after_s(error: str) -> float | None:
@@ -152,19 +171,51 @@ def retry_after_s(error: str) -> float | None:
 # ── transport ─────────────────────────────────────────────────────────────────
 class CachingTransport:
     """Wraps a transport: answers from the disk cache when it can, otherwise
-    paces the call, sends it, and caches the reply."""
+    paces the call, sends it, and caches the reply.
 
-    MAX_SHORT_WAIT_S = 120   # a 429 asking for longer than this means: stop for today
+    With several API keys (GROQ_API_KEY, GROQ_API_KEY_2, ...), it moves to the
+    next key only when a DAILY limit is reached (from Groq's 429 body, or this
+    key's own count of today's requests and tokens); per-minute limits wait for
+    the retry time on the same key. Keys never reach the cache, logs or data:
+    only the key's slot number (1, 2, ...) is recorded."""
+
+    MAX_SHORT_WAIT_S = 120   # an unexplained 429 asking for longer than this is treated as a daily limit
 
     def __init__(self, inner: Transport, cache_dir: Path, budget: Budget | None = None,
-                 sleep=asyncio.sleep, extra_body: dict[str, dict[str, Any]] | None = None) -> None:
-        self.inner, self.cache_dir, self.budget, self.sleep = inner, cache_dir, budget, sleep
+                 sleep=asyncio.sleep, extra_body: dict[str, dict[str, Any]] | None = None,
+                 keys: list[str] | None = None, budgets: list[Budget | None] | None = None,
+                 label: str = "") -> None:
+        self.inner, self.cache_dir, self.sleep = inner, cache_dir, sleep
         self.extra_body = extra_body or {}
+        self.keys = list(keys or [])
+        self.budgets = list(budgets) if budgets is not None else [budget]
+        self.slot = 0                    # index into keys/budgets; reported as slot + 1
+        self.last_slot = 1               # key slot of the latest reply (cached replies keep theirs)
+        self.label = label
+        self.example_counter = lambda: "?"   # set by the data builder, for the switch message
         self.hits = self.misses = 0
+
+    @property
+    def budget(self) -> Budget | None:
+        return self.budgets[self.slot] if self.slot < len(self.budgets) else None
 
     def _key(self, url: str, body: dict[str, Any]) -> Path:
         digest = hashlib.sha256(json.dumps([url, body], sort_keys=True).encode("utf-8")).hexdigest()
         return self.cache_dir / digest[:2] / f"{digest}.json"
+
+    def _headers(self, headers: dict[str, str]) -> dict[str, str]:
+        if not self.keys:
+            return headers
+        return {**headers, "Authorization": f"Bearer {self.keys[self.slot]}"}
+
+    def _switch(self, reason: str) -> bool:
+        """Move to the next key if there is one; log one line (never the key)."""
+        if self.slot + 1 >= max(len(self.keys), 1):
+            return False
+        self.slot += 1
+        print(f"switched to Groq key {self.slot + 1} at example {self.example_counter()}, reason: {reason}"
+              + (f" ({self.label})" if self.label else ""), flush=True)
+        return True
 
     async def post(self, url: str, headers: dict[str, str], body: dict[str, Any], timeout: float) -> dict[str, Any]:
         index = _sample.get()
@@ -174,29 +225,44 @@ class CachingTransport:
         path = self._key(url, body)
         if path.exists():
             self.hits += 1
-            return json.loads(path.read_text(encoding="utf-8"))["response"]
-        for attempt in range(6):
+            cached = json.loads(path.read_text(encoding="utf-8"))
+            self.last_slot = cached.get("key_slot", 1)
+            return cached["response"]
+        for attempt in range(8):
             if self.budget is not None:
-                await self.budget.before_call(estimate_tokens(body))
+                try:
+                    await self.budget.before_call(estimate_tokens(body))
+                except DailyLimitReached as exc:   # this key's own count says today is used up
+                    reason = "requests per day" if "requests" in str(exc) else "tokens per day"
+                    if self._switch(reason):
+                        continue
+                    raise
             try:
-                response = await self.inner.post(url, headers, body, timeout)
+                response = await self.inner.post(url, self._headers(headers), body, timeout)
                 break
             except LLMError as exc:
                 text = str(exc)
                 if "HTTP 429" not in text:
                     raise
+                kind = daily_limit_kind(text)
                 wait = retry_after_s(text) or 2 ** attempt * 5
-                if wait > self.MAX_SHORT_WAIT_S or "per day" in text.lower():
-                    raise DailyLimitReached(f"the provider asked to wait {wait / 60:.0f} min: {text[:200]}") from exc
-                await self.sleep(wait)
+                if kind is None and wait > self.MAX_SHORT_WAIT_S:
+                    kind = "daily limit (long wait)"
+                if kind is not None:
+                    if self._switch(kind):
+                        continue
+                    raise DailyLimitReached(f"every key has reached its daily limit ({kind})") from exc
+                await self.sleep(wait)            # per-minute limit: same key, wait and retry
         else:
-            raise LLMError("still rate limited after 6 tries")
+            raise LLMError("still rate limited after 8 tries")
         self.misses += 1
+        self.last_slot = self.slot + 1
         usage = response.get("usage") or {}
         if self.budget is not None:
             self.budget.after_call(int(usage.get("total_tokens") or estimate_tokens(body)))
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"request": body, "response": response}), encoding="utf-8")
+        path.write_text(json.dumps({"request": body, "response": response, "key_slot": self.last_slot}),
+                        encoding="utf-8")
         return response
 
     def stream(self, url, headers, body, timeout):   # not used for data building
@@ -223,6 +289,18 @@ def teacher_client(model: str = DEFAULT_TEACHER, *, cache_dir: Path = DEFAULT_CA
         "qgen": RoleConfig("qgen", ref, (), temperature=0.7, max_tokens=300, timeout_s=120),
     }
     config = ModelConfig(providers=base.providers, roles=roles, env=base.env, pricing=base.pricing)
-    budget = Budget(limits or Limits.from_env(), cache_dir / "budget.json") if use_budget and provider.api_key_env else None
-    return LLMClient(config, transport=CachingTransport(transport or default_transport(), cache_dir, budget,
-                                                        extra_body=EXTRA_BODY))
+    keys = provider.api_keys(base.env) if provider.api_key_env else []
+    slug = re.sub(r"[^A-Za-z0-9.]+", "-", model)
+    budgets: list[Budget | None] = [
+        # Limits are per model and per key; key 1 keeps the original file name.
+        Budget(limits or Limits.from_env(), cache_dir / f"budget-{slug}{'' if i == 0 else f'-key{i + 1}'}.json")
+        if use_budget and provider.api_key_env else None
+        for i in range(max(len(keys), 1))]
+    return LLMClient(config, transport=CachingTransport(transport or default_transport(), cache_dir,
+                                                        extra_body=EXTRA_BODY, keys=keys, budgets=budgets,
+                                                        label=ref.model))
+
+
+def teacher_clients(models, **kwargs) -> list[LLMClient]:
+    """One client per teacher model (each with its own budget and the shared cache)."""
+    return [teacher_client(m, **kwargs) for m in models]

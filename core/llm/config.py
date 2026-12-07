@@ -31,11 +31,23 @@ class Provider:
     base_url: str
     api_key_env: str | None = None
     json_mode: bool = True
+    # Further keys, in order, for callers that fail over when a key's DAILY limit is reached
+    # (finetune/teacher.py). The app itself always uses api_key_env.
+    backup_key_envs: tuple[str, ...] = ()
 
     def api_key(self, env: Mapping[str, str]) -> str | None:
         if not self.api_key_env:
             return None
         return env.get(self.api_key_env) or None
+
+    def api_keys(self, env: Mapping[str, str]) -> list[str]:
+        """The primary key, then each backup key that is set (no duplicates)."""
+        out: list[str] = []
+        for name in (self.api_key_env, *self.backup_key_envs):
+            key = env.get(name) if name else None
+            if key and key not in out:
+                out.append(key)
+        return out
 
     def is_available(self, env: Mapping[str, str]) -> bool:
         """Local providers are always available; API providers need a key."""
@@ -144,6 +156,7 @@ def load_config(
             base_url=_expand_env(str(spec["base_url"]), env).rstrip("/"),
             api_key_env=spec.get("api_key_env"),
             json_mode=bool(spec.get("json_mode", True)),
+            backup_key_envs=tuple(spec.get("backup_key_envs") or ()),
         )
 
     roles: dict[str, RoleConfig] = {}

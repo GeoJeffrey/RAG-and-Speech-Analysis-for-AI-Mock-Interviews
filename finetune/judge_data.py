@@ -181,7 +181,12 @@ def agreement(rubric: Rubric, outputs: Sequence[JudgeOutput], *, samples: int = 
 
 
 def _median_int(values: Sequence[int]) -> int:
-    return int(round(statistics.median(values) + 1e-9))   # 3 samples: always a real sample value
+    """The median for an odd number of samples (always a real sample value).
+    For two samples within a point of each other, the first sample's score:
+    samples are ordered by teacher, the strongest first."""
+    if len(values) % 2 == 0:
+        return int(values[0])
+    return int(round(statistics.median(values) + 1e-9))
 
 
 def training_target(rubric: Rubric, answer: str, outputs: Sequence[JudgeOutput]) -> dict[str, Any]:

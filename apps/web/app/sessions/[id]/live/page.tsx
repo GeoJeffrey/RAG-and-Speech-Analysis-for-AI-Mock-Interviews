@@ -7,7 +7,10 @@ import {
 import { useRequireAuth } from "@/components/Nav";
 import MediaDebug from "@/components/MediaDebug";
 import { accessToken, api, SessionState } from "@/lib/api";
-import { defaultVoice, LiveConnection, LiveEvent, LiveTurn, Persona, pickVoices, SentenceSpeaker, Signals } from "@/lib/live";
+import {
+  applyPartial, captionTail, defaultVoice, EMPTY_CAPTION, LiveCaption, LiveConnection, LiveEvent, LiveTurn, Persona,
+  pickVoices, SentenceSpeaker, Signals,
+} from "@/lib/live";
 import { useMedia } from "@/lib/media/MediaProvider";
 import { useAnswerRecorder } from "@/lib/media/useAnswerRecorder";
 import { useCameraAnalysis } from "@/lib/media/useCameraAnalysis";
@@ -53,6 +56,7 @@ export default function CallRoom() {
   const [live, setLive] = useState<LiveConnection | null>(null);
   const [connection, setConnection] = useState<"connecting" | "live" | "standard">("connecting");
   const [saying, setSaying] = useState("");          // interviewer text as it streams in
+  const [heard, setHeard] = useState<LiveCaption>(EMPTY_CAPTION);   // live captions of the answer being spoken
   const [speaking, setSpeaking] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
   const [typeOpen, setTypeOpen] = useState(search.get("type") === "1");
@@ -129,6 +133,7 @@ export default function CallRoom() {
       case "turn":
         if (turnRef.current && answerRef.current) addExchange(turnRef.current.question_text, answerRef.current);
         answerRef.current = "";
+        setHeard(EMPTY_CAPTION);
         setTurn(e.turn);
         setProgress(e.progress);
         setBusy("");
@@ -139,8 +144,12 @@ export default function CallRoom() {
         setSaying("");
         speakAs(turnRef.current?.persona);   // the acknowledgement comes from whoever asked
         break;
+      case "partial":
+        setHeard((h) => applyPartial(h, e));
+        break;
       case "transcript":
         answerRef.current = e.text;
+        setHeard(EMPTY_CAPTION);
         if (recordedSeconds.current > 0) {
           lastPace.current = Math.round((e.text.split(/\s+/).filter(Boolean).length / recordedSeconds.current) * 60);
         }
@@ -161,6 +170,7 @@ export default function CallRoom() {
         break;
       case "retry":
         answerRef.current = "";
+        setHeard(EMPTY_CAPTION);
         setError(e.message);
         setSaying("");
         setBusy("");
@@ -205,6 +215,9 @@ export default function CallRoom() {
     })();
     return () => { cancelled = true; conn?.close(); speaker.current?.cancel(); };
   }, [ready, id, router, onEvent]);
+
+  // The server skips its caption passes while captions are off.
+  useEffect(() => { live?.captions(captionsOn); }, [live, captionsOn]);
 
   const firstSpoken = useRef(false);
   useEffect(() => {
@@ -272,6 +285,7 @@ export default function CallRoom() {
     speaker.current?.cancel();
     setError("");
     setTypeOpen(false);
+    setHeard(EMPTY_CAPTION);
     await media.enableAudio();
     recorder.start(live?.open ? (c: Blob) => live.sendAudio(c) : undefined);
   }
@@ -345,6 +359,9 @@ export default function CallRoom() {
   const status = busy === "transcribing" ? "Transcribing your answer…"
     : thinking ? "Preparing the next question…" : recorder.recording ? "Recording your answer" : "";
   const lastAnswer = history[history.length - 1]?.a;
+  // While you answer, the captions show what the server hears (stable words solid, the rest grey).
+  const hearing = (recorder.recording || busy === "transcribing") && !!(heard.stable || heard.tentative);
+  const heardTail = captionTail(heard);
   const micProblem = media.micProblem;
   const camStatus = media.camProblem ? media.camProblem.title
     : camera.status === "on" ? "Camera feedback on" : camera.status === "starting" ? "Starting camera feedback…"
@@ -380,8 +397,15 @@ export default function CallRoom() {
           <div className="captions" aria-live="polite" aria-atomic="false">
             {captionsOn && (
               <>
-                <p className="caption-speaker" data-testid="speaker">{askerName}</p>
-                {busy && saying ? (
+                <p className="caption-speaker" data-testid="speaker">{hearing ? "You" : askerName}</p>
+                {hearing ? (
+                  <p className="caption-line caption-live" data-testid="live-caption">
+                    {heardTail.cut && "… "}
+                    <span className="stable" data-testid="caption-stable">{heardTail.stable}</span>
+                    {heardTail.stable && heardTail.tentative && " "}
+                    <span className="tentative" data-testid="caption-tentative">{heardTail.tentative}</span>
+                  </p>
+                ) : busy && saying ? (
                   <p className="caption-line" data-testid="saying">{saying}</p>
                 ) : (
                   <p className="caption-line" data-testid="question" data-turn={turn.id}>{turn.question_text}</p>
@@ -389,7 +413,9 @@ export default function CallRoom() {
                 {lastAnswer && !busy && <p className="caption-you"><b>You</b>{lastAnswer}</p>}
               </>
             )}
-            {!captionsOn && <span data-testid="question" data-turn={turn.id} hidden>{turn.question_text}</span>}
+            {(!captionsOn || hearing || (busy && saying)) && (
+              <span data-testid="question" data-turn={turn.id} hidden>{turn.question_text}</span>
+            )}
             <p className={`call-status ${error || micProblem ? "warn" : ""}`} data-testid="status" role={error ? "alert" : undefined}>
               {error || (micProblem && !typeOpen ? `${micProblem.title}. ${micProblem.detail}` : status)}
             </p>

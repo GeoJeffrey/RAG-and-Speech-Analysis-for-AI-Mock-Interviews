@@ -16,7 +16,8 @@ export type LiveTurn = Turn & { persona?: Persona | null };
 export type LiveEvent =
   | { type: "turn"; turn: LiveTurn; progress: { asked: number; total: number } }
   | { type: "status"; stage: "transcribing" | "thinking" }
-  | { type: "transcript"; text: string }
+  | { type: "partial"; stable: string; tentative: string }   // live caption of the answer being spoken
+  | { type: "transcript"; text: string }                     // the final transcript (the one that is scored)
   | { type: "say_delta"; text: string; persona?: Persona | null }
   | { type: "say_done" }
   | { type: "retry"; message: string }   // nothing usable heard; same question stays open
@@ -75,9 +76,44 @@ export class LiveConnection {
   interrupt() { this.send({ type: "interrupt" }); }
   /** Drop audio already streamed for an answer that will not be sent (too short, empty). */
   discard() { this.send({ type: "discard" }); }
+  /** Live captions of the candidate on or off; when off the server skips the caption passes. */
+  captions(on: boolean) { this.send({ type: "captions", on }); }
   end() { this.send({ type: "end" }); }
   close() { this.ws.onclose = null; this.ws.close(1000); }
   private send(message: object) { if (this.open) this.ws.send(JSON.stringify(message)); }
+}
+
+// ── live captions of the answer ──────────────────────────────────────────────
+/** What the server has heard so far: `stable` words (two passes agreed; they
+ * never change) and `tentative` words (the latest guess, shown in grey). */
+export interface LiveCaption { stable: string; tentative: string }
+export const EMPTY_CAPTION: LiveCaption = { stable: "", tentative: "" };
+
+/** Apply a partial event. Stable text only grows: an event whose stable text
+ * is shorter than what is shown (it arrived late) is ignored, so words that
+ * were shown as stable are never taken back. */
+export function applyPartial(shown: LiveCaption, e: LiveCaption): LiveCaption {
+  if (e.stable.startsWith(shown.stable)) return { stable: e.stable, tentative: e.tentative };
+  if (shown.stable.startsWith(e.stable)) return shown;
+  return { stable: e.stable, tentative: e.tentative };   // a different answer: start again
+}
+
+/** The end of a caption that fits in about `maxChars`, cut at a word, like the
+ * last lines of a video call's captions. */
+export function captionTail(c: LiveCaption, maxChars = 200): LiveCaption & { cut: boolean } {
+  const all = [c.stable, c.tentative].filter(Boolean).join(" ");
+  if (all.length <= maxChars) return { ...c, cut: false };
+  let start = all.length - maxChars;
+  if (all[start - 1] !== " ") {                      // mid-word: start at the next word
+    const space = all.indexOf(" ", start);
+    start = space >= 0 ? space + 1 : start;
+  }
+  const stableEnd = c.stable.length;               // position of the stable/tentative boundary in `all`
+  return {
+    stable: start < stableEnd ? c.stable.slice(start) : "",
+    tentative: start <= stableEnd ? c.tentative : all.slice(start),
+    cut: true,
+  };
 }
 
 // ── speaking streamed text ───────────────────────────────────────────────────

@@ -96,6 +96,7 @@ export default defineConfig({
         MODELS_CONFIG: path.join(ROOT, "config", "models.yaml"),
         LLM_CHAT_MODEL: "", LLM_QGEN_MODEL: "", LLM_JUDGE_MODEL: "", LLM_EMBED_MODEL: "",
         WHISPER_MODEL: process.env.E2E_WHISPER_MODEL ?? "tiny.en",   // small and fast for the spoken test
+        WHISPER_PARTIAL_MODEL: "tiny.en",                              // live captions
         WHISPER_DEVICE: "cpu",
         HF_HUB_DISABLE_SYMLINKS_WARNING: "1",
       },

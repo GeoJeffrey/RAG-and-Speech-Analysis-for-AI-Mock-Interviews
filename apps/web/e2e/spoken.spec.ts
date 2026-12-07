@@ -15,6 +15,7 @@ Requirements: Python, REST APIs, SQL, system design.
 Good communication.`;
 
 test("pre-join screen, then a spoken answer is transcribed and answered", async ({ page }) => {
+  test.setTimeout(240_000);   // a cold runner downloads the Whisper models during this test
   page.on("dialog", (dialog) => dialog.accept());
   // Barge-in off: the fake microphone talks all the time, which would cut the interviewer off.
   await page.addInitScript(() => localStorage.setItem("ie_media_prefs", JSON.stringify({ bargeIn: false })));
@@ -51,7 +52,11 @@ test("pre-join screen, then a spoken answer is transcribed and answered", async 
   const question = page.getByTestId("question");
   const firstTurn = await question.getAttribute("data-turn");
   await page.getByRole("button", { name: "Start answering" }).click();
-  await page.waitForTimeout(4_000);
+  // Live captions: the server transcribes the answer while it is spoken (the first
+  // pass waits for the caption model to load, which takes longer on a cold CI runner).
+  await expect(page.getByTestId("live-caption")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId("speaker")).toHaveText("You");
+  await page.waitForTimeout(1_000);
   await page.getByRole("button", { name: "Stop and send" }).click();
 
   // Whisper hears the recording; the next question follows and the answer appears in the history.

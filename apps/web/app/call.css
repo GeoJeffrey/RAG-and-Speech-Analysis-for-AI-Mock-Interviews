@@ -119,6 +119,9 @@
 .caption-speaker { color: var(--stage-muted); font-size: var(--t-13); font-weight: 600; margin: 0 0 var(--s1); }
 .caption-line { font-family: var(--font-voice); font-size: var(--t-18); line-height: 1.55; margin: 0;
                 display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* Live captions of the answer: words the server is sure of are solid, the latest guess is grey. */
+.caption-live { font-family: var(--font-ui); }
+.caption-live .tentative { color: var(--stage-muted); }
 .caption-you { margin: var(--s2) 0 0; color: var(--stage-muted); font-size: var(--t-13);
                display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .caption-you b { color: var(--stage-text); font-weight: 650; margin-right: var(--s2); }

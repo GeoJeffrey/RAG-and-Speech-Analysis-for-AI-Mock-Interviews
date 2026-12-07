@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liveUrl, pickVoices, takeSentences } from "./live";
+import { applyPartial, captionTail, EMPTY_CAPTION, liveUrl, pickVoices, takeSentences } from "./live";
 
 describe("takeSentences", () => {
   it("returns finished sentences and keeps the rest for later", () => {
@@ -52,5 +52,41 @@ describe("takeSentences with a cut-off acknowledgement", () => {
   it("ends a sentence at an ellipsis", () => {
     expect(takeSentences("You profiled the endpoint and… How would you")).toEqual(
       { sentences: ["You profiled the endpoint and…"], rest: "How would you" });
+  });
+});
+
+describe("live captions", () => {
+  it("shows stable words solid and replaces the tentative ones each time", () => {
+    let c = applyPartial(EMPTY_CAPTION, { stable: "", tentative: "I built" });
+    expect(c).toEqual({ stable: "", tentative: "I built" });
+    c = applyPartial(c, { stable: "I built", tentative: "a rest" });
+    expect(c).toEqual({ stable: "I built", tentative: "a rest" });
+    c = applyPartial(c, { stable: "I built a REST API", tentative: "in fast" });
+    expect(c).toEqual({ stable: "I built a REST API", tentative: "in fast" });
+  });
+
+  it("never takes back stable words when an older event arrives late", () => {
+    const shown = { stable: "I built a REST API", tentative: "in" };
+    expect(applyPartial(shown, { stable: "I built", tentative: "a rest" })).toBe(shown);
+    expect(applyPartial(shown, { stable: "I built a REST API in FastAPI", tentative: "" }).stable)
+      .toBe("I built a REST API in FastAPI");
+  });
+
+  it("starts again for a new answer", () => {
+    expect(applyPartial({ stable: "Yes", tentative: "" }, { stable: "No", tentative: "really" }))
+      .toEqual({ stable: "No", tentative: "really" });
+  });
+
+  it("keeps the end of a long caption, cut at a word", () => {
+    const stable = "one two three four five six seven eight nine ten";
+    expect(captionTail({ stable, tentative: "eleven" }, 100)).toEqual({ stable, tentative: "eleven", cut: false });
+    expect(captionTail({ stable, tentative: "eleven twelve" }, 24).stable).toBe("nine ten");   // "e nine…": cut at a word
+    const tail = captionTail({ stable, tentative: "eleven twelve" }, 22);
+    expect(tail.cut).toBe(true);
+    expect(`${tail.stable} ${tail.tentative}`).toBe("nine ten eleven twelve");
+    expect(tail.tentative).toBe("eleven twelve");                  // tentative words stay tentative
+    const onlyTentative = captionTail({ stable: "a", tentative: "b c d e f g h i j k l m n o p" }, 10);
+    expect(onlyTentative.stable).toBe("");
+    expect(onlyTentative.tentative.split(" ").pop()).toBe("p");
   });
 });

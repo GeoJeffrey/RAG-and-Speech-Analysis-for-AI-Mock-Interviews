@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRequireAuth } from "@/components/Nav";
 import { api, Me, ModelsInUse, signOut, Usage } from "@/lib/api";
 import { formatCost } from "@/lib/format";
+import { DEFAULT_PREFS, loadPrefs, MediaPrefs, savePrefs } from "@/lib/media/devices";
 
 const ROLE_HELP: Record<string, string> = {
   chat: "Holds the conversation: acknowledgements and follow-up questions",
@@ -20,6 +21,13 @@ export default function Settings() {
   const [usage, setUsage] = useState<(Usage & { sessions: number }) | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [prefs, setPrefs] = useState<MediaPrefs>(DEFAULT_PREFS);
+  useEffect(() => setPrefs(loadPrefs(window.localStorage)), []);
+  const updatePrefs = (patch: Partial<MediaPrefs>) => {
+    const next = { ...loadPrefs(window.localStorage), ...patch };
+    savePrefs(window.localStorage, next);
+    setPrefs(next);
+  };
 
   useEffect(() => {
     if (!ready) return;
@@ -86,6 +94,27 @@ export default function Settings() {
           </fieldset>
         </form>
       )}
+
+      <fieldset>
+        <legend>Interview room</legend>
+        <p className="help" style={{ marginTop: 0 }}>Saved on this device. You can also switch these during a call.</p>
+        <label className="check">
+          <input type="checkbox" checked={prefs.captions} data-testid="captions-setting"
+                 onChange={(e) => updatePrefs({ captions: e.target.checked })} />
+          <span>
+            <strong>Live captions</strong>
+            <span className="help">Show the interviewer&rsquo;s words, and yours as you speak. Transcribed on this
+              computer; captions are a quick guess and are never scored.</span>
+          </span>
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={prefs.bargeIn} onChange={(e) => updatePrefs({ bargeIn: e.target.checked })} />
+          <span>
+            <strong>Answer by talking over the interviewer</strong>
+            <span className="help">Starts recording when you speak while a question is being read out.</span>
+          </span>
+        </label>
+      </fieldset>
 
       <fieldset>
         <legend>Models</legend>

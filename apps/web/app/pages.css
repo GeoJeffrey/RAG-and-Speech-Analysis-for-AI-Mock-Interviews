@@ -88,6 +88,9 @@
 .settings legend + * { clear: both; }
 .settings td:last-child { white-space: nowrap; }
 .settings .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s4); }
+.settings .check { font-size: var(--t-15); margin-top: var(--s3); }
+.settings .check strong { display: block; font-weight: 600; }
+.settings .check .help { display: block; margin: 2px 0 0; }
 .settings .actions { display: flex; gap: var(--s3); align-items: center; margin-top: var(--s4); flex-wrap: wrap; }
 
 /* ── Small screens ───────────────────────────────────────────────────────── */

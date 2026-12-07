@@ -7,7 +7,7 @@ for the human-human baseline.
 
 Usage (repo root):
     python -m eval.run_eval --gold eval/gold/my_gold.csv --samples 3 --label local-9b
-    LLM_JUDGE_MODEL=groq/llama-3.3-70b-versatile python -m eval.run_eval --gold ... --label groq-70b
+    LLM_JUDGE_MODEL=groq/openai/gpt-oss-120b python -m eval.run_eval --gold ... --label groq-120b
     python -m eval.run_eval --gold ... --judge-mode plain --label plain-baseline
 
 --judge-mode plain runs the baseline judge (one holistic 1-10 score, no rubric,

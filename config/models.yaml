@@ -6,7 +6,7 @@
 # everything runs locally through Ollama.
 #
 # Override any role from the environment without editing this file:
-#   LLM_CHAT_MODEL=groq/llama-3.1-8b-instant
+#   LLM_CHAT_MODEL=groq/openai/gpt-oss-20b
 #   LLM_JUDGE_MODEL=ollama/qwen3.5:9b
 #   LLM_EMBED_MODEL=ollama/nomic-embed-text
 #
@@ -39,7 +39,7 @@ roles:
   # Live interview turns: must be fast. 3-4B models fit a 6 GB laptop GPU.
   chat:
     primary: ollama/qwen3.5:4b
-    fallbacks: [groq/llama-3.1-8b-instant]
+    fallbacks: [groq/openai/gpt-oss-20b]
     temperature: 0.6
     max_tokens: 400
     timeout_s: 30
@@ -48,7 +48,7 @@ roles:
   # On the fast path like chat, so the same small model by default. Override: LLM_QGEN_MODEL.
   qgen:
     primary: ollama/qwen3.5:4b
-    fallbacks: [groq/llama-3.1-8b-instant]
+    fallbacks: [groq/openai/gpt-oss-20b]
     temperature: 0.7
     max_tokens: 300
     timeout_s: 30
@@ -57,7 +57,7 @@ roles:
   # so it can be slower. Use the largest model your GPU can hold.
   judge:
     primary: ollama/qwen3.5:9b
-    fallbacks: [groq/llama-3.3-70b-versatile]
+    fallbacks: [groq/openai/gpt-oss-120b]
     temperature: 0.2
     max_tokens: 900
     timeout_s: 120
@@ -76,6 +76,7 @@ roles:
 # missing here is recorded with an unknown cost. Prices change: check each
 # provider's pricing page before relying on these numbers.
 pricing:
-  groq/llama-3.1-8b-instant: {input_per_m: 0.05, output_per_m: 0.08}
-  groq/llama-3.3-70b-versatile: {input_per_m: 0.59, output_per_m: 0.79}
+  # Groq retired Llama 3.3 70B and Llama 3.1 8B; prices from console.groq.com/docs/models (Dec 2026).
+  groq/openai/gpt-oss-20b: {input_per_m: 0.17, output_per_m: 0.36}
+  groq/openai/gpt-oss-120b: {input_per_m: 0.33, output_per_m: 0.71}
 usd_to_inr: ${USD_TO_INR:-85.0}     # for showing costs in rupees

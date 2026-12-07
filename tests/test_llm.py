@@ -23,9 +23,9 @@ def test_no_keys_means_local_only():
 
 
 def test_api_key_enables_fallback_and_env_override():
-    cfg = load_config(env={"GROQ_API_KEY": "k", "LLM_JUDGE_MODEL": "groq/llama-3.3-70b-versatile"})
+    cfg = load_config(env={"GROQ_API_KEY": "k", "LLM_JUDGE_MODEL": "groq/openai/gpt-oss-120b"})
     judge = [str(ref) for _, ref in cfg.available_candidates("judge")]
-    assert judge[0] == "groq/llama-3.3-70b-versatile"
+    assert judge[0] == "groq/openai/gpt-oss-120b"
     assert "ollama/qwen3.5:9b" in judge
     assert cfg.describe()["judge"]["mode"] == "api"
 
@@ -44,7 +44,7 @@ def test_falls_back_to_next_model_on_error(make_client):
     client, transport = make_client(handler, env={"GROQ_API_KEY": "k"})
     result = asyncio.run(client.chat("chat", [{"role": "user", "content": "hi"}]))
     assert result.text == "hello"
-    assert result.model == "groq/llama-3.1-8b-instant"
+    assert result.model == "groq/openai/gpt-oss-20b"
     assert transport.calls[1][2]["Authorization"] == "Bearer k"
     assert "ollama/qwen3.5:4b" in result.attempts[0]
 

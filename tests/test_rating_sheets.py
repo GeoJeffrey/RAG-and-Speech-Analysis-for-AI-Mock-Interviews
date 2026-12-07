@@ -36,7 +36,7 @@ def test_sheets_are_blind_shuffled_per_rater_and_cover_every_criterion(tmp_path)
     r1 = read_csv(tmp_path / "r1.csv")
     assert set(r1[0]) == {"rater_id", "item_id", "question_type", "question", "answer", "criterion",
                           "what_it_means", "anchors", "score", "comment"}
-    assert not any(k in r1[0] for k in ("question_source", "retrieval_mode", "overall", "session_id"))
+    assert not any(k in r1[0] for k in ("question_source", "retrieval_mode", "study_condition", "overall", "session_id"))
     assert all(r["score"] == "" and r["rater_id"] == "r1" for r in r1)
     assert "1 = " in r1[0]["anchors"] and r1[0]["what_it_means"]
     key = read_csv(tmp_path / "key.csv")

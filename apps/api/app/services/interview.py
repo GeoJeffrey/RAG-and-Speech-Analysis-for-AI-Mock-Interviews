@@ -256,11 +256,13 @@ async def _generated(db: AsyncSession, session: InterviewSession, nxt: NextQuest
 async def start_session(db: AsyncSession, *, user_id: uuid.UUID, resume: Document, jd: Document,
                         round_type: str, max_questions: int, role_title: str, policy: str,
                         retrieval_mode: str = "hybrid", judge_mode: str = "rubric",
-                        question_source: str = "generated") -> tuple[InterviewSession, Turn]:
+                        question_source: str = "generated",
+                        study_condition: str | None = None) -> tuple[InterviewSession, Turn]:
     model, gap_summary = _skill_model_for(resume.markdown or "", jd.markdown or "")
     session = InterviewSession(
         user_id=user_id, resume_id=resume.id, jd_id=jd.id, role_title=role_title, round_type=round_type,
         max_questions=max_questions, policy=policy, retrieval_mode=retrieval_mode, judge_mode=judge_mode,
+        study_condition=study_condition,
         question_source=question_source,
         skill_gap=gap_summary, skill_state=model.snapshot(),
         models_used=get_llm().config.describe(),

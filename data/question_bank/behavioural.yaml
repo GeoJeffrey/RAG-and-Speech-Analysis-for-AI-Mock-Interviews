@@ -1,0 +1,26 @@
+# Behavioural and situational questions. `skill` ids come from data/skills.yaml.
+# difficulty: 1 easy, 2 medium, 3 hard (more probing or more senior).
+questions:
+  - {id: beh-intro-1, skill: communication, type: behavioural, difficulty: 1, text: "Walk me through your background and what brings you to this role.", followup_hint: "Ask which experience is most relevant to this job."}
+  - {id: beh-comm-2, skill: communication, type: behavioural, difficulty: 2, text: "Tell me about a time you had to explain a technical idea to someone without a technical background.", followup_hint: "How did you check they understood?"}
+  - {id: beh-comm-3, skill: communication, type: behavioural, difficulty: 3, text: "Describe a time your message was misunderstood and it caused a problem. What happened and what did you change?", followup_hint: "What would you do differently now?"}
+
+  - {id: beh-team-1, skill: teamwork, type: behavioural, difficulty: 1, text: "Tell me about a team project you enjoyed. What was your part in it?", followup_hint: "What exactly did you do versus the team?"}
+  - {id: beh-team-2, skill: teamwork, type: behavioural, difficulty: 2, text: "Describe a disagreement with a teammate about how to do something. How was it resolved?", followup_hint: "What did the other person think, in their words?"}
+  - {id: beh-team-3, skill: teamwork, type: behavioural, difficulty: 3, text: "Tell me about a time a teammate was not pulling their weight close to a deadline. What did you do?", followup_hint: "How did the relationship look afterwards?"}
+
+  - {id: beh-lead-1, skill: leadership, type: behavioural, difficulty: 1, text: "Tell me about a time you took the lead on something, even informally.", followup_hint: "Why did you step up?"}
+  - {id: beh-lead-2, skill: leadership, type: behavioural, difficulty: 2, text: "Describe a time you had to get people to agree on a direction they were unsure about.", followup_hint: "Who disagreed most and how did you win them over?"}
+  - {id: beh-lead-3, skill: leadership, type: behavioural, difficulty: 3, text: "Tell me about a decision you made as a lead that turned out to be wrong. How did you handle it with the team?", followup_hint: "What did it cost and how did you recover?"}
+
+  - {id: beh-prob-1, skill: problem_solving, type: behavioural, difficulty: 1, text: "Tell me about a bug or problem that took you a long time to solve. How did you finally crack it?", followup_hint: "What did you try first that did not work?"}
+  - {id: beh-prob-2, skill: problem_solving, type: behavioural, difficulty: 2, text: "Describe a problem where you had incomplete information. How did you decide what to do?", followup_hint: "What assumptions did you make and how did you test them?"}
+  - {id: beh-prob-3, skill: problem_solving, type: situational, difficulty: 3, text: "Production is down, users are complaining, and the obvious fix did not work. Walk me through your next 30 minutes.", followup_hint: "Who do you tell, and when?"}
+
+  - {id: beh-own-1, skill: ownership, type: behavioural, difficulty: 1, text: "Tell me about something you built or improved without being asked.", followup_hint: "How did you know it was worth doing?"}
+  - {id: beh-own-2, skill: ownership, type: behavioural, difficulty: 2, text: "Describe a project you saw through from idea to delivery. What were the hardest parts?", followup_hint: "What would have happened if you had not pushed it?"}
+  - {id: beh-own-3, skill: ownership, type: behavioural, difficulty: 3, text: "Tell me about a time you missed a commitment. What happened and what did you do about it?", followup_hint: "How did you communicate it?"}
+
+  - {id: beh-adapt-1, skill: adaptability, type: behavioural, difficulty: 1, text: "Tell me about a time you had to learn a new tool or technology quickly.", followup_hint: "How did you learn it and how fast?"}
+  - {id: beh-adapt-2, skill: adaptability, type: behavioural, difficulty: 2, text: "Describe a time requirements changed late in a project. How did you respond?", followup_hint: "What did you drop or change?"}
+  - {id: beh-adapt-3, skill: adaptability, type: situational, difficulty: 3, text: "You are halfway through a sprint and your manager says priorities have changed completely. What do you do in the first day?", followup_hint: "What do you say to the people waiting on your old work?"}

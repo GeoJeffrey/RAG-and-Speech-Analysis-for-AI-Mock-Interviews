@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# Local data
+*.db
+*.sqlite
+*.sqlite3
+storage/
+uploads/
+eval/runs/*
+!eval/runs/.gitkeep
+eval/gold/*.csv
+!eval/gold/sample_gold.csv
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+npm-debug.log*
+*.tsbuildinfo
+
+# Playwright
+test-results/
+playwright-report/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# MediaPipe runtime and models (npm run fetch-models)
+apps/web/public/mediapipe/
+eval/speech/

@@ -249,3 +249,35 @@ def test_a_segment_that_only_repeats_hotwords_is_dropped():
     assert is_hotword_echo("GitHub Actions.", hotwords)
     assert not is_hotword_echo("I used Docker.", hotwords)
     assert not is_hotword_echo("Docker.", None)
+
+
+def test_caption_passes_read_only_recent_audio_and_old_guesses_settle():
+    engine = FakeEngine(SCRIPT, partial_words={i: ["WRONG"] for i in range(1, 99) if i % 2})   # passes never agree
+    windows = []
+    original = engine.partial
+
+    def spy(audio, offset_s, hotwords):
+        windows.append(len(audio) / 16_000)
+        return original(audio, offset_s, hotwords)
+
+    engine.partial = spy
+    sent = []
+
+    async def on_partial(stable, tentative):
+        sent.append(stable)
+
+    stream = StreamingTranscriber(engine, on_partial=on_partial, partial_every_s=0, max_partial_window_s=5.0)
+
+    async def run():
+        for i in range(0, len(PATTERN), 10):
+            stream.feed(PATTERN[i:i + 10].encode())
+            await stream.step()
+            if stream._partial_task:
+                await stream._partial_task
+        return await stream.finish()
+
+    final = asyncio.run(run())
+    assert max(windows) <= 5.0 + 1e-6
+    assert all(b.startswith(a) for a, b in zip(sent, sent[1:]))     # still only grows
+    assert len(sent[-1].split()) > 10                                # old words settled even without agreement
+    assert final.text == " ".join(WORDS)                              # the final pass is unaffected

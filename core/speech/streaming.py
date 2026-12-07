@@ -98,6 +98,14 @@ class AgreementTracker:
         self._previous = hypothesis
         return newly, current[agreed:]
 
+    def settle_before(self, time_s: float) -> list[Word]:
+        """Make the latest guesses that end before `time_s` stable as they are:
+        they are about to fall out of the caption window and will not be heard
+        again. Returns the words that became stable."""
+        settled = [w for w in self._after_committed(self._previous) if w.end <= time_s]
+        self.committed.extend(settled)
+        return settled
+
     @property
     def stable_text(self) -> str:
         return " ".join(w.word for w in self.committed)
@@ -183,7 +191,9 @@ class StreamingTranscriber:
     on_partial: PartialCallback | None = None
     partials: bool = True
     partial_every_s: float = 1.2
-    max_partial_window_s: float = 28.0
+    # Caption passes read at most this much recent audio: every pass costs more the longer it is,
+    # and it competes with the final model for the CPU.
+    max_partial_window_s: float = 12.0
     verify: bool = field(default_factory=lambda: os.getenv("WHISPER_VERIFY_SEGMENTS", "") == "1")
     # Each piece costs a fixed ~2 s on a laptop CPU (Whisper pads every input to 30 s), so pieces are
     # not cut too short: on the development laptop 6 s pieces left 2.8 s after a 32 s answer, 3 s
@@ -267,9 +277,12 @@ class StreamingTranscriber:
     def _partial_anchor(self, audio_end_s: float) -> float:
         """Where the caption pass starts: the latest cut that the stable words
         already cover, so passes stay short however long the answer gets."""
+        oldest = audio_end_s - self.max_partial_window_s
+        if oldest > self.tracker.committed_end:
+            self.tracker.settle_before(oldest)   # words leaving the window stay as last heard
         covered = self.tracker.committed_end
         anchor = max((c for c in self.segmenter.cuts if c <= covered), default=0.0)
-        return max(anchor, audio_end_s - self.max_partial_window_s)
+        return max(anchor, oldest)
 
     async def _partial(self, audio: np.ndarray) -> None:
         if not _PARTIAL_BUSY.acquire(blocking=False):   # another interview's caption pass is running

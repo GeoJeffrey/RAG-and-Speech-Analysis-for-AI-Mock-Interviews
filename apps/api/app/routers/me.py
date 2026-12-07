@@ -14,7 +14,8 @@ router = APIRouter(prefix="/me", tags=["me"])
 
 
 def _out(user: User) -> MeOut:
-    return MeOut(id=user.id, email=user.email, name=user.name, target_role=user.target_role, level=user.level)
+    return MeOut(id=user.id, email=user.email, name=user.name, target_role=user.target_role, level=user.level,
+                 study_consent_version=user.study_consent_version)
 
 
 @router.get("", response_model=MeOut)

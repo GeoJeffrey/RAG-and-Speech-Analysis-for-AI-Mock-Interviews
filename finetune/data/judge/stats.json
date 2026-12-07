@@ -1,0 +1,138 @@
+{
+  "examples": 400,
+  "target": 400,
+  "train": 360,
+  "validation": 40,
+  "questions": 80,
+  "val_questions": 8,
+  "answers_scored": 400,
+  "failed_scoring": 0,
+  "rejected_format": 0,
+  "writer": "groq/openai/gpt-oss-20b",
+  "judge": "groq/openai/gpt-oss-120b",
+  "judge_fallback": [
+    "groq/qwen/qwen3.8-27b"
+  ],
+  "examples_by_judge": {
+    "groq/openai/gpt-oss-120b": 331,
+    "groq/qwen/qwen3.8-27b": 69
+  },
+  "rescore_agreement": {
+    "answers": 39,
+    "criterion_scores": 195,
+    "exact": 0.785,
+    "within_1": 0.974,
+    "mean_abs_diff": 0.241,
+    "all_criteria_identical": 0.385
+  },
+  "requests_per_example": 0.53,
+  "teacher_calls_new": 8,
+  "teacher_calls_cached": 605,
+  "budget_today": {
+    "openai/gpt-oss-20b": {
+      "date": "2026-12-08",
+      "requests": 2,
+      "tokens": 2908
+    },
+    "openai/gpt-oss-120b": {
+      "date": "2026-12-08",
+      "requests": 4,
+      "tokens": 5074
+    },
+    "qwen/qwen3.8-27b": {
+      "date": "2026-12-08",
+      "requests": 0,
+      "tokens": 0
+    }
+  },
+  "stopped": null,
+  "seconds": 14,
+  "score_distribution": {
+    "application": {
+      "1": 91,
+      "2": 31,
+      "3": 90,
+      "4": 17,
+      "5": 86
+    },
+    "clarity": {
+      "1": 9,
+      "2": 30,
+      "3": 63,
+      "4": 113,
+      "5": 135
+    },
+    "correctness": {
+      "1": 40,
+      "2": 19,
+      "3": 47,
+      "4": 46,
+      "5": 163
+    },
+    "depth": {
+      "1": 54,
+      "2": 63,
+      "3": 97,
+      "4": 68,
+      "5": 33
+    },
+    "judgement": {
+      "1": 9,
+      "2": 3,
+      "3": 4,
+      "4": 5,
+      "5": 14
+    },
+    "ownership": {
+      "1": 9,
+      "2": 2,
+      "3": 10,
+      "4": 9,
+      "5": 20
+    },
+    "reflection": {
+      "1": 19,
+      "2": 8,
+      "3": 15,
+      "4": 5,
+      "5": 3
+    },
+    "relevance": {
+      "1": 29,
+      "2": 32,
+      "3": 80,
+      "4": 33,
+      "5": 226
+    },
+    "specificity": {
+      "1": 21,
+      "2": 13,
+      "3": 15,
+      "4": 11,
+      "5": 25
+    },
+    "stakeholders": {
+      "1": 21,
+      "2": 9,
+      "3": 5,
+      "4": 0,
+      "5": 0
+    },
+    "structure": {
+      "1": 13,
+      "2": 13,
+      "3": 7,
+      "4": 6,
+      "5": 11
+    }
+  },
+  "by_source": {
+    "bank": 195,
+    "generated": 205
+  },
+  "by_rubric": {
+    "technical": 315,
+    "behavioural": 50,
+    "situational": 35
+  }
+}

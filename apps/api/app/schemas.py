@@ -40,6 +40,19 @@ class MeOut(BaseModel):
     name: str
     target_role: str
     level: str
+    study_consent_version: str | None = None
+
+
+class StudyOut(BaseModel):
+    enabled: bool                      # study mode is on: consent is needed before interviews
+    consent_version: str
+    consent_text: str                  # markdown
+    consented: bool                    # this user accepted the current version
+
+
+class ConsentIn(BaseModel):
+    version: str
+    agree: bool
 
 
 class MeUpdate(BaseModel):

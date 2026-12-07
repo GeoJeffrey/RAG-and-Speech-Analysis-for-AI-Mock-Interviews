@@ -39,6 +39,13 @@ class Settings(BaseSettings):
 
     # Interview defaults
     default_questions: int = 8
+    # Research study: when on, participants must accept the current consent text
+    # (data/consent.md) before their first interview.
+    study_mode: bool = False
+    consent_version: str = "study-v1"
+    # Experiment switches crossed in the study; each participant gets one combination
+    # (app/services/study.py). Any of: question_source, retrieval_mode, judge_mode, policy.
+    study_factors: str = "question_source,retrieval_mode"
     audio_retention_days: int = 30
 
     # Rate limits (per user, per minute) for endpoints that call models

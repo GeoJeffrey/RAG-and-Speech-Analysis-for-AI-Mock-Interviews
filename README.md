@@ -201,13 +201,24 @@ if present, else `python`; set `E2E_PYTHON` to choose another. CI runs it in the
 
 ## Evaluation (for the thesis)
 
+Running interviews with participants: set `STUDY_MODE=1`. Each participant reads and accepts
+`data/consent.md` (fill in the researcher and supervisor contact lines first) before their first
+interview; the accepted version and time are stored. Withdrawal is "Delete account and data".
+Study mode also assigns each participant an experiment condition at their first interview
+(`STUDY_FACTORS`, default question source x retrieval mode = 4 conditions), always the least-used one
+with ties broken by a shuffled order per block, and keeps it for all their interviews; participants are
+not told which. `python -m eval.study_status` shows how participants are spread over the conditions.
+
+Human ratings of real interview answers: export blind rating sheets, rate, and import them
+with `eval/rating_sheets.py` (see [docs/RATING.md](docs/RATING.md)).
+
 1. Collect answers and have at least two people rate each one on the rubric criteria.
    Save them as `eval/gold/<name>.csv` (see `eval/gold/sample_gold.csv` for the columns).
 2. Run the judge and compare with the humans:
 
 ```bash
 python -m eval.run_eval --gold eval/gold/my_gold.csv --samples 3 --label local-9b
-LLM_JUDGE_MODEL=groq/llama-3.3-70b-versatile python -m eval.run_eval --gold eval/gold/my_gold.csv --label groq-70b
+LLM_JUDGE_MODEL=groq/openai/gpt-oss-120b python -m eval.run_eval --gold eval/gold/my_gold.csv --label groq-120b
 ```
 
 Each run reports quadratic weighted kappa (with a bootstrap 95% CI), Spearman and MAE for

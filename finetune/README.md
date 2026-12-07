@@ -151,3 +151,16 @@ RTX 3060 Laptop (6 GB), 16 GB RAM with 2-4 GB free, native Windows, PyTorch 2.14
 
 Still needed: the teacher's data (`GROQ_API_KEY`), then training, export, and a comparison
 on the real human-rated answers.
+
+### First trained judge (8 December 2026)
+
+| | |
+|---|---|
+| Data | 400 examples (360 train, 40 validation, split by question); answers by gpt-oss-20b, scored by gpt-oss-120b (323) and, after its daily limit, qwen3.8-27b (77) |
+| Label consistency | 39 answers re-scored: 78.5% of criterion scores identical, 97.4% within one point |
+| Training | Qwen2.5-3B-Instruct, QLoRA r=16, 2 epochs, 90 steps, 22.7 minutes; train loss 0.685, validation loss 0.495 |
+| Peak GPU memory | 3.87 GB |
+| Export | GGUF Q4_K_M, 1.9 GB, registered as `ollama/interview-judge` (6 minutes) |
+| `try_judge.py` | valid JSON with every criterion 5/5; criteria scored differently 5/5; 6-13 s per answer |
+
+Not yet compared with human ratings; the app's judge stays unchanged until that comparison.

@@ -74,10 +74,10 @@ def test_cost_maths():
     cfg = load_config(env={"USD_TO_INR": "84"})
     assert cfg.usd_to_inr == 84.0
     assert cfg.cost_usd("ollama/qwen3.5:9b", 10_000, 10_000) == 0.0           # local: free
-    # groq/llama-3.3-70b-versatile: $0.59 per M input, $0.79 per M output
-    assert cfg.cost_usd("groq/llama-3.3-70b-versatile", 2_000, 1_000) == pytest.approx((2_000 * 0.59 + 1_000 * 0.79) / 1e6)
+    # groq/openai/gpt-oss-120b: $0.33 per M input, $0.71 per M output
+    assert cfg.cost_usd("groq/openai/gpt-oss-120b", 2_000, 1_000) == pytest.approx((2_000 * 0.33 + 1_000 * 0.71) / 1e6)
     assert cfg.cost_usd("openai/some-unpriced-model", 100, 100) is None      # unknown, not 0
-    assert cfg.cost_usd("groq/llama-3.1-8b-instant", None, None) == 0.0
+    assert cfg.cost_usd("groq/openai/gpt-oss-20b", None, None) == 0.0
 
 
 # ── summaries (pure) ─────────────────────────────────────────────────────────
@@ -114,7 +114,7 @@ def test_usage_summary_sums_tokens_and_known_costs():
 
 def test_langfuse_events_shape():
     t = tracing_module()
-    rec = CallRecord(role="judge", model="groq/llama-3.3-70b-versatile", provider="groq", prompt_tokens=900,
+    rec = CallRecord(role="judge", model="groq/openai/gpt-oss-120b", provider="groq", prompt_tokens=900,
                      completion_tokens=120, latency_ms=1500, ok=False, error="HTTP 500")
     trace, gen = t.langfuse_events(rec, {"session_id": "s-1", "user_id": "u-1", "turn_id": 7}, 0.0006)
     assert trace["type"] == "trace-create" and trace["body"]["id"] == "s-1" and trace["body"]["sessionId"] == "s-1"

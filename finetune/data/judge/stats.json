@@ -14,8 +14,8 @@
     "groq/qwen/qwen3.8-27b"
   ],
   "examples_by_judge": {
-    "groq/openai/gpt-oss-120b": 323,
-    "groq/qwen/qwen3.8-27b": 77
+    "groq/openai/gpt-oss-120b": 331,
+    "groq/qwen/qwen3.8-27b": 69
   },
   "rescore_agreement": {
     "answers": 39,
@@ -25,9 +25,9 @@
     "mean_abs_diff": 0.241,
     "all_criteria_identical": 0.385
   },
-  "requests_per_example": 1.05,
-  "teacher_calls_new": 63,
-  "teacher_calls_cached": 550,
+  "requests_per_example": 0.53,
+  "teacher_calls_new": 8,
+  "teacher_calls_cached": 605,
   "budget_today": {
     "openai/gpt-oss-20b": {
       "date": "2026-12-08",
@@ -35,22 +35,22 @@
       "tokens": 2908
     },
     "openai/gpt-oss-120b": {
-      "date": "2026-12-07",
-      "requests": 242,
-      "tokens": 286245
+      "date": "2026-12-08",
+      "requests": 4,
+      "tokens": 5074
     },
     "qwen/qwen3.8-27b": {
       "date": "2026-12-08",
-      "requests": 12,
-      "tokens": 13898
+      "requests": 0,
+      "tokens": 0
     }
   },
   "stopped": null,
-  "seconds": 1299,
+  "seconds": 14,
   "score_distribution": {
     "application": {
-      "1": 92,
-      "2": 30,
+      "1": 91,
+      "2": 31,
       "3": 90,
       "4": 17,
       "5": 86
@@ -58,22 +58,22 @@
     "clarity": {
       "1": 9,
       "2": 30,
-      "3": 65,
-      "4": 111,
+      "3": 63,
+      "4": 113,
       "5": 135
     },
     "correctness": {
       "1": 40,
       "2": 19,
-      "3": 49,
-      "4": 45,
-      "5": 162
+      "3": 47,
+      "4": 46,
+      "5": 163
     },
     "depth": {
-      "1": 55,
+      "1": 54,
       "2": 63,
-      "3": 95,
-      "4": 69,
+      "3": 97,
+      "4": 68,
       "5": 33
     },
     "judgement": {
@@ -98,11 +98,11 @@
       "5": 3
     },
     "relevance": {
-      "1": 30,
-      "2": 31,
+      "1": 29,
+      "2": 32,
       "3": 80,
-      "4": 34,
-      "5": 225
+      "4": 33,
+      "5": 226
     },
     "specificity": {
       "1": 21,

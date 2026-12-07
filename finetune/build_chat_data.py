@@ -41,7 +41,9 @@ if str(ROOT) not in sys.path:
 from pydantic import BaseModel  # noqa: E402
 
 from core.interviewer.policy import QuestionBank  # noqa: E402
-from core.interviewer.qgen import bank_examples, generate_question  # noqa: E402
+from core.interviewer.qgen import (  # noqa: E402
+    _QGenOut, bank_examples, check_question, clean_ack, pick_type, verify_grounding,
+)
 from core.llm.client import LLMError  # noqa: E402
 from core.rag.skills import load_skills, skill_gap  # noqa: E402
 
@@ -101,6 +103,22 @@ def plan_qgen(profiles: list[pf.Profile], answers: list[dict], seed: int = 5) ->
                           "examples": bank_examples(bank.questions, hit.skill.id, difficulty)})
     rng.shuffle(items)
     return items
+
+
+async def teacher_question(client, msgs, kwargs):
+    """The teacher's question for the app's prompt plus a teacher-only length note, checked
+    like the app's generate_question (one attempt; a rejected question is simply skipped)."""
+    from types import SimpleNamespace
+
+    out, _ = await client.chat_json("qgen", cd.teacher_qgen_messages(msgs), _QGenOut)
+    question = " ".join(out.question.split())
+    if check_question(question, kwargs["asked_questions"]):
+        return None
+    grounding, source = verify_grounding(out.grounding, resume_text=kwargs["resume_context"],
+                                         jd_text=kwargs["jd_context"])
+    return SimpleNamespace(question=question, type=pick_type(out.type, kwargs["question_type"]),
+                           grounding=grounding, grounding_source=source,
+                           ack=clean_ack(out.ack) if kwargs["previous_answer"].strip() else "")
 
 
 async def run(args) -> int:
@@ -172,9 +190,9 @@ async def run(args) -> int:
                                         question_type=it["qtype"], round_type=it["round"], asked=prior,
                                         examples=it["examples"], previous_answer=it["previous"],
                                         persona_id=it["persona"])
-                msgs = cd.qgen_messages(**kwargs)          # exactly what the teacher is asked
+                msgs = cd.qgen_messages(**kwargs)          # the app's prompt: the training input
                 try:
-                    g = await generate_question(big, **kwargs, role="qgen")
+                    g = await teacher_question(big, msgs, kwargs)
                 except DailyLimitReached as exc:
                     big_out = True
                     stopped = f"{args.teacher}: {exc}"

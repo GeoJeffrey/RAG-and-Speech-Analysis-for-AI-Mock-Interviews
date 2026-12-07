@@ -178,3 +178,15 @@ def rejection_report(rejected: Counter, kept: Counter) -> dict[str, Any]:
         out[kind] = {"kept": kept[kind], "rejected": total_rej,
                      "rejection_rate": round(total_rej / tried, 3) if tried else 0.0, "reasons": rej}
     return out
+
+
+# ── teacher-only guidance ─────────────────────────────────────────────────────
+# The app's question prompt sets no word limit, and the teacher tends to write long
+# questions. The teacher is asked with one extra line; the training example keeps the
+# app's prompt unchanged, so the small model learns to write short questions from it.
+TEACHER_QGEN_NOTE = ("\nKeep the question under 25 words: one short sentence a person can say in one breath, "
+                     "about one specific resume line or job requirement.")
+
+
+def teacher_qgen_messages(messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    return [{**messages[0], "content": messages[0]["content"] + TEACHER_QGEN_NOTE}, *messages[1:]]

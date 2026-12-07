@@ -102,3 +102,11 @@ def test_generated_profiles_are_checked_and_saved(tmp_path):
     path = tmp_path / "g.yaml"
     pf.save_generated([pf.usable_profile(spec, good)], path)
     assert pf.load_generated(path)[0].resume == PROFILE.resume.strip()
+
+
+def test_teacher_note_is_added_for_the_teacher_only():
+    msgs = cd.qgen_prompt(PROFILE, skill_name="Python", difficulty=2, question_type="technical", round_type="mixed",
+                          asked=[], examples=[], previous_answer="", persona_id=None)
+    teacher = cd.teacher_qgen_messages(msgs)
+    assert teacher[0]["content"].endswith(cd.TEACHER_QGEN_NOTE) and teacher[1] == msgs[1]
+    assert cd.TEACHER_QGEN_NOTE not in msgs[0]["content"]          # the training input stays the app's prompt

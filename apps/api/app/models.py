@@ -44,6 +44,9 @@ class User(Base):
     target_role: Mapped[str] = mapped_column(String(200), default="")
     level: Mapped[str] = mapped_column(String(50), default="fresher")
     consented_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Study consent (data/consent.md): which version was accepted, and when.
+    study_consent_version: Mapped[str | None] = mapped_column(String(40))
+    study_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

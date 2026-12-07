@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
 import { useRequireAuth } from "@/components/Nav";
-import { api, DocumentInfo, RoundType, skillLabel } from "@/lib/api";
+import { api, ApiError, DocumentInfo, RoundType, skillLabel } from "@/lib/api";
 
 const ROUNDS: { value: RoundType; label: string; hint: string }[] = [
   { value: "mixed", label: "Mixed", hint: "Technical and behavioural questions, like most first rounds." },
@@ -115,6 +115,13 @@ export default function NewSession() {
     return list;
   }, []);
 
+  // Research study: participants agree to the consent text before their first interview.
+  const toConsent = useCallback(() => router.replace("/consent?next=/sessions/new"), [router]);
+  useEffect(() => {
+    if (!ready) return;
+    api.study().then((s) => { if (s.enabled && !s.consented) toConsent(); }).catch(() => undefined);
+  }, [ready, toConsent]);
+
   useEffect(() => {
     if (!ready) return;
     load().then((list) => {
@@ -144,6 +151,7 @@ export default function NewSession() {
       const s = await api.startSession({ resume_id: resumeId, jd_id: jdId, role_title: role, round_type: round, max_questions: count });
       router.push(`/sessions/${s.session_id}/join`);
     } catch (e) {
+      if (e instanceof ApiError && e.status === 403 && e.message === "consent_required") { toConsent(); return; }
       setError(e instanceof Error ? e.message : "Could not start the interview.");
       setBusy(false);
     }

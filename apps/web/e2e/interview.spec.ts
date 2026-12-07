@@ -67,7 +67,7 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   // the live cues show a measured eye-contact percentage once MediaPipe has read some frames.
   await page.getByRole("button", { name: "Questions, notes and options" }).click();
   await page.getByLabel("Show live cues (pace, eye contact)").check();
-  await expect(page.getByLabel("Live cues")).toContainText(/Eye contact \d+%/, { timeout: 60_000 });
+  await expect(page.getByLabel("Live cues", { exact: true })).toContainText(/Eye contact \d+%/, { timeout: 60_000 });
   await page.getByRole("button", { name: "Questions, notes and options" }).click();
   // Panel round: the HR manager opens with a behavioural question.
   await expect(page.getByTestId("speaker")).toContainText("Arjun");

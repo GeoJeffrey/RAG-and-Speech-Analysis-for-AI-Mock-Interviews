@@ -201,3 +201,11 @@ def test_rate_limit_replies(tmp_path):
     long = _FakeTransport([LLMError("HTTP 429 from u: tokens per day (TPD): Please try again in 41m3s")])
     with pytest.raises(DailyLimitReached):
         asyncio.run(CachingTransport(long, tmp_path / "b", sleep=fake_sleep).post("u", {}, {"x": 2}, 1))
+
+
+def test_teacher_specific_fields_are_sent_and_part_of_the_cache_key(tmp_path):
+    inner = _FakeTransport([_reply("a")])
+    t = CachingTransport(inner, tmp_path, extra_body={"big": {"reasoning_effort": "low"}})
+    asyncio.run(t.post("u", {}, {"model": "big", "messages": []}, 1))
+    asyncio.run(t.post("u", {}, {"model": "big", "messages": []}, 1))     # cached: no second call
+    assert inner.bodies == [{"model": "big", "messages": [], "reasoning_effort": "low"}]

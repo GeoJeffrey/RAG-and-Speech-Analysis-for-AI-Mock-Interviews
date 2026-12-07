@@ -51,7 +51,7 @@ work in WSL2 (Ubuntu) with `bin/python` paths.
 
 ## 2. Build the judge data
 
-Needs `GROQ_API_KEY` in `.env` (the teacher is `groq/llama-3.3-70b-versatile`).
+Needs `GROQ_API_KEY` in `.env` (the teacher is `groq/openai/gpt-oss-120b`).
 
 ```bash
 python -m finetune.build_judge_data --plan     # questions, answers, calls, tokens, days
@@ -76,16 +76,18 @@ python -m finetune.build_judge_data            # run; rerun any time to resume
 per-minute limits, and the run stops cleanly when the day's budget is used up. Set the
 limits for your key in `.env`:
 
-| Variable | Default (Groq free tier, llama-3.3-70b) |
+| Variable | Default (Groq free tier, `openai/gpt-oss-120b`) |
 |---|---|
 | `TEACHER_RPM` | 30 requests/minute |
-| `TEACHER_TPM` | 12,000 tokens/minute |
-| `TEACHER_TPD` | 100,000 tokens/day |
+| `TEACHER_TPM` | 8,000 tokens/minute |
 | `TEACHER_RPD` | 1,000 requests/day |
+| `TEACHER_TPD` | 5,000,000 tokens/day (Groq does not report its daily token cap; the run stops when Groq says so) |
 
-A full run is about 5,800 calls and 9M tokens: around 90 days on the free tier, a few hours
-and a few dollars on a paid key. To get a usable set sooner on the free tier, use fewer
-answers per question (`--answers-per-question 5`) and fewer questions (`--max-questions`).
+The teacher is `groq/openai/gpt-oss-120b` with `reasoning_effort: low` (Groq retired
+Llama 3.3 70B). One judge call is about 550 tokens in and 350 out. A full run is about
+5,800 calls: at 1,000 requests a day, about 6 days on the free tier if Groq's daily token
+cap allows it, a few hours on a paid key. To get a usable set sooner, use fewer answers per
+question (`--answers-per-question 5`) or fewer questions (`--max-questions`).
 Training can start from whatever has been built, and continue when more data arrives.
 
 `--teacher` takes any `provider/model` from `config/models.yaml`. A local model works for

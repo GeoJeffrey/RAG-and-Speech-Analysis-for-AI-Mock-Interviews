@@ -42,7 +42,7 @@ DEFAULT_MODELS = (
     "base-3b=ollama/interview-judge-base",
     "finetuned-3b=ollama/interview-judge",
     "current-1.5b=ollama/qwen2.5:1.5b",
-    "groq-70b=groq/llama-3.3-70b-versatile",
+    "groq-120b=groq/openai/gpt-oss-120b",
 )
 
 

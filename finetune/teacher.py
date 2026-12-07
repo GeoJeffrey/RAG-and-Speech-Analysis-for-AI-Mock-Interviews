@@ -1,4 +1,4 @@
-"""The teacher model (an API model, by default groq/llama-3.3-70b-versatile),
+"""The teacher model (an API model, by default groq/openai/gpt-oss-120b),
 called through core/llm with three additions for building training data:
 
 - every response is cached on disk, keyed by the exact request, so a run can be
@@ -30,7 +30,10 @@ from core.llm.client import LLMClient, LLMError, Transport, default_transport
 from core.llm.config import ModelConfig, ModelRef, RoleConfig, load_config
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_TEACHER = "groq/llama-3.3-70b-versatile"
+DEFAULT_TEACHER = "groq/openai/gpt-oss-120b"
+# Extra request fields per teacher model. gpt-oss reasons before answering;
+# low effort keeps the reasoning (and the daily token budget) small.
+EXTRA_BODY = {"openai/gpt-oss-120b": {"reasoning_effort": "low"}, "openai/gpt-oss-20b": {"reasoning_effort": "low"}}
 DEFAULT_CACHE = ROOT / "finetune" / "cache"
 
 _sample: contextvars.ContextVar[int | None] = contextvars.ContextVar("teacher_sample", default=None)
@@ -65,15 +68,18 @@ def load_env() -> None:
 # ── budget ────────────────────────────────────────────────────────────────────
 @dataclass
 class Limits:
+    # Groq free tier for openai/gpt-oss-120b (read from its rate-limit headers): 1,000 requests
+    # a day and 8,000 tokens a minute. The daily token cap is not in the headers; the run stops
+    # when Groq says so. Raise these in .env for a paid key.
     requests_per_minute: int = 30
-    tokens_per_minute: int = 12_000
-    tokens_per_day: int = 100_000      # Groq free tier for llama-3.3-70b; raise for a paid key
+    tokens_per_minute: int = 8_000
+    tokens_per_day: int = 5_000_000
     requests_per_day: int = 1_000
 
     @classmethod
     def from_env(cls) -> "Limits":
         get = lambda name, default: int(os.getenv(name) or default)   # noqa: E731
-        return cls(get("TEACHER_RPM", 30), get("TEACHER_TPM", 12_000), get("TEACHER_TPD", 100_000),
+        return cls(get("TEACHER_RPM", 30), get("TEACHER_TPM", 8_000), get("TEACHER_TPD", 5_000_000),
                    get("TEACHER_RPD", 1_000))
 
 
@@ -151,8 +157,9 @@ class CachingTransport:
     MAX_SHORT_WAIT_S = 120   # a 429 asking for longer than this means: stop for today
 
     def __init__(self, inner: Transport, cache_dir: Path, budget: Budget | None = None,
-                 sleep=asyncio.sleep) -> None:
+                 sleep=asyncio.sleep, extra_body: dict[str, dict[str, Any]] | None = None) -> None:
         self.inner, self.cache_dir, self.budget, self.sleep = inner, cache_dir, budget, sleep
+        self.extra_body = extra_body or {}
         self.hits = self.misses = 0
 
     def _key(self, url: str, body: dict[str, Any]) -> Path:
@@ -161,6 +168,7 @@ class CachingTransport:
 
     async def post(self, url: str, headers: dict[str, str], body: dict[str, Any], timeout: float) -> dict[str, Any]:
         index = _sample.get()
+        body = {**body, **self.extra_body.get(body.get("model", ""), {})}
         if index is not None:
             body = {**body, "seed": index}
         path = self._key(url, body)
@@ -216,4 +224,5 @@ def teacher_client(model: str = DEFAULT_TEACHER, *, cache_dir: Path = DEFAULT_CA
     }
     config = ModelConfig(providers=base.providers, roles=roles, env=base.env, pricing=base.pricing)
     budget = Budget(limits or Limits.from_env(), cache_dir / "budget.json") if use_budget and provider.api_key_env else None
-    return LLMClient(config, transport=CachingTransport(transport or default_transport(), cache_dir, budget))
+    return LLMClient(config, transport=CachingTransport(transport or default_transport(), cache_dir, budget,
+                                                        extra_body=EXTRA_BODY))

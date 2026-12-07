@@ -117,11 +117,14 @@ export default function CallRoom() {
   useEffect(() => { camera.resetSignals(); }, [turn?.id, camera.resetSignals]);
   const [cue, setCue] = useState<{ eye: number | null; pace: number | null }>({ eye: null, pace: null });
   const lastPace = useRef<number | null>(null);
+  // Depend on the stable peekSignals, not the `camera` object: that is new on every render, and
+  // the clock re-renders every second, so the 2 s timer would be reset before it ever fired.
+  const { peekSignals } = camera;
   useEffect(() => {
     if (!cuesOn) return;
-    const t = setInterval(() => setCue({ eye: cameraOn ? camera.peekSignals().eye_contact_pct : null, pace: lastPace.current }), 2000);
+    const t = setInterval(() => setCue({ eye: cameraOn ? peekSignals().eye_contact_pct : null, pace: lastPace.current }), 2000);
     return () => clearInterval(t);
-  }, [cuesOn, cameraOn, camera]);
+  }, [cuesOn, cameraOn, peekSignals]);
   const recordedSeconds = useRef(0);
 
   const addExchange = (q: string, a: string) =>

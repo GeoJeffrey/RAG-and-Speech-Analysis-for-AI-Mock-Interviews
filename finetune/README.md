@@ -164,3 +164,63 @@ on the real human-rated answers.
 | `try_judge.py` | valid JSON with every criterion 5/5; criteria scored differently 5/5; 6-13 s per answer |
 
 Not yet compared with human ratings; the app's judge stays unchanged until that comparison.
+
+## The interviewer model (chat + question writing)
+
+One small model for every fast-path call, so only one model sits in GPU memory during an
+interview: writing questions (qgen), follow-up decisions, acknowledgements, and the panel
+personas' voices.
+
+```bash
+python -m finetune.build_chat_data          # Groq: gpt-oss-120b (questions, follow-ups), gpt-oss-20b (profiles, acks)
+finetune/.venv/Scripts/python -m finetune.train_chat
+finetune/.venv/Scripts/python -m finetune.export_ollama --adapter finetune/out/chat-1.5b/adapter --name interview-chat --base qwen2.5-1.5b --temperature 0.6
+finetune/.venv/Scripts/python -m finetune.export_ollama --base-only --name interview-chat-base --base qwen2.5-1.5b --temperature 0.6
+python -m eval.chat_compare                 # 20 held-out sessions, base vs fine-tuned
+```
+
+- **Profiles.** The 8 sample profiles plus ~100 fictional ones written by gpt-oss-20b
+  (`finetune/profiles.py`, saved in `finetune/data/profiles/generated.yaml`).
+  `qa-automation-fresher` and `data-analyst-fresher` are held out of all training and
+  used only for testing.
+- **Examples** (`finetune/chat_data.py`), in the app's exact prompts: about 320 questions
+  (one per required skill of a profile, random round type, a quarter in a panel persona's
+  voice, half with a previous answer so the acknowledgement field is trained too), 240
+  follow-up decisions on candidate answers of every quality (from the judge data), 240
+  acknowledgements.
+- **Filters** reject questions over 30 words, two-part questions (two '?' or "and also"),
+  questions whose grounding quote is not in the resume or JD, and acknowledgements that
+  praise, score, ask a question, run over 20 words or mention nothing from the answer.
+  `finetune/data/chat/stats.json` has the rejection rate per kind and reason.
+- **Comparison** (`eval/chat_compare.py`): question length, single-part rate, grounding
+  rate, relevance 1-5 rated by gpt-oss-120b, agreement with the teacher's follow-up
+  decisions, first-token time and tokens/s. The app switches `chat` and `qgen` to
+  `ollama/interview-chat` only if relevance and single-part rate are both higher and the
+  first token is at most 20% slower.
+
+## The embedding model
+
+```bash
+python -m finetune.build_embed_data          # Groq: gpt-oss-20b
+finetune/.venv/Scripts/python -m finetune.train_embed
+finetune/.venv/Scripts/python -m eval.retrieval_compare --model base=sentence-transformers/all-MiniLM-L6-v2 --model tuned=finetune/out/embed-minilm
+finetune/.venv/Scripts/python -m finetune.export_embed      # -> ollama/interview-embed
+python apps/api/reindex_embeddings.py                        # after switching LLM_EMBED_MODEL
+```
+
+- **Pairs** (`finetune/embed_data.py`): (JD requirement or interviewer question, the resume
+  line that answers it) plus a hard negative, another line of the same resume. The teacher
+  reads each profile once; every line number it returns is checked.
+- **Held out:** the same 2 sample profiles (`test.jsonl`), and one in five generated profiles
+  (`test_extra.jsonl`) so the test corpus has realistic distractors.
+- **Model:** the app's current `all-minilm` is all-MiniLM-L6-v2 (384 dimensions), fine-tuned
+  with MultipleNegativesRankingLoss in sentence-transformers. It keeps 384 dimensions, so the
+  local SQLite database needs only a re-embed. A Postgres deployment configured for 768
+  dimensions (`nomic-embed-text`, `EMBED_DIM` in `apps/api/app/models.py`) would need its
+  vector column changed first.
+- **Serving:** llama.cpp converts it to GGUF and Ollama serves it as `ollama/interview-embed`
+  through the same `/v1/embeddings` call.
+- **Comparison** (`eval/retrieval_compare.py`): recall@5 and MRR, dense only and hybrid with
+  BM25, base vs fine-tuned. Switched only if recall@5 improves.
+
+Whisper is not fine-tuned: see `docs/FUTURE_WORK.md`.

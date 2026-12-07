@@ -29,3 +29,11 @@ def test_pairs_are_checked_and_get_a_hard_negative_from_the_same_resume():
         assert p["positive"] == lines[tracker - 1]
         assert p["negative"] in lines and p["negative"] != p["positive"]
         assert p["profile"] == "backend-fresher"
+
+
+def test_one_in_five_generated_profiles_is_kept_for_testing():
+    from finetune.build_embed_data import embed_test_extra
+
+    assert embed_test_extra("gen-000") and embed_test_extra("gen-095")
+    assert not embed_test_extra("gen-001") and not embed_test_extra("backend-fresher")
+    assert sum(embed_test_extra(f"gen-{i:03d}") for i in range(100)) == 20

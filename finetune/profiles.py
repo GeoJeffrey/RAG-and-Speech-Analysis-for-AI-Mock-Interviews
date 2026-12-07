@@ -110,7 +110,8 @@ async def generate(client, n: int, have: list[Profile]) -> list[Profile]:
         if spec["id"] in done:
             continue
         try:
-            written, _ = await client.chat_json("chat", profile_messages(spec), _Written)
+            # A small max_tokens: Groq counts the whole allowance against the per-minute token limit.
+            written, _ = await client.chat_json("chat", profile_messages(spec), _Written, max_tokens=1200)
         except LLMError:
             continue
         p = usable_profile(spec, written)

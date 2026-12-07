@@ -142,9 +142,13 @@ class Budget:
 
 
 def estimate_tokens(body: dict[str, Any]) -> int:
-    """Rough prompt tokens (4 characters each) plus the output allowance."""
+    """Rough prompt tokens (4 characters each) plus the expected output: the
+    allowance, capped at 800. Groq counts what a call really uses (its 429
+    messages report the actual request), and the pacing is corrected to the
+    real usage after each call, so reserving a large max_tokens in full would
+    only slow the run down."""
     chars = sum(len(m.get("content") or "") for m in body.get("messages", []))
-    return chars // 4 + int(body.get("max_tokens") or 600)
+    return chars // 4 + min(int(body.get("max_tokens") or 600), 800)
 
 
 _RETRY_IN = re.compile(r"try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?", re.I)

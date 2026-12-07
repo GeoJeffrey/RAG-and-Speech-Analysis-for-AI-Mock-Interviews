@@ -53,6 +53,17 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
   the follow-up check and next question are planned in parallel. The browser speaks each
   sentence as soon as it arrives, so the interviewer starts talking before the reply is complete.
   If the socket cannot connect, the page falls back to plain HTTP requests.
+- **Live transcription.** While an answer is spoken, the server decodes the audio received so
+  far every second, finds pauses with Silero VAD, and transcribes each finished piece with the
+  final model (`WHISPER_MODEL`, default `small`) in a background thread. On `answer_end` only
+  the tail is left; the pieces are joined with their word times shifted to the answer's clock,
+  and if the join looks wrong (a failed piece, times out of order, audio that decoded
+  differently) one pass over the whole answer is used instead. Captions come from a smaller
+  model (`WHISPER_PARTIAL_MODEL`, default `base.en`) and are shown Meet-style: words that two
+  passes in a row agree on are solid and never change, the rest is grey. Captions are never
+  scored. Both passes get hotwords from the skills in the resume and job description
+  (`core/speech/vocabulary.py`), so "FastAPI" and "PostgreSQL" come out spelled right. Code:
+  `core/speech/streaming.py`.
 - **Microphone and camera.** One shared media layer (`apps/web/lib/media/`) opens the devices
   once on the join screen and shares the stream with the recorder, level meter, barge-in
   detector and MediaPipe. You can pick the microphone, camera and speaker (remembered). It
@@ -154,8 +165,11 @@ documents. Screenshots of every page are in `apps/web/screenshots/`.
   Set for example `LLM_JUDGE_MODEL` to the chat model, or put the judge on an API key.
 - Avoid reasoning-only builds for the `chat` and `qgen` roles: they write their reasoning
   before every reply, which is far too slow for a live turn.
-- faster-whisper runs on the CPU by default (`WHISPER_DEVICE=cpu`) so the GPU stays free for
-  the model; expect about 3 s to transcribe a 15 s answer with the `small` model.
+- faster-whisper runs on the CPU with int8 while the chat model runs in Ollama, so the GPU stays
+  free for it. With the chat model on an API, it uses the GPU (float16) when one is found.
+  `WHISPER_DEVICE` and `WHISPER_COMPUTE` override this. Because answers are transcribed at
+  their pauses while you talk, the wait after you stop is roughly the time for the last
+  piece, not the whole answer (see [docs/SPEECH_EVAL.md](docs/SPEECH_EVAL.md)).
 - Laptops throttle the GPU on battery or when hot; latency then rises sharply.
 
 ### Tests

@@ -11,13 +11,15 @@ client -> server
   {"type":"text_answer","text", <signals>}     a typed answer
   {"type":"interrupt"}                         the candidate cut the interviewer off
   {"type":"discard"}                           drop the audio chunks sent so far (recording was unusable)
+  {"type":"captions","on":bool}               live captions of the candidate on/off (on by default)
   {"type":"end"}                               end the interview now
   <signals> = eye_contact_pct, posture_score, fidget_index (all optional numbers)
 
 server -> client
   {"type":"turn","turn":{...TurnOut,"persona"},"progress":{asked,total}}
   {"type":"status","stage":"transcribing|thinking"}
-  {"type":"transcript","text"}
+  {"type":"partial","stable","tentative"}     live caption of the answer being spoken; `stable` only grows
+  {"type":"transcript","text"}                the final transcript (the one that is scored)
   {"type":"say_delta","text"[,"persona"]}  ...  {"type":"say_done"}   (persona: the next question's asker)
   {"type":"retry","message"}                  nothing usable was heard; the same question stays open
   {"type":"done","report_url"}
@@ -26,12 +28,17 @@ server -> client
 On each answer the acknowledgement is streamed from the chat model WHILE the
 follow-up check and the next question are planned, so the interviewer starts
 speaking before the next question is ready.
+
+While an answer is spoken, the audio is transcribed at its pauses in the
+background (core/speech/streaming.py), so on answer_end only the tail is left.
+Captions come from a smaller model and are never scored.
 """
 from __future__ import annotations
 
 import asyncio
 import json
 import logging
+import os
 import re
 import time
 import uuid
@@ -47,7 +54,7 @@ from ..jobs import enqueue
 from ..models import InterviewSession, Turn, User
 from ..security import decode_token, limiter
 from ..services import interview
-from ..services.speech import DIDNT_CATCH, heard_nothing, transcribe_answer
+from ..services.speech import DIDNT_CATCH, heard_nothing, session_hotwords, transcribe_answer
 from ..services.tracing import attributed
 from ..services.storage import storage
 from ..settings import get_settings
@@ -59,6 +66,36 @@ router = APIRouter(tags=["live"])
 AUTH_TIMEOUT_S = 10
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 CLOSE_UNAUTHORIZED, CLOSE_NOT_FOUND = 4401, 4404
+TICK_S = 1.0             # how often arriving audio is decoded, segmented and captioned
+
+_engine: Any = None      # the speech engine, created on first use; False when unavailable
+_warmed = False
+
+
+def make_engine():
+    """The streaming speech engine, or None when faster-whisper is missing or
+    WHISPER_STREAMING=0 (then each answer is transcribed in one pass)."""
+    global _engine, _warmed
+    if os.getenv("WHISPER_STREAMING", "1") == "0":
+        return None
+    if _engine is None:
+        try:
+            from core.speech.streaming import whisper_engine
+
+            _engine = whisper_engine()
+        except ImportError:
+            _engine = False
+    if _engine and not _warmed and hasattr(_engine, "warm"):
+        _warmed = True   # load both models now, not when the first answer arrives
+        asyncio.get_running_loop().run_in_executor(None, _warm, _engine)
+    return _engine or None
+
+
+def _warm(engine) -> None:
+    try:
+        engine.warm()
+    except Exception as exc:
+        log.warning("could not load the speech models: %s", exc)
 
 
 def _ms_since(started: float) -> int:
@@ -97,12 +134,64 @@ async def _authenticate(ws: WebSocket) -> uuid.UUID | None:
 
 
 class LiveInterview:
-    def __init__(self, ws: WebSocket, session_id: uuid.UUID, user_id: uuid.UUID) -> None:
+    def __init__(self, ws: WebSocket, session_id: uuid.UUID, user_id: uuid.UUID,
+                 hotwords: str | None = None) -> None:
         self.ws, self.session_id, self.user_id = ws, session_id, user_id
         self.audio = bytearray()
+        self.hotwords = hotwords
+        self.captions = True
+        self.stream = None          # StreamingTranscriber for the answer being spoken
+        self._ticker: asyncio.Task | None = None
+        self._send_lock = asyncio.Lock()
 
     async def send(self, kind: str, **fields: Any) -> None:
-        await self.ws.send_json({"type": kind, **fields})
+        async with self._send_lock:   # captions are sent from a background task too
+            await self.ws.send_json({"type": kind, **fields})
+
+    # ── audio while the candidate talks ─────────────────────────────────────
+    def add_audio(self, chunk: bytes) -> None:
+        self.audio.extend(chunk)
+        if self.stream is None and len(self.audio) == len(chunk):   # first chunk of an answer
+            engine = make_engine()
+            if engine is not None:
+                from core.speech.streaming import StreamingTranscriber
+
+                self.stream = StreamingTranscriber(engine, hotwords=self.hotwords, on_partial=self._partial,
+                                                   partials=self.captions)
+                self._ticker = asyncio.create_task(self._tick(self.stream))
+        if self.stream is not None:
+            self.stream.feed(chunk)
+
+    async def _tick(self, stream) -> None:
+        while not stream.closed:
+            await asyncio.sleep(TICK_S)
+            try:
+                await stream.step()
+            except Exception as exc:   # the final pass still works from the whole recording
+                log.warning("live transcription step failed: %s", exc)
+
+    async def _partial(self, stable: str, tentative: str) -> None:
+        if self.captions:
+            await self.send("partial", stable=stable, tentative=tentative)
+
+    def set_captions(self, on: bool) -> None:
+        self.captions = on
+        if self.stream is not None:
+            self.stream.partials = on
+
+    def take_stream(self):
+        """Stop the background work and hand over the stream (or None)."""
+        stream, self.stream = self.stream, None
+        if self._ticker is not None:
+            self._ticker.cancel()
+            self._ticker = None
+        if stream is not None:
+            stream.closed = True
+        return stream
+
+    def drop_audio(self) -> None:
+        self.audio.clear()
+        self.take_stream()
 
     async def done(self) -> None:
         await self.send("done", report_url=f"/sessions/{self.session_id}/report")
@@ -134,13 +223,23 @@ class LiveInterview:
             spoken, audio_key = None, None
             if text is None:
                 audio, self.audio = bytes(self.audio), bytearray()
+                stream = self.take_stream()
                 if not audio:
                     await self.send("error", message="No audio arrived. Check the microphone, or type your answer.")
                     return False
                 await self.send("status", stage="transcribing")
                 audio_key = storage.save(audio, ".webm", prefix=f"{self.user_id}/audio/{self.session_id}")
                 try:
-                    spoken = await transcribe_answer(str(storage.path(audio_key)))
+                    try:
+                        spoken = await transcribe_answer(str(storage.path(audio_key)), stream=stream,
+                                                         hotwords=self.hotwords)
+                    except ImportError:
+                        raise
+                    except Exception as exc:
+                        if stream is None:
+                            raise
+                        log.warning("segmented transcription failed (%s); one pass over the recording", exc)
+                        spoken = await transcribe_answer(str(storage.path(audio_key)), hotwords=self.hotwords)
                 except ImportError:
                     await self.send("error", message="Speech-to-text is not installed on the server; type your answer.")
                     return False
@@ -148,8 +247,11 @@ class LiveInterview:
                     log.warning("transcription failed: %s", exc)
                     await self.send("error", message="Could not transcribe that recording. Try again or type it.")
                     return False
-                log.info("answer audio: %d bytes, %.1f s, peak %.4f, transcribed in %d ms, %d words",
-                         len(audio), spoken.duration_s, spoken.peak, spoken.transcribe_ms, len(spoken.words))
+                log.info("answer audio: %d bytes, %.1f s, peak %.4f, %d words; %d segment(s), final transcript "
+                         "%d ms after answer_end, real-time factor %s%s",
+                         len(audio), spoken.duration_s, spoken.peak, len(spoken.words), spoken.segments,
+                         spoken.transcribe_ms, spoken.real_time_factor,
+                         f", fell back to one pass: {spoken.fell_back}" if spoken.fell_back else "")
                 if heard_nothing(spoken):
                     # Silence or a stray word: keep the same question open instead of
                     # submitting an empty answer (e.g. a microphone muted in Windows).
@@ -208,7 +310,8 @@ class LiveInterview:
             await enqueue("build_report", self.session_id)
             await self.done()
             return True
-        await self.ws.send_json(turn_event(next_turn, result["progress"]))
+        async with self._send_lock:
+            await self.ws.send_json(turn_event(next_turn, result["progress"]))
         return False
 
     async def end(self) -> None:
@@ -246,13 +349,15 @@ async def live(ws: WebSocket, session_id: uuid.UUID) -> None:
             return
         open_turn = await interview.current_turn(db, session_id) if session.status == "active" else None
         progress = await _progress(db, session)
+        hotwords = await session_hotwords(db, session) if open_turn is not None else None
 
-    live_interview = LiveInterview(ws, session_id, user_id)
+    live_interview = LiveInterview(ws, session_id, user_id, hotwords)
     try:
         if open_turn is None:
             await live_interview.done()
             await ws.close()
             return
+        make_engine()   # starts loading the speech models while the first question is read out
         await ws.send_json(turn_event(open_turn, progress))
         while True:
             message = await ws.receive()
@@ -260,10 +365,10 @@ async def live(ws: WebSocket, session_id: uuid.UUID) -> None:
                 return
             if message.get("bytes") is not None:
                 if len(live_interview.audio) + len(message["bytes"]) > MAX_AUDIO_BYTES:
-                    live_interview.audio.clear()
+                    live_interview.drop_audio()
                     await live_interview.send("error", message="That answer is too long to record; please keep it under a few minutes.")
                     continue
-                live_interview.audio.extend(message["bytes"])
+                live_interview.add_audio(message["bytes"])
                 continue
             try:
                 data = json.loads(message.get("text") or "")
@@ -276,7 +381,10 @@ async def live(ws: WebSocket, session_id: uuid.UUID) -> None:
             elif kind == "text_answer":
                 finished = await live_interview.answer(text=str(data.get("text", ""))[:10_000], signals=data)
             elif kind == "discard":
-                live_interview.audio.clear()
+                live_interview.drop_audio()
+                continue
+            elif kind == "captions":
+                live_interview.set_captions(bool(data.get("on", True)))
                 continue
             elif kind == "interrupt":
                 await live_interview.interrupt()
@@ -292,3 +400,5 @@ async def live(ws: WebSocket, session_id: uuid.UUID) -> None:
                 return
     except WebSocketDisconnect:
         return
+    finally:
+        live_interview.take_stream()

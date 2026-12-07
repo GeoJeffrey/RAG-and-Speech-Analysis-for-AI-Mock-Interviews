@@ -91,3 +91,11 @@ def api(tmp_path):
            "jobs": jobs, "engine": engine}
     asyncio.run(engine.dispose())
     os.environ.pop("AUDIO_RETENTION_DAYS", None)
+
+
+@pytest.fixture(autouse=True)
+def _no_real_speech_streaming(monkeypatch):
+    """Tests never load real Whisper models for live transcription; the
+    streaming tests use a fake engine instead (tests/fake_whisper.py)."""
+    monkeypatch.setenv("WHISPER_STREAMING", "0")
+    monkeypatch.setenv("WHISPER_MIN_SEGMENT_S", "3")   # the fake answers have 4 s pieces

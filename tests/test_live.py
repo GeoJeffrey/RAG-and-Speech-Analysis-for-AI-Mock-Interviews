@@ -182,7 +182,7 @@ def test_recorded_answer_is_transcribed_then_answered(api, monkeypatch):
 
     received = {}
 
-    async def fake_transcribe(path):
+    async def fake_transcribe(path, **_):
         received["bytes"] = Path(path).read_bytes()
         return SpokenAnswer(text=ANSWER, words=[{"word": "I", "start": 0.0, "end": 0.2},
                                                 {"word": "designed", "start": 0.2, "end": 0.7}],
@@ -366,7 +366,7 @@ def test_silent_recording_gets_a_retry_and_keeps_the_question_open(api, monkeypa
                     SpokenAnswer(text=ANSWER, peak=0.4, duration_s=8.0, transcribe_ms=900)])
     saved = []
 
-    async def fake_transcribe(path):
+    async def fake_transcribe(path, **_):
         saved.append(Path(path))
         return next(replies)
 
@@ -402,7 +402,7 @@ def test_http_audio_answer_with_silence_is_a_422(api, monkeypatch):
     import app.routers.sessions as sessions_router
     from app.services.speech import SpokenAnswer
 
-    async def silent(path):
+    async def silent(path, **_):
         return SpokenAnswer(text="", peak=0.0005, duration_s=5.0)
 
     monkeypatch.setattr(sessions_router, "transcribe_answer", silent)
@@ -411,3 +411,89 @@ def test_http_audio_answer_with_silence_is_a_422(api, monkeypatch):
     assert r.status_code == 422 and r.json()["detail"] == "I didn't catch that — check your mic and try again."
     state = tc.get(f"/sessions/{sid}", headers=headers).json()
     assert state["open_turn"] is not None and not any(t["answer_text"] for t in state["turns"])
+
+
+# ── live transcription while the answer is spoken ─────────────────────────────
+def _stream_answer(ws, pattern: str, every: int = 10, pause: float = 0.06):
+    for i in range(0, len(pattern), every):
+        ws.send_bytes(pattern[i:i + every].encode())
+        time.sleep(pause)
+
+
+def _fake_streaming(monkeypatch, engine):
+    import app.routers.live as live
+
+    monkeypatch.setattr(live, "make_engine", lambda: engine)
+    monkeypatch.setattr(live, "TICK_S", 0.02)
+    return live
+
+
+def test_spoken_answer_gets_live_captions_and_a_joined_final_transcript(api, monkeypatch):
+    from .fake_whisper import FakeEngine
+    from .test_streaming import PATTERN, SCRIPT, WORDS
+
+    tc, _ = api
+    token, headers, sid = _start(tc)
+    engine = FakeEngine(SCRIPT)
+    _fake_streaming(monkeypatch, engine)
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        _until(ws, "turn")
+        _stream_answer(ws, PATTERN)
+        ws.send_json({"type": "answer_end"})
+        event, before = _until(ws, "turn", "done")
+        partials = [e for e in before if e["type"] == "partial"]
+        assert partials, "no live captions were sent"
+        assert set(partials[0]) == {"type", "stable", "tentative"}
+        stables = [p["stable"] for p in partials]
+        assert all(b.startswith(a) for a, b in zip(stables, stables[1:]))    # stable text only grows
+        transcript = next(e for e in before if e["type"] == "transcript")
+        assert transcript["text"] == " ".join(WORDS)
+        assert len(engine.final_calls) >= 2                              # pieces were transcribed while talking
+        ws.send_json({"type": "end"})
+        _until(ws, "done")
+
+    report = _wait_for_report(tc, headers, sid)
+    first = report["turns"][0]
+    assert first["answer"] == " ".join(WORDS)                           # scored from the final pass
+    assert first["signals"]["fillers"].get("um") == 1                   # fillers kept in the scored text
+    assert first["signals"]["wpm"] > 0                                   # word timestamps were joined
+
+
+def test_captions_off_stops_partials_but_not_the_transcript(api, monkeypatch):
+    from .fake_whisper import FakeEngine
+    from .test_streaming import PATTERN, SCRIPT, WORDS
+
+    tc, _ = api
+    token, _, sid = _start(tc)
+    engine = FakeEngine(SCRIPT)
+    _fake_streaming(monkeypatch, engine)
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        _until(ws, "turn")
+        ws.send_json({"type": "captions", "on": False})
+        _stream_answer(ws, PATTERN)
+        ws.send_json({"type": "answer_end"})
+        _, before = _until(ws, "turn", "done")
+        assert not [e for e in before if e["type"] == "partial"]
+        assert engine.partial_calls == 0
+        assert {"type": "transcript", "text": " ".join(WORDS)} in before
+        ws.send_json({"type": "end"})
+        _until(ws, "done")
+
+
+def test_silence_streamed_live_still_gets_a_retry(api, monkeypatch):
+    from .fake_whisper import FakeEngine
+
+    tc, _ = api
+    token, _, sid = _start(tc)
+    _fake_streaming(monkeypatch, FakeEngine([]))
+    with tc.websocket_connect(f"/sessions/{sid}/live") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        _until(ws, "turn")
+        _stream_answer(ws, "." * 30)
+        ws.send_json({"type": "answer_end"})
+        event, _ = _until(ws, "retry")
+        assert event["message"] == "I didn't catch that — check your mic and try again."
+        ws.send_json({"type": "end"})
+        _until(ws, "done")

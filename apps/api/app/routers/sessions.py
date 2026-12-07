@@ -20,7 +20,7 @@ from ..security import current_user, llm_rate_limit
 from ..services import interview
 from ..services import tracing
 from ..services.llm import get_llm
-from ..services.speech import DIDNT_CATCH, heard_nothing, transcribe_answer
+from ..services.speech import DIDNT_CATCH, heard_nothing, session_hotwords, transcribe_answer
 from ..services.storage import storage
 from .documents import owned_document
 
@@ -106,7 +106,7 @@ async def answer_audio(session_id: uuid.UUID, background: BackgroundTasks, audio
     started = time.perf_counter()
     data = await audio.read()
     key = storage.save(data, suffix, prefix=f"{user.id}/audio/{session.id}")
-    spoken = await transcribe_answer(str(storage.path(key)))
+    spoken = await transcribe_answer(str(storage.path(key)), hotwords=await session_hotwords(db, session))
     log.info("answer audio: %d bytes, %.1f s, peak %.4f, transcribed in %d ms, %d words",
              len(data), spoken.duration_s, spoken.peak, spoken.transcribe_ms, len(spoken.words))
     if heard_nothing(spoken):   # keep the question open rather than store an empty answer

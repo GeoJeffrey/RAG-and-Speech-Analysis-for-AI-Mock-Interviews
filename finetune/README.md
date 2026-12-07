@@ -156,7 +156,7 @@ on the real human-rated answers.
 
 | | |
 |---|---|
-| Data | 400 examples (360 train, 40 validation, split by question); answers by gpt-oss-20b, scored by gpt-oss-120b (323) and, after its daily limit, qwen3.8-27b (77) |
+| Data | 400 examples (360 train, 40 validation, split by question); answers by gpt-oss-20b, scored by gpt-oss-120b (331) and, after its daily limit, qwen3.8-27b (69) |
 | Label consistency | 39 answers re-scored: 78.5% of criterion scores identical, 97.4% within one point |
 | Training | Qwen2.5-3B-Instruct, QLoRA r=16, 2 epochs, 90 steps, 22.7 minutes; train loss 0.685, validation loss 0.495 |
 | Peak GPU memory | 3.87 GB |

@@ -47,7 +47,7 @@ RATINGS_DIR = ROOT / "eval" / "ratings"
 SHEET_COLUMNS = ["rater_id", "item_id", "question_type", "question", "answer", "criterion",
                  "what_it_means", "anchors", "score", "comment"]
 KEY_COLUMNS = ["item_id", "session_id", "turn_id", "seq", "is_followup", "question_type", "question", "answer",
-               "question_source", "retrieval_mode", "judge_mode", "policy", "round_type", "started_at"]
+               "question_source", "retrieval_mode", "judge_mode", "policy", "round_type", "study_condition", "started_at"]
 RATING_COLUMNS = ["item_id", "question_type", "question", "answer", "rater_id", "criterion", "score", "comment"]
 
 
@@ -80,7 +80,8 @@ async def collect(db: Any, sessions: int | None = None, since: datetime | None =
                 "is_followup": t.is_followup, "question_type": t.question_type, "question": t.question_text,
                 "answer": t.answer_text.strip(), "question_source": t.question_source,
                 "retrieval_mode": s.retrieval_mode, "judge_mode": s.judge_mode, "policy": s.policy,
-                "round_type": s.round_type, "started_at": s.started_at.isoformat() if s.started_at else "",
+                "round_type": s.round_type, "study_condition": s.study_condition or "",
+                "started_at": s.started_at.isoformat() if s.started_at else "",
             })
     return items
 

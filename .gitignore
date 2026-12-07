@@ -46,3 +46,4 @@ eval/speech/
 # Fine-tuning: teacher cache and model outputs stay local
 finetune/cache/
 finetune/out/
+unsloth_compiled_cache/

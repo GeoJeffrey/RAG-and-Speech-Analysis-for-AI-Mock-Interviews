@@ -209,6 +209,9 @@ Study mode also assigns each participant an experiment condition at their first 
 with ties broken by a shuffled order per block, and keeps it for all their interviews; participants are
 not told which. `python -m eval.study_status` shows how participants are spread over the conditions.
 
+Human ratings of real interview answers: export blind rating sheets, rate, and import them
+with `eval/rating_sheets.py` (see [docs/RATING.md](docs/RATING.md)).
+
 1. Collect answers and have at least two people rate each one on the rubric criteria.
    Save them as `eval/gold/<name>.csv` (see `eval/gold/sample_gold.csv` for the columns).
 2. Run the judge and compare with the humans:

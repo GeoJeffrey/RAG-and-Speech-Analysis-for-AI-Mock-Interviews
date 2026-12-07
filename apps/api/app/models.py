@@ -94,6 +94,8 @@ class InterviewSession(Base):
     # questions only (RQ1 baseline). Sessions from before this switch were bank sessions (migration 0003).
     question_source: Mapped[str] = mapped_column(String(20), default="generated",
                                                  server_default="generated")                         # generated | bank
+    # Study mode: the participant's assigned condition, e.g. "question_source=bank;retrieval_mode=hybrid".
+    study_condition: Mapped[str | None] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(20), default="active")   # active | scoring | completed
     skill_gap: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     skill_state: Mapped[dict[str, Any] | None] = mapped_column(JSON)    # SkillModel snapshot
@@ -222,3 +224,11 @@ class ModelCall(Base):
     ok: Mapped[bool] = mapped_column(Boolean, default=True)
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class StudyAssignment(Base):
+    """The experiment condition a study participant was assigned (once, at their first interview)."""
+    __tablename__ = "study_assignments"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    condition: Mapped[str] = mapped_column(String(200), index=True)
+    assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

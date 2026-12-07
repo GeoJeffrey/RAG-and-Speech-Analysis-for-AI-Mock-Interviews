@@ -18,7 +18,7 @@ from ..models import InterviewSession, ModelCall, Turn, TurnScore, TurnSignals, 
 from ..settings import get_settings
 from ..schemas import AnswerIn, AnswerOut, SessionCreateIn, SessionStartOut, SessionSummary, TurnOut
 from ..security import current_user, llm_rate_limit
-from ..services import interview
+from ..services import interview, study
 from ..services import tracing
 from ..services.llm import get_llm
 from ..services.speech import DIDNT_CATCH, heard_nothing, session_hotwords, transcribe_answer
@@ -52,8 +52,15 @@ async def owned_session(db: AsyncSession, user: User, session_id: uuid.UUID, *, 
 async def create_session(body: SessionCreateIn, user: User = Depends(llm_rate_limit),
                          db: AsyncSession = Depends(get_db)) -> SessionStartOut:
     settings = get_settings()
-    if settings.study_mode and user.study_consent_version != settings.consent_version:
-        raise HTTPException(403, "consent_required")
+    switches = {"policy": body.policy, "retrieval_mode": body.retrieval_mode, "judge_mode": body.judge_mode,
+                "question_source": body.question_source}
+    condition = None
+    if settings.study_mode:
+        if user.study_consent_version != settings.consent_version:
+            raise HTTPException(403, "consent_required")
+        # The participant's assigned condition decides the experiment switches, not the browser.
+        condition = await study.assignment_for(db, user, study.parse_factors(settings.study_factors))
+        switches.update(study.as_switches(condition))
     resume = await owned_document(db, user, body.resume_id)
     jd = await owned_document(db, user, body.jd_id)
     if resume.kind != "resume" or jd.kind != "jd":
@@ -62,8 +69,8 @@ async def create_session(body: SessionCreateIn, user: User = Depends(llm_rate_li
         raise HTTPException(409, "Documents are still being processed; try again in a few seconds.")
     session, first = await interview.start_session(
         db, user_id=user.id, resume=resume, jd=jd, round_type=body.round_type,
-        max_questions=body.max_questions, role_title=body.role_title or user.target_role, policy=body.policy,
-        retrieval_mode=body.retrieval_mode, judge_mode=body.judge_mode, question_source=body.question_source,
+        max_questions=body.max_questions, role_title=body.role_title or user.target_role, **switches,
+        study_condition=condition,
     )
     return SessionStartOut(session_id=session.id, skill_gap=session.skill_gap or {}, first_turn=_turn_out(first))
 

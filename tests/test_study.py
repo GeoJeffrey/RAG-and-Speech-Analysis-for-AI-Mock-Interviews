@@ -93,3 +93,70 @@ def test_a_new_consent_version_asks_again(tmp_path, monkeypatch):
         monkeypatch.setattr(get_settings(), "consent_version", "study-v2")
         assert tc.get("/study", headers=headers).json()["consented"] is False
         assert tc.post("/sessions", headers=headers, json=body).status_code == 403
+
+
+# ── balanced assignment ──
+def test_conditions_cross_the_factors():
+    from app.services.study import as_switches, conditions, parse_factors
+
+    cs = conditions(parse_factors("question_source,retrieval_mode"))
+    assert cs == ["question_source=generated;retrieval_mode=hybrid", "question_source=generated;retrieval_mode=none",
+                  "question_source=bank;retrieval_mode=hybrid", "question_source=bank;retrieval_mode=none"]
+    assert as_switches(cs[3]) == {"question_source": "bank", "retrieval_mode": "none"}
+    with pytest.raises(ValueError):
+        parse_factors("colour")
+
+
+def test_assignment_stays_balanced_and_fills_gaps_after_a_withdrawal():
+    from collections import Counter
+
+    from app.services.study import conditions, next_condition
+
+    cs = conditions(["question_source", "retrieval_mode"])
+    counts: Counter = Counter()
+    order = []
+    for _ in range(12):
+        c = next_condition(counts, cs)
+        counts[c] += 1
+        order.append(c)
+    assert set(counts.values()) == {3}                                  # 12 participants, 4 conditions
+    assert all(len(set(order[i:i + 4])) == 4 for i in range(0, 12, 4))  # every block of 4 covers all
+    assert order[:4] != cs                                              # not simply the fixed order
+    counts[order[5]] -= 1                                               # someone withdrew
+    assert next_condition(counts, cs) == order[5]                       # the gap is filled first
+
+
+def test_participants_get_balanced_conditions_and_keep_theirs(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch, study=True) as tc:
+        seen = []
+        for n in range(4):
+            headers, body = _participant(tc, f"s{n}@example.com")
+            tc.post("/study/consent", headers=headers, json={"version": "study-v1", "agree": True})
+            # The browser asks for other switches; the assigned condition wins.
+            r = tc.post("/sessions", headers=headers, json={**body, "retrieval_mode": "none", "question_source": "bank"})
+            assert r.status_code == 201
+            sid = r.json()["session_id"]
+            seen.append(sid)
+            if n == 0:   # a second interview keeps the participant's condition
+                again = tc.post("/sessions", headers=headers, json=body).json()["session_id"]
+                seen.append(again)
+        import asyncio
+
+        from sqlalchemy import select
+
+        from app.db import SessionLocal
+        from app.models import InterviewSession
+
+        async def rows():
+            async with SessionLocal() as db:
+                return {str(s.id): s for s in (await db.execute(select(InterviewSession))).scalars().all()}
+
+        sessions = tc.portal.call(rows)
+        conds = [sessions[s].study_condition for s in seen]
+        assert conds[0] == conds[1]                                     # same participant, same condition
+        assert len(set(conds[1:])) == 4                                 # 4 participants, 4 conditions
+        for s in seen:
+            sw = dict(p.split("=") for p in sessions[s].study_condition.split(";"))
+            assert sessions[s].question_source == sw["question_source"]
+            assert sessions[s].retrieval_mode == sw["retrieval_mode"]
+        assert "condition" not in tc.get("/study", headers=headers).json()   # participants are not told

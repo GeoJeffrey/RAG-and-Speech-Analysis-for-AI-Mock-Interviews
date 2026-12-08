@@ -1,0 +1,22 @@
+{
+  "train": 1308,
+  "test": 16,
+  "test_extra": 289,
+  "train_profiles": 84,
+  "test_profiles": [
+    "data-analyst-fresher",
+    "qa-automation-fresher"
+  ],
+  "by_kind": {
+    "jd_requirement": 322,
+    "question": 518,
+    "requirement": 468
+  },
+  "failed_profiles": 0,
+  "teacher": "groq/openai/gpt-oss-20b",
+  "key_slots": {
+    "1": 324,
+    "2": 1289
+  },
+  "stopped": null
+}

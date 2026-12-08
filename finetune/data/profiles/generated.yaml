@@ -1,0 +1,3955 @@
+profiles:
+- id: gen-000
+  role: Backend Engineer
+  level: fresher
+  resume: '# Arjun Patel
+
+    Graduated in Computer Science Engineering from BMS College of Engineering, Mysuru.
+
+    ## Skills
+
+    Java, Spring Boot, REST APIs, MySQL, Git, Docker
+
+    ## Experience
+
+    - Developed a RESTful microservice in Spring Boot to process 10,000+ daily transactions, reducing response time by 30%.
+
+    - Implemented MySQL schema for user management with ACID compliance, supporting 50,000 concurrent users.
+
+    - Containerized application with Docker and deployed on AWS ECS, achieving 99.9% uptime.
+
+    - Created unit tests using JUnit, covering 85% of codebase.
+
+    - Integrated Swagger UI for API documentation, enhancing developer onboarding speed.
+
+    - Configured CI/CD pipeline with GitHub Actions, reducing deployment cycle from 2 hours to 30 minutes.
+
+    - Authenticated users via JWT, enforcing role-based access control.
+
+    - Optimized database queries, cutting average latency from 120ms to 45ms.'
+  jd: 'Backend Engineer (Fresher)
+
+    Requirements:
+
+    - Strong foundation in Java and Spring Boot
+
+    - Experience with RESTful API design
+
+    - Working knowledge of relational databases (MySQL/PostgreSQL)
+
+    - Familiarity with version control (Git)
+
+    - Basic understanding of containerization (Docker)
+
+    - Good communication and problem-solving skills
+
+
+    Responsibilities:
+
+    - Design and develop backend services for new product features.
+
+    - Collaborate with frontend and product teams to integrate APIs.
+
+    - Write unit and integration tests, ensuring high code quality.
+
+    - Participate in code reviews and contribute to continuous improvement.
+
+    Nice to have:
+
+    - Exposure to cloud platforms like AWS or Azure
+
+    - Knowledge of message queues (Kafka/RabbitMQ)'
+- id: gen-001
+  role: Frontend Developer
+  level: junior
+  resume: '# Ravi Kumar
+
+    Front-end Engineer with 2 years experience building responsive web apps for e-commerce and SaaS platforms.
+
+    ## Skills
+
+    JavaScript, React, HTML, CSS, TypeScript, Git, REST APIs
+
+    ## Projects
+
+    - **ShopEase** – Built a React SPA using Redux and Material‑UI; increased checkout conversion by 18% for 50k monthly users.
+
+    - **Taskify** – Developed a TypeScript‑based task manager; reduced page load time by 25% (from 1.2s to 0.9s) using code‑splitting.
+
+    - **WeatherNow** – Created a vanilla JS widget; served 10k daily users on 3 different sites.
+
+    ## Experience
+
+    - **Frontend Developer, XYZ Solutions, Bengaluru** – 2023‑Present; implemented responsive components in React; collaborated
+    with designers to improve UI consistency.
+
+    - **Junior Web Developer, ABC Pvt Ltd, Mysuru** – 2021‑2023; built reusable UI libraries; wrote unit tests with Jest,
+    achieving 80% coverage.'
+  jd: 'Frontend Developer (Junior)
+
+    Requirements:
+
+    - Strong grasp of JavaScript, HTML, CSS
+
+    - Experience with React and component libraries
+
+    - Familiarity with RESTful APIs
+
+    - Git workflow knowledge
+
+    - Basic TypeScript usage
+
+    Work: Design and develop interactive UI components for our e-commerce platform. Collaborate with backend and design teams
+    to deliver high‑quality features.
+
+    Nice to have: Experience with Storybook and automated visual regression testing.'
+- id: gen-002
+  role: Full Stack Developer
+  level: fresher
+  resume: '# Arjun Patel
+
+    Fresh graduate with B.Tech in Computer Science, 7.8 CGPA, internship at a fintech startup.
+
+    ## Skills
+
+    JavaScript, Python, React, Node.js, MongoDB, REST, Git
+
+    ## Projects
+
+    * **Expense Tracker** – Built a MERN stack web app; handled 200+ daily users, reduced data retrieval time by 35% using
+    indexing.
+
+    * **Chatbot Prototype** – Implemented NLP with Python’s NLTK; achieved 85% intent recognition on test set.
+
+    * **E‑commerce Demo** – Developed responsive UI in React, integrated Stripe API; simulated 50 transactions per month.
+
+    ## Experience
+
+    Intern – FinTech Solutions, Kolkata (Jun‑Aug 2023) – Developed REST APIs in Node.js, automated data migration scripts,
+    improved load time by 22%.'
+  jd: 'Full Stack Developer (Fresher)
+
+    Requirements: JavaScript, React, Node.js, MongoDB, REST APIs, Git, Problem‑solving skills
+
+    Work: Build and maintain end‑to‑end web applications, collaborate with cross‑functional teams, contribute to code reviews.
+
+    Nice to have: Experience with Docker or AWS, knowledge of TypeScript.'
+- id: gen-003
+  role: Data Analyst
+  level: junior
+  resume: '# Arjun Raghavan
+
+    Graduated B.Tech in Computer Science from NIT Tiruchirappalli, 2023.
+
+    ## Skills
+
+    Python, SQL, Power BI, Excel, Tableau, R, JavaScript, Git, Data Visualization, Machine Learning
+
+    ## Projects
+
+    - **Sales Forecast Dashboard** – Built a Power BI dashboard using Python and SQL to visualize monthly sales for 50+ retail
+    outlets, reducing reporting time from 4 days to 2 hours.
+
+    - **Customer Churn Model** – Developed an XGBoost model in Python, achieving 87% accuracy on 12,000 customer records;
+    presented findings to product team.
+
+    - **Data Cleaning Pipeline** – Created an automated ETL pipeline in Airflow that cleans and normalizes 15 GB of raw data
+    daily, cutting manual effort by 70%.
+
+    - **Interactive Geo-Analytics** – Designed a Tableau map visualizing delivery times across 200+ cities, enabling logistics
+    team to reduce delays by 12%.
+
+    - **SQL Performance Tuning** – Optimized 10 complex queries for the billing database, improving response time from 12
+    seconds to 1.5 seconds.
+
+    ## Experience
+
+    - **Data Analyst Intern**, TechWave Solutions, Mysuru (Jun–Aug 2023) – Assisted in data extraction, cleaning, and reporting
+    for 5 client projects; collaborated with senior analysts on dashboard development.
+
+    - **Research Assistant**, NIT Tiruchirappalli (Jan–May 2023) – Conducted statistical analysis of sensor data using R,
+    contributing to a publication on IoT anomaly detection.
+
+    - **Volunteer Data Coordinator**, Mysuru Women’s Tech Club (Sep 2022–Dec 2022) – Managed a dataset of 3,000+ event participants,
+    generating insights on attendance trends.'
+  jd: 'Data Analyst (Junior) – Mysuru
+
+    Requirements:
+
+    - Proficient in Python and SQL
+
+    - Experience with Power BI or Tableau
+
+    - Strong data cleaning and ETL skills
+
+    - Good communication and teamwork
+
+    - Knowledge of Excel advanced functions
+
+    Work: Analyze business data, build dashboards, and support decision making. Join a dynamic team focused on data-driven
+    product improvements.
+
+    Nice to have: Familiarity with R or JavaScript for data visualization.'
+- id: gen-004
+  role: Data Engineer
+  level: junior
+  resume: '# Arjun Mehta
+
+    B.Tech. in Computer Science, Anna University, 2023.
+
+    ## Skills
+
+    Python, SQL, Hadoop, Spark, Airflow, AWS, Pandas, ETL
+
+    ## Projects
+
+    - Designed a data pipeline using Python and Airflow to ingest 50,000 daily logs from IoT devices, reducing processing
+    time by 35%.
+
+    - Developed an ETL process in Spark on AWS EMR that cleaned and aggregated 200GB of sales data, enabling real‑time dashboards.
+
+    - Implemented data quality checks in Pandas, catching 12 anomalies per month and improving data reliability.
+
+    - Created a Hive data warehouse schema for a telecom client, supporting 5 analytical queries per minute.
+
+    - Automated backups with AWS S3 and lifecycle policies, saving 20% on storage costs.'
+  jd: 'Data Engineer (Junior) – Chennai
+
+    Requirements:
+
+    - Proficiency in Python and SQL
+
+    - Experience with ETL tools and data pipelines
+
+    - Familiarity with Hadoop/Spark ecosystem
+
+    - Knowledge of AWS services (EMR, S3)
+
+    - Strong problem‑solving and documentation skills
+
+    Work:
+
+    Build and maintain data pipelines that ingest, transform, and store large datasets for analytics.
+
+    Nice to have:
+
+    Experience with Airflow and data quality frameworks.'
+- id: gen-005
+  role: Machine Learning Engineer
+  level: intern
+  resume: '# Arun Kumar
+
+    B.Tech in Computer Science (2023) – XYZ University, Bhubaneswar
+
+    ## Skills
+
+    Python, scikit-learn, TensorFlow, Pandas, SQL, Git, Docker
+
+    ## Projects
+
+    - **Sentiment Analysis App** – Built a Flask API using scikit-learn to classify movie reviews; achieved 85% accuracy on
+    10k dataset.
+
+    - **Sales Forecasting Model** – Developed a time‑series model in TensorFlow; reduced forecasting error by 12% for 200k
+    monthly sales records.
+
+    - **Image Classification** – Trained a CNN on CIFAR‑10 using TensorFlow; improved top‑1 accuracy from 70% to 78%.
+
+    - **Data Pipeline** – Created an Airflow DAG to extract, transform and load 5GB of e‑commerce logs into Snowflake.
+
+    - **GitOps Demo** – Automated model deployment with Docker and GitHub Actions, cutting release cycle from 3 days to 1
+    hour.'
+  jd: 'Machine Learning Engineer Intern
+
+    Requirements: Python, scikit-learn, TensorFlow, Pandas, SQL, Git, Docker
+
+    You will build and deploy ML models for customer behavior analytics and improve model performance.
+
+    Nice to have: experience with Kubernetes and cloud services (AWS, GCP).'
+- id: gen-006
+  role: DevOps Engineer
+  level: junior
+  resume: '# Ananya Banerjee
+
+    Bachelor of Engineering in Computer Science, 2023, Jadavpur University, Kolkata
+
+    ## Skills
+
+    AWS, Docker, Kubernetes, Terraform, CI/CD, Bash, Git
+
+    ## Experience
+
+    **DevOps Engineer Intern**, TechNest Solutions, Kolkata (Jan 2024 – Apr 2024)
+
+    - Automated deployment pipeline using Jenkins and Docker, reducing release cycle from 48h to 12h.
+
+    - Configured AWS EKS cluster with 5 microservices, achieving 99.9% uptime.
+
+    - Implemented Terraform scripts for infrastructure provisioning, cutting setup time by 70%.
+
+    - Monitored application health with Prometheus and Grafana, alerting on 30% traffic spikes.
+
+    - Collaborated with developers to containerize legacy Java app, improving build speed by 40%.
+
+    **System Administrator**, College IT Dept., Jadavpur University (Jun 2022 – Aug 2023)
+
+    - Managed Linux servers (Ubuntu 20.04), handling 200+ user accounts and 50+ applications.
+
+    - Automated backup and patching scripts, reducing downtime to <1h.
+
+    - Set up VPN and firewall rules for secure remote access, boosting security compliance.
+
+    - Trained 50+ faculty members on basic DevOps concepts and tools.
+
+    ## Projects
+
+    - **CI/CD Pipeline for E-commerce Platform**: Built end‑to‑end pipeline with GitHub Actions, Docker, and Kubernetes; cut
+    deployment time by 60%.
+
+    - **Infrastructure Monitoring Dashboard**: Developed Grafana dashboards for real‑time metrics on AWS CloudWatch, enabling
+    proactive issue detection.
+
+    - **Auto‑Scaling Service**: Scripted Kubernetes horizontal pod autoscaler; handled traffic spikes up to 5x during sales.'
+  jd: 'DevOps Engineer (Junior)
+
+
+    Requirements:
+
+    - Proficiency with AWS services (EC2, EKS, S3)
+
+    - Experience with Docker and Kubernetes
+
+    - Terraform or CloudFormation knowledge
+
+    - CI/CD pipeline design (Jenkins, GitHub Actions)
+
+    - Bash scripting and Git
+
+    - Basic monitoring with Prometheus/Grafana
+
+
+    You will build and maintain scalable infrastructure for our microservices platform, automate deployments, and ensure high
+    availability.
+
+
+    Nice to have:
+
+    - Familiarity with Azure or GCP
+
+    - Helm chart development
+
+    - Security hardening (IAM, VPC, Network Policies)'
+- id: gen-007
+  role: Cloud Engineer
+  level: junior
+  resume: "# Ramesh Kumar\nBachelor’s in Computer Science, Coimbatore Institute of Technology, 2021\n## Skills\nAWS, Azure,\
+    \ Docker, Terraform, Python, Linux, SQL\n## Projects\n- **Serverless Image Resizer** – Implemented AWS Lambda in Python,\
+    \ reduced image processing time by 40% for 10,000+ users.\n- **Infrastructure as Code** – Built Terraform scripts for\
+    \ 5 VMs in Azure, cut provisioning time from 30 mins to 5 mins.\n- **CI/CD Pipeline** – Configured GitHub Actions with\
+    \ Docker, automated deployment to AWS ECS, decreased release cycle by 25%.\n- **Monitoring Dashboard** – Set up Prometheus\
+    \ and Grafana, monitored 20+ microservices, decreased downtime by 15%.\n- **Cost Optimization** – Analyzed cloud spend,\
+    \ identified idle resources, saved 12% annual cost.\n## Experience\n- **Cloud Intern**, TechNova Solutions, Coimbatore\
+    \ (Jun‑2023 – Aug‑2023)\n  - Deployed Docker containers on AWS ECS, handled 3,000+ concurrent requests.\n  - Wrote Bash\
+    \ scripts for automated backups, reduced backup time by 30%.\n  - Collaborated with DevOps team to migrate legacy app\
+    \ to Azure Kubernetes Service.\n- **Research Assistant**, CITU Cloud Lab, Coimbatore (Jan‑2022 – May‑2023)\n  - Managed\
+    \ virtual labs using OpenStack, served 200 students weekly.\n  - Documented best practices for secure cloud configurations.\n\
+    - **Freelance DevOps Consultant**, Remote (Sep‑2021 – Dec‑2021)\n  - Configured CI/CD for 4 startups, achieved 99.9% uptime.\n\
+    \  - Provided training on Docker and Kubernetes fundamentals."
+  jd: 'Cloud Engineer (Junior)
+
+    Requirements:
+
+    - Proficiency in AWS or Azure
+
+    - Experience with Docker containers
+
+    - Basic scripting in Python or Bash
+
+    - Familiarity with Terraform
+
+    - Linux system administration
+
+    Work involves setting up and managing cloud infrastructure, automating deployments, and ensuring high availability.
+
+    Nice to have:
+
+    - Knowledge of Kubernetes
+
+    - Cost‑optimization skills'
+- id: gen-008
+  role: Site Reliability Engineer
+  level: intern
+  resume: '# Arjun Rao
+
+    A recent Computer Science graduate from Osmania University with 6 months internship experience at a cloud services startup.
+
+    ## Skills
+
+    Python, Kubernetes, Docker, Terraform, Prometheus, Grafana, Bash, Git
+
+    ## Projects
+
+    - **Microservice Deployment** – Containerized 4 microservices using Docker, deployed on a Kubernetes cluster of 3 nodes,
+    reducing deployment time from 12 min to 2 min.
+
+    - **Infrastructure as Code** – Created Terraform scripts to provision 20+ EC2 instances and RDS databases; automated provisioning
+    in 5 minutes.
+
+    - **Monitoring Dashboard** – Built Prometheus and Grafana dashboards tracking CPU, memory, and latency for 1000+ concurrent
+    users, decreasing alert noise by 30 %.
+
+    - **CI/CD Pipeline** – Implemented GitHub Actions workflow to run unit tests, linting, and automated Docker builds, achieving
+    90 % code coverage.
+
+    - **Chaos Engineering Demo** – Simulated pod failures in a test cluster and verified auto‑recovery; documented 99.95 %
+    uptime.'
+  jd: 'Site Reliability Engineer Intern
+
+    Requirements: Python, Kubernetes, Docker, Terraform, Prometheus, Grafana, Git
+
+    Work: Assist in maintaining the cloud platform, automating deployments, and monitoring system health.
+
+    Nice to have: Experience with AWS CloudWatch and Ansible.'
+- id: gen-009
+  role: QA Automation Engineer
+  level: fresher
+  resume: '# Arjun Menon
+
+    Bachelor of Technology in Computer Science from Kerala Engineering College (2024)
+
+    ## Skills
+
+    Java, Selenium, TestNG, Cucumber, Git, SQL, JIRA, REST Assured
+
+    ## Projects
+
+    - **Automated Login Test Suite** – Developed a Selenium WebDriver framework in Java; reduced regression test execution
+    time by 45% for the e‑commerce portal used by 12,000 daily users.
+
+    - **API Validation Tool** – Implemented REST Assured scripts to validate 30+ REST endpoints; achieved 99.5% pass rate
+    in the nightly build.
+
+    - **CI/CD Pipeline Integration** – Configured Jenkins jobs to trigger automated test runs on Git push; cut manual testing
+    effort by 3 hours per sprint.
+
+    - **Test Data Management** – Created SQL scripts to seed test data for 5 test cases, ensuring isolation and repeatability.
+
+    - **Documentation & Reporting** – Generated Allure reports and integrated them with JIRA; improved defect traceability.
+
+    ## Experience
+
+    - Internship at XYZ Tech – Assisted in maintaining an automated regression suite, participating in daily stand‑ups and
+    sprint planning.'
+  jd: 'QA Automation Engineer (Fresher)
+
+    Requirements: Java, Selenium WebDriver, TestNG, Git, REST Assured, Basic SQL, CI/CD concepts
+
+    Work involves building and maintaining automated test suites for web and API applications, writing test cases, and integrating
+    them into the CI pipeline.
+
+    Nice to have: Experience with Cucumber Gherkin and Agile methodologies.'
+- id: gen-010
+  role: Java Developer
+  level: intern
+  resume: "# Rohan Mehra\nIndian Institute of Technology, Hyderabad – B.Tech in Computer Science (2023)\n## Skills\nJava,\
+    \ Spring Boot, SQL, Git, Docker\n## Projects\n- **Inventory Management System** – Designed REST APIs with Spring Boot;\
+    \ handled 5,000+ concurrent users; reduced inventory discrepancy by 30%. \n- **Chatbot Integration** – Implemented NLP\
+    \ using Java 11; achieved 85% response accuracy; integrated with existing microservices.\n- **Dockerized Microservices**\
+    \ – Containerised 3 services; decreased deployment time from 45 min to 10 min.\n## Experience\n- **Software Intern, TechWave\
+    \ Solutions** – Developed CRUD endpoints for customer module; increased data retrieval speed by 20%; logged issues in\
+    \ GitLab.\n- **Open Source Contributor, Spring Community** – Fixed 12 bugs; improved test coverage from 45% to 70%."
+  jd: 'Java Developer (Intern) – Hyderabad
+
+    Requirements:
+
+    - Proficient in Java and Spring Boot
+
+    - Experience with RESTful services
+
+    - Familiarity with SQL databases
+
+    - Basic knowledge of Docker
+
+    - Good version control skills (Git)
+
+    Work:
+
+    Assist senior developers in building microservices, debugging, and performance tuning.
+
+    Nice to have:
+
+    Experience with Kubernetes and unit testing frameworks.'
+- id: gen-011
+  role: Python Developer
+  level: junior
+  resume: '# Arjun Kumar
+
+    B.Tech Computer Science, IIT Kharagpur, 2023
+
+    ## Skills
+
+    Python, Django, REST APIs, SQL, Git, Linux, JavaScript
+
+    ## Experience
+
+    **Software Intern**, TechSphere Solutions, Bhubaneswar (Jun 2023 – Aug 2023)
+
+    - Built a Django-based inventory system handling 15,000 SKUs, reducing lookup time by 40%
+
+    - Developed RESTful APIs used by 3 internal microservices, achieving 99.9% uptime
+
+    - Implemented PostgreSQL stored procedures to batch update pricing, cutting batch job time from 12h to 2h
+
+    - Integrated Docker containers for CI/CD pipeline, enabling faster deployments
+
+    - Wrote unit tests with PyTest covering 85% of the codebase
+
+    ## Projects
+
+    **Student Portal**, Personal Project (2024)
+
+    - Designed a Flask app with user authentication and role-based access, supporting 200+ users
+
+    - Utilized SQLite and SQLAlchemy; achieved 95% response rate within 300ms
+
+    - Deployed on Render with automated GitHub Actions'
+  jd: 'Python Developer – Junior
+
+    Requirements:
+
+    - Proficiency in Python 3.x
+
+    - Experience with Django framework
+
+    - Knowledge of REST API design
+
+    - Familiarity with SQL (PostgreSQL/MySQL)
+
+    - Git version control
+
+    - Basic understanding of Docker
+
+    Work:
+
+    Assist in developing and maintaining web applications, write clean code, and collaborate with cross‑functional teams.
+
+    Nice to have:
+
+    - Exposure to CI/CD pipelines (GitHub Actions or GitLab CI)'
+- id: gen-012
+  role: Android Developer
+  level: junior
+  resume: '# Rohan Mehta
+
+    One-line summary: Junior Android developer from Jaipur with 1 year of hands‑on app development.
+
+    ## Skills
+
+    Java, Kotlin, Android SDK, XML, Git, Unit Testing, MVVM, SQLite
+
+    ## Projects
+
+    - **Expense Tracker** – Developed an Android app using Kotlin and MVVM architecture that tracked 5,000+ daily expenses
+    and reduced user entry time by 30%.
+
+    - **Weather App** – Implemented Retrofit and LiveData to fetch real‑time weather data for 200+ cities, achieving 99.5%
+    UI stability across devices.
+
+    - **Chat UI** – Created a custom RecyclerView chat interface with data binding and unit‑tested 12 key UI interactions.
+
+    - **Analytics Dashboard** – Integrated Room persistence to store logs locally and generated daily reports for 50+ users.
+
+    - **CI/CD Pipeline** – Configured Gradle scripts and GitHub Actions to auto‑run unit tests on every pull request.
+
+    ## Experience
+
+    - Interned at TechNova (Jun 2023‑Dec 2023): Built feature modules, wrote unit tests, and collaborated on Agile sprints.
+
+    - Volunteer at Jaipur Hackathon (2023): Led a team to prototype a location‑based event app in 48 hours.'
+  jd: 'Android Developer (Junior)
+
+    Requirements: Java, Kotlin, Android SDK, XML, Git, Unit Testing, MVVM
+
+    Work: Build and maintain Android applications, write clean code, collaborate with UI/UX designers, and ensure high performance
+    across devices.
+
+    Nice to have: Firebase, Jetpack Compose'
+- id: gen-013
+  role: iOS Developer
+  level: intern
+  resume: '# Arjun Kumar
+
+    Bachelor of Computer Science, Coimbatore Institute of Technology
+
+    ## Skills
+
+    Swift, Objective‑C, Xcode, Git, UI/UX Design, REST APIs, Core Data
+
+    ## Projects
+
+    - **FoodieApp** – Built an iOS app in Swift with 4,500 downloads, integrating RESTful APIs for menu data and using Core
+    Data for offline caching.
+
+    - **Event Scheduler** – Created a calendar feature using EventKit, handling 10,000 events per user and sending local notifications.
+
+    - **ChatSync** – Implemented real‑time chat with Firebase Realtime Database, supporting 200 concurrent users and end‑to‑end
+    encryption.
+
+    - **UI Refactor** – Refactored legacy Objective‑C codebase to Swift, reducing crash rate by 30% and improving load times
+    by 20%.
+
+    - **Accessibility Audit** – Added VoiceOver and Dynamic Type support, increasing accessibility score from 70% to 95%.
+
+
+    ## Experience
+
+    - Interned at SmartApp Solutions (Jan–Jun 2024): Developed iOS features, collaborated with product managers, and performed
+    unit testing with XCTest.
+
+    - Volunteer developer for NGO: Created a donation tracker app, used Core Data and SwiftUI.
+
+
+    ## Education
+
+    Coimbatore Institute of Technology – B.Tech in Computer Science (2024)'
+  jd: 'iOS Developer Intern
+
+    Requirements: Swift, Xcode, Git, REST APIs, UI/UX Design, Unit Testing
+
+    Work: Assist in developing new features for the company’s flagship iOS app, collaborate with senior developers, and contribute
+    to code reviews.
+
+    Nice to have: Experience with Firebase, Core Data, or SwiftUI.'
+- id: gen-014
+  role: Security Analyst
+  level: fresher
+  resume: '# Riya Sharma
+
+    B.Tech in Computer Science, 2024, Indian Institute of Technology, Kharagpur
+
+    ## Skills
+
+    Cybersecurity, Network Security, Penetration Testing, Linux, Python, Wireshark, SIEM
+
+    ## Projects
+
+    - **Vulnerability Assessment Tool** – Developed a Python script that identified 45 CVEs in a test environment, reducing
+    patching time by 30%.
+
+    - **Network Traffic Analyzer** – Configured Wireshark to capture and filter 10GB of traffic, identifying 12 suspicious
+    packets.
+
+    - **SIEM Dashboard** – Built a Splunk dashboard displaying real-time alerts for 3,000 endpoints, decreasing incident response
+    time by 25%.
+
+    - **Security Awareness Training** – Designed a 2-hour workshop for 150 employees, resulting in a 40% drop in phishing
+    click rates.
+
+    - **Red Team Exercise** – Assisted in a simulated penetration test on a corporate network, uncovering 8 critical weaknesses
+    and recommending remediation plans.
+
+    ## Experience
+
+    - Internship, CyberSec Solutions, Mumbai – Conducted log analysis for 5,000 users and drafted a threat mitigation report.
+
+    - Volunteer, CodeSec Club – Organized monthly cybersecurity meetups in Kolkata, attracting 200+ participants.'
+  jd: 'Security Analyst (Fresher) – Kolkata
+
+    Requirements: Knowledge of network security fundamentals, Linux administration, Python scripting, vulnerability scanning
+    tools (e.g., Nessus), and SIEM platforms.
+
+    Responsibilities: Assist in threat detection, log analysis, and security incident response; support the security team
+    with vulnerability assessments and security audits.
+
+    Nice to have: Experience with cloud security (AWS/GCP) and familiarity with ISO 27001 framework.'
+- id: gen-015
+  role: Business Analyst
+  level: junior
+  resume: '# Rohit Kumar
+
+    One line: B.Tech in Information Technology, Indore, 2022.
+
+    ## Skills
+
+    Data Analysis, SQL, Excel, Tableau, Communication, Agile
+
+    ## Projects
+
+    - **Sales Forecast Dashboard** – Built a Tableau dashboard for 5,000+ retail stores, reducing forecasting errors by 18%.
+
+    - **Customer Segmentation** – Used Python Pandas to segment 12,000 customers, enabling targeted marketing campaigns.
+
+    - **Inventory Optimization** – Implemented an SQL-based report that cut excess stock by 12% for a manufacturing client.
+
+    - **Process Mapping** – Created BPMN diagrams for 3 key business processes, improving process clarity for stakeholders.
+
+    - **Stakeholder Interviews** – Conducted 15 interviews with product managers to gather requirements for a new feature
+    launch.'
+  jd: 'Business Analyst – Junior
+
+    Requirements: SQL, Excel, Data Analysis, Communication, Agile Methodology, Tableau
+
+    Work: Analyze business data, create dashboards, document requirements, and support stakeholder decision-making. Collaborate
+    with cross-functional teams to refine processes and improve efficiency.
+
+    Nice to have: Experience with Power BI, knowledge of Python.'
+- id: gen-016
+  role: Database Administrator
+  level: junior
+  resume: '# Rajesh Kumar
+
+    Bachelor of Engineering in Computer Science, 2023, Jaipur
+
+    ## Skills
+
+    SQL, MySQL, PostgreSQL, MongoDB, Linux, Backup, Performance Tuning
+
+    ## Experience
+
+    - Junior Database Administrator at TechSolutions, Jaipur (Jun 2023 – Present). Managed MySQL database of 5,000+ transactions
+    daily, ensuring 99.9% uptime.
+
+    - Performed daily backup and recovery drills, reducing recovery time objective (RTO) from 4 hours to 30 minutes.
+
+    - Optimized queries using EXPLAIN, improving query performance by 35% on average.
+
+    - Implemented automated monitoring scripts in Bash, alerting on slow queries within 5 minutes.
+
+    - Collaborated with developers to design indexes for 12 critical tables, cutting load times by 22%.
+
+    - Assisted in migration of legacy PostgreSQL data to new schema, maintaining data integrity and zero downtime.
+
+    - Created documentation for backup procedures and disaster recovery plan used by the team.'
+  jd: 'Junior Database Administrator
+
+    Requirements: SQL, MySQL, PostgreSQL, Linux, Backup & Recovery, Performance Tuning, Monitoring tools.
+
+    Work involves managing databases, ensuring high availability, optimizing queries, and supporting migrations.
+
+    Nice to have: Experience with MongoDB and scripting in Python.'
+- id: gen-017
+  role: Embedded Software Engineer
+  level: intern
+  resume: '# Rohan Kumar
+
+    1. B.Tech in Electronics & Communication from SRM Institute of Science and Technology, Coimbatore.
+
+
+    ## Skills
+
+    Embedded C, STM32, RTOS, Linux, Python, Git
+
+
+    ## Projects
+
+    - Developed a low‑power temperature monitoring firmware on STM32F4, reduced power consumption by 30% using power‑down
+    modes.
+
+    - Implemented FreeRTOS task scheduler for a smart irrigation system; achieved 99.9% real‑time task completion.
+
+    - Created a UART communication module in C++ for sensor data acquisition; handled 10,000 packets/sec with 0.1% error rate.
+
+    - Wrote Python scripts to automate firmware flashing and logging for 200+ IoT nodes.
+
+    - Integrated a lightweight MQTT client on embedded Linux; supported 500 concurrent device connections.
+
+
+    ## Experience
+
+    - Interned at TechNova Solutions (Coimbatore) – optimized sensor driver code, cutting execution time by 25%.
+
+    - Assisted in debugging and unit testing of real‑time embedded software using GDB and Segger J-Link.'
+  jd: 'Embedded Software Engineer Intern
+
+
+    Requirements:
+
+    - Proficiency in Embedded C and STM32 microcontrollers.
+
+    - Experience with RTOS (FreeRTOS or similar).
+
+    - Knowledge of UART/SPI/I2C communication protocols.
+
+    - Familiarity with version control (Git).
+
+    - Basic understanding of embedded Linux.
+
+
+    Work:
+
+    Assist senior engineers in developing and testing firmware for IoT devices, debug real‑time issues, and automate build
+    pipelines.
+
+
+    Nice to have:
+
+    - Experience with MQTT protocol and cloud integration.'
+- id: gen-018
+  role: Product Analyst
+  level: intern
+  resume: '# Ananya Sharma
+
+    Mysuru, India – B.Sc. in Economics, XYZ University, 2024.
+
+    ## Skills
+
+    Data Analysis, SQL, Python, Power BI, Excel, Tableau, Statistical Modeling
+
+    ## Projects
+
+    - **Market Trend Dashboard** – Built a Power BI dashboard tracking 150+ product categories, reduced reporting time by
+    70%.
+
+    - **Sales Forecast Model** – Developed a time‑series Python model predicting quarterly sales with 92% accuracy for 10,000+
+    SKU dataset.
+
+    - **A/B Test Automation** – Implemented SQL scripts to automate split‑test data extraction, cutting analysis turnaround
+    from 5 days to 1 day.
+
+    - **Customer Segmentation** – Used k‑means clustering in Python on 30,000 user records, identified 5 high‑value segments
+    for targeted campaigns.
+
+    - **Data Quality Pipeline** – Designed an ETL process in SQL Server Integration Services to clean and validate 2TB of
+    product data.'
+  jd: 'Product Analyst Intern
+
+    Requirements: Excel, SQL, Power BI, basic Python, data visualization, analytical mindset, communication skills.
+
+    Work: Analyze product performance data, support cross‑functional teams, produce actionable insights.
+
+    Nice to have: Tableau, basic statistical knowledge, experience with e‑commerce platforms.'
+- id: gen-019
+  role: NLP Engineer
+  level: junior
+  resume: '# Arjun Patel
+
+    One-year experience as an NLP Engineer at a fintech startup in Hyderabad.
+
+    ## Skills
+
+    Python, NLTK, spaCy, scikit-learn, TensorFlow, Pandas, Docker, SQL
+
+    ## Projects
+
+    - Developed a sentiment analysis model using spaCy and scikit-learn, achieving 85% F1‑score on 12,000 labeled tweets.
+
+    - Implemented a named‑entity recognition pipeline in TensorFlow that processed 5,000 documents per minute.
+
+    - Built a chatbot using Rasa that handled 2,000 user interactions daily, reducing support tickets by 30%.
+
+    - Containerised the NLP services with Docker and deployed to AWS ECS, scaling automatically to 200 concurrent requests.
+
+    - Created a data augmentation script in Python that increased training set size by 40% and improved model robustness.'
+  jd: 'NLP Engineer – Junior
+
+    Requirements: Python, NLTK, spaCy, TensorFlow, scikit‑learn, Docker, AWS, SQL
+
+    Work: Design, train and deploy NLP models to solve customer‑facing problems. Collaborate with data engineers to integrate
+    models into production.
+
+    Nice to have: Experience with Hugging Face Transformers, knowledge of cloud‑based MLOps pipelines.'
+- id: gen-020
+  role: Computer Vision Engineer
+  level: intern
+  resume: '# Arjun Rao
+
+    Graduated with B.Tech in Computer Science from BITS Pilani.
+
+    ## Skills
+
+    Python, OpenCV, TensorFlow, PyTorch, Keras, NumPy, Pandas, Docker, Git
+
+    ## Projects
+
+    - Developed a real‑time object detection pipeline using YOLOv5 in Python, achieving 78% mAP on COCO dataset and processing
+    35 FPS on a GTX 1660.
+
+    - Built a gesture‑recognition model with MediaPipe and TensorFlow Lite; deployed on Raspberry Pi 4, handling 1200 gestures
+    per minute.
+
+    - Created a traffic sign classification system in PyTorch, attaining 92% accuracy on the German Traffic Sign Benchmark
+    and reducing inference time by 30% using ONNX.
+
+    - Designed a Docker‑based microservice to stream video feeds, scaling horizontally to support 500 concurrent users.
+
+    - Contributed to open‑source CV library by adding a new augmentation module, pulled into the main repo.
+
+    ## Experience
+
+    - Internship at TechNova Labs, Bengaluru: optimized a face‑detection model, cutting latency from 120 ms to 45 ms on an
+    NVIDIA Jetson Nano.
+
+    - Volunteer tutor for CS101: delivered weekly lectures on image processing concepts.
+
+    - Completed a summer hackathon project on plant disease detection, achieving 85% precision on the PlantVillage dataset.'
+  jd: 'Computer Vision Engineer (Intern)
+
+    Requirements: Python, OpenCV, TensorFlow, PyTorch, Docker, Git, Linux
+
+    Work: Develop and optimize computer‑vision models for edge devices; collaborate with hardware team.
+
+    Nice to have: Experience with YOLO, MediaPipe, ONNX.'
+- id: gen-021
+  role: Technical Support Engineer
+  level: intern
+  resume: '# Anil Kumar
+
+    Graduated in B.Tech Computer Science from Nagpur University.
+
+    ## Skills
+
+    Python, Java, SQL, Linux, Troubleshooting, Customer Support, Ticketing Systems
+
+    ## Experience
+
+    - Technical Support Intern at IT Solutions Ltd., handled 120+ support tickets monthly, achieving 95% first‑time resolution.
+
+    - Developed a Python script to auto‑generate error logs, reducing ticket creation time by 30%.
+
+    - Configured and maintained Linux servers, ensuring 99.9% uptime for client applications.
+
+    - Assisted in troubleshooting network connectivity issues for 50+ users, resolving 90% within 24 hours.
+
+    - Created knowledge base articles in Zendesk, improving self‑service rate by 20%.
+
+    ## Projects
+
+    - Automated SSL certificate renewal for 20+ client domains using Bash scripting, eliminating manual downtime.
+
+    - Built a Java CLI tool to parse and display system metrics, used by support team to diagnose performance bottlenecks.'
+  jd: 'Technical Support Engineer – Intern
+
+    Requirements:
+
+    - Basic knowledge of Linux and Windows OS
+
+    - Experience with ticketing systems (e.g., Zendesk, Jira Service Desk)
+
+    - Strong communication and problem‑solving skills
+
+    - Ability to troubleshoot networking and software issues
+
+    - Familiarity with scripting languages (Python, Bash)
+
+    Work:
+
+    Provide tier‑1 and tier‑2 support for internal users, resolve incidents, and document solutions.
+
+    Nice to have:
+
+    Experience with cloud platforms (AWS, Azure) and automation tools.'
+- id: gen-022
+  role: Salesforce Developer
+  level: intern
+  resume: '# Arjun Kumar
+
+    Graduated with B.Tech. in Computer Science from Coimbatore Institute of Technology.
+
+    ## Skills
+
+    Salesforce, Apex, Visualforce, Lightning Web Components, SQL, REST APIs, Git, Agile
+
+    ## Projects
+
+    - Developed a Lightning Web Component for real‑time inventory tracking, reducing lookup time by 35% for 1,200 users.
+
+    - Implemented Apex batch jobs to migrate 500k legacy records to Salesforce, completing the task in under 4 hours.
+
+    - Created a Visualforce page for customer support portal, integrating with external REST API to fetch ticket status, increasing
+    agent efficiency by 20%.
+
+    - Configured custom objects and workflow rules to automate lead qualification, boosting lead conversion rate by 15%.
+
+    - Deployed CI/CD pipeline using Git and Jenkins for automated deployments to sandbox and production environments.
+
+    - Conducted user acceptance testing with 25 end‑users, documenting 12 critical bugs and ensuring 100% test coverage.
+
+    ## Experience
+
+    - Internship at TechNova Solutions, Coimbatore: Assisted senior developers in building Salesforce applications, participated
+    in daily stand‑ups, and learned Agile best practices.'
+  jd: 'Salesforce Developer Intern
+
+    Requirements:
+
+    - Basic knowledge of Apex and Lightning Web Components
+
+    - Familiarity with Visualforce and SOQL
+
+    - Experience with REST/SOAP APIs
+
+    - Version control with Git
+
+    - Understanding of Salesforce data model
+
+    - Ability to write unit tests and debug
+
+    Work:
+
+    Assist in developing and maintaining Salesforce applications for a mid‑size retail client, collaborating with business
+    analysts and senior developers.
+
+    Nice to have: Experience with Salesforce DX and integration testing.'
+- id: gen-023
+  role: Game Developer
+  level: intern
+  resume: '# Arjun Saha
+
+    B.Tech in Computer Science, 2024, Biju Patnaik University of Technology
+
+    ## Skills
+
+    C++, Unity, C#, Python, Git, Blender, Unity Animation, 3D Modeling
+
+    ## Projects
+
+    - Developed a 2D platformer in Unity using C# scripting, achieving 1,200 downloads on Google Play within first month.
+
+    - Created a physics-based puzzle game prototype in C++ with SFML, reducing load times by 35% compared to previous version.
+
+    - Designed and implemented character animation rig in Blender, reducing animation lag by 20% on target devices.
+
+    - Built a multiplayer lobby system using Python and WebSocket, supporting up to 8 concurrent players with <50ms latency.
+
+    - Contributed to open-source game engine module, adding a custom shader written in GLSL that increased rendering FPS by
+    15%.
+
+    ## Experience
+
+    - Interned at CodeCraft Labs, Bhubaneswar: optimized asset pipeline, cutting build size by 12%.
+
+    - Led a team of 3 in developing a mobile AR scavenger hunt using Unity and ARCore, reaching 500 active users in pilot
+    test.
+
+    - Participated in Hacktoberfest 2024: merged 4 PRs into a popular game development library.'
+  jd: 'Game Developer Intern
+
+    Requirements: C++, Unity, C#, 3D modeling, Git, Blender
+
+    Work: Assist senior devs in prototyping game mechanics, optimizing performance, and creating assets for a mobile RPG.
+
+    Nice to have: Experience with VR or AR development.'
+- id: gen-024
+  role: Software Engineer (generalist)
+  level: fresher
+  resume: '# Rahul Kumar
+
+    Bachelor of Engineering in Computer Science from Mumbai University (2023)
+
+    ## Skills
+
+    Java, Python, SQL, Git, REST APIs, Agile, Docker
+
+    ## Projects
+
+    - **Inventory Management System** – Developed a microservice in Java Spring Boot that handled 10,000+ SKUs, reducing stock
+    discrepancy by 30%.
+
+    - **Chatbot for Customer Support** – Built a Python Flask chatbot using NLTK; achieved 85% first‑contact resolution for
+    5,000 daily users.
+
+    - **Data Analytics Dashboard** – Created a SQL‑based dashboard on Power BI, visualizing sales trends for 50+ stores, aiding
+    weekly strategy meetings.
+
+    - **CI/CD Pipeline** – Configured Jenkins pipeline with Docker containers, cutting deployment time from 15 minutes to
+    2 minutes.
+
+    - **Volunteer Web App** – Designed a responsive React app for a local NGO; attracted 2,000+ registrations in the first
+    month.'
+  jd: 'Software Engineer (Generalist)
+
+    Requirements: Java, Python, SQL, Git, REST APIs, Agile methodology, Docker
+
+    Work: Develop and maintain backend services, collaborate with cross‑functional teams, and contribute to continuous integration
+    pipelines.
+
+    Nice to have: Experience with Kubernetes and cloud platforms (AWS/Azure).'
+- id: gen-025
+  role: Backend Engineer
+  level: fresher
+  resume: '# R. S. Menon
+
+    A computer science graduate from Coimbatore Institute of Technology with 3.8 GPA.
+
+    ## Skills
+
+    Java, Spring Boot, SQL, REST APIs, Git, Docker
+
+    ## Projects
+
+    - Developed a microservice in Java Spring Boot to handle 10,000 concurrent user requests, reducing response time by 25%.
+
+    - Built a MySQL schema with 15 tables for an e‑commerce platform, supporting 50,000 monthly transactions.
+
+    - Implemented JWT authentication and role‑based access control, achieving 100% compliance with OWASP guidelines.
+
+    - Containerised the service using Docker, enabling zero‑downtime deployments on Kubernetes.
+
+    - Wrote unit tests in JUnit covering 90% of the codebase, improving CI pipeline reliability.
+
+    ## Experience
+
+    - Interned at TechNova Solutions, Coimbatore: optimized API endpoints, reducing latency by 18%.
+
+    - Collaborated with a team of 4 to refactor legacy code, increasing maintainability score from 60% to 85%.'
+  jd: 'Backend Engineer (Fresher)
+
+    Requirements: Java, Spring Boot, SQL, REST APIs, Git, Docker, unit testing
+
+    Work involves building scalable microservices, API design, database modeling, and CI/CD pipelines.
+
+    Nice to have: experience with Kubernetes and knowledge of micro‑service patterns.'
+- id: gen-026
+  role: Frontend Developer
+  level: intern
+  resume: '# Ravi Kumar
+
+    B.Tech in Computer Science, Gujarat University, 2023
+
+    ## Skills
+
+    JavaScript, React, HTML, CSS, Git
+
+    ## Projects
+
+    **Taskify App** – Built a task management SPA using React and Redux; achieved 2,000+ active users within 3 months.
+
+    **Weather Widget** – Developed a responsive weather widget with API integration (OpenWeatherMap); reduced API calls by
+    30% through caching.
+
+    **Portfolio Site** – Designed and deployed personal portfolio with Netlify; increased visitor count to 5,000/month.
+
+    ## Experience
+
+    Interned at CodeLabs, Ahmedabad: Implemented component library in React, improved load time by 25%.
+
+    Contributed to open-source CSS framework, authored 15 pull requests.'
+  jd: 'Frontend Developer Intern
+
+    Requirements: JavaScript, React, HTML, CSS, Git, REST APIs
+
+    Work: Build and maintain responsive UI components, collaborate with designers and backend.
+
+    Nice to have: Experience with TypeScript, GraphQL'
+- id: gen-027
+  role: Full Stack Developer
+  level: intern
+  resume: '# Rohan Sharma
+
+    Graduated with B.Tech in Computer Science from Jaipur Institute of Technology.
+
+    ## Skills
+
+    JavaScript, Node.js, React, Express, MongoDB, Git, REST APIs, HTML, CSS, Docker
+
+    ## Projects
+
+    - **E‑Commerce Demo** (React, Node.js, MongoDB) – Implemented product catalog, cart, and checkout with 200+ products,
+    achieving 99.9% uptime.
+
+    - **Real‑Time Chat App** (Socket.io, Express) – Built a chat server handling 500 concurrent users, latency < 150 ms.
+
+    - **RESTful API for Library** (Node.js, Express, MongoDB) – Developed CRUD endpoints, integrated JWT auth, and reduced
+    data retrieval time by 30%.
+
+    - **Portfolio Site** (React, GitHub Pages) – Deployed a responsive site showcasing projects, with SEO score 90/100.
+
+    - **Dockerized Microservices** (Docker, Docker Compose) – Containerized backend services, cutting deployment time from
+    15 min to 3 min.
+
+    ## Experience
+
+    - Interned at **TechNova Solutions** (Jaipur) – Assisted in front‑end refactoring and bug fixes for a CRM platform, improving
+    load times by 20%.
+
+    - Volunteered as a tutor for coding workshops, teaching JavaScript fundamentals to 30+ high school students.'
+  jd: 'Full Stack Developer Intern
+
+    Requirements:
+
+    - Knowledge of JavaScript, Node.js, React
+
+    - Experience with RESTful APIs and MongoDB
+
+    - Familiarity with Git and version control
+
+    - Good problem‑solving skills
+
+    - Basic understanding of Docker is a plus
+
+    Work:
+
+    Assist senior developers in building and maintaining web applications, writing clean code, and participating in code reviews.
+
+    Nice to have:
+
+    Experience with TypeScript or CI/CD pipelines.'
+- id: gen-028
+  role: Data Analyst
+  level: fresher
+  resume: '# Arjun Mehta
+
+    One-year internship at a fintech startup handling data pipelines.
+
+    ## Skills
+
+    Python, SQL, Tableau, Power BI, Excel, Pandas, NumPy, Git
+
+    ## Projects
+
+    Data Cleaning Pipeline – automated removal of 1.5M erroneous records, reducing processing time by 60%.
+
+    Sales Dashboard – built an interactive Tableau dashboard for 200+ regional managers, increasing insights adoption by 35%.
+
+    Predictive Model – implemented a logistic regression model in Python to forecast churn with 78% accuracy.
+
+    Experience
+
+    Data Analyst Intern – Fintech Solutions Pvt. Ltd., Kolkata (Jun 2023 – Aug 2023)
+
+    • Designed and maintained SQL ETL scripts, improving data freshness from hourly to real-time.
+
+    • Created weekly Power BI reports for senior management, cutting manual reporting effort by 4 hours.
+
+    • Collaborated with cross-functional teams to define KPIs and data quality metrics.'
+  jd: 'Data Analyst (Fresher)
+
+    Requirements:
+
+    - Strong knowledge of SQL and relational databases.
+
+    - Experience with data visualization tools (Tableau or Power BI).
+
+    - Proficiency in Python for data manipulation.
+
+    - Good communication and teamwork skills.
+
+    Work:
+
+    Assist senior analysts in data collection, cleaning, and reporting to support business decisions.
+
+    Nice to have:
+
+    Familiarity with cloud data warehouses (Snowflake, BigQuery).'
+- id: gen-029
+  role: Data Engineer
+  level: intern
+  resume: '# Riya Patel
+
+    Education: B.Tech in Computer Science from Jaipur University, 2024.
+
+    ## Skills
+
+    Python, SQL, Hadoop, Spark, AWS, Data Modeling, ETL
+
+    ## Projects
+
+    - Designed a Spark ETL pipeline that processed 1.2 TB of transaction logs per day, reducing data ingestion time by 40%.
+
+    - Developed an Airflow DAG to automate daily data quality checks across 5 data warehouses, achieving 99.9% data accuracy.
+
+    - Built a MySQL data model for customer analytics, supporting 20,000 concurrent queries per month.
+
+    - Implemented AWS S3 data lake with lifecycle policies, cutting storage costs by 25%.
+
+    - Created a Python script to scrape and clean 10,000+ product listings, improving downstream analytics.'
+  jd: 'Data Engineer Intern
+
+    Requirements: Python, SQL, Spark, AWS, ETL, Data Modeling, Problem Solving
+
+    You will build and maintain data pipelines that ingest, transform, and store large datasets for analytics.
+
+    Nice to have: Experience with Hadoop and Airflow.'
+- id: gen-030
+  role: Machine Learning Engineer
+  level: intern
+  resume: '# Rahul Kumar
+
+    Computer Science graduate from Jadavpur University, Kolkata.
+
+    ## Skills
+
+    Python, TensorFlow, PyTorch, Scikit-learn, Pandas, NumPy, SQL, Docker
+
+    ## Projects
+
+    - Developed a sentiment analysis model using BERT, achieving 92% accuracy on a 10k Indian tweets dataset.
+
+    - Built a recommendation engine with collaborative filtering, improving user engagement by 18% for a local e-commerce
+    startup.
+
+    - Implemented a CNN for handwritten digit recognition, reducing inference time by 30% on a Raspberry Pi.
+
+    - Created a data pipeline with Airflow that processed 5M records daily for a financial analytics platform.
+
+    - Designed and deployed a Flask API for real-time image classification using TensorFlow Lite, serving 200+ concurrent
+    users.
+
+    ## Experience
+
+    - Interned at DataCraft Labs, Kolkata: automated data preprocessing scripts, cutting data cleaning time from 4h to 1h.
+
+    - Volunteer data analyst for a non-profit, visualized donation trends with Tableau, leading to a 25% increase in monthly
+    contributions.'
+  jd: 'Machine Learning Engineer Intern
+
+    Requirements:
+
+    - Proficiency in Python and TensorFlow or PyTorch
+
+    - Experience with data preprocessing and feature engineering
+
+    - Familiarity with SQL and data pipelines
+
+    - Strong analytical and problem‑solving skills
+
+    - Good communication in English
+
+    Work: Assist senior engineers in developing and deploying ML models for e‑commerce recommendation and customer segmentation.
+
+    Nice to have: Knowledge of Docker/Kubernetes and experience with cloud platforms like AWS or GCP.'
+- id: gen-031
+  role: DevOps Engineer
+  level: junior
+  resume: '# Arun Kumar
+
+    B.Tech. in Computer Engineering from Cochin University of Science and Technology, 2023.
+
+    ## Skills
+
+    Linux, Docker, Kubernetes, CI/CD, Terraform, Bash, Git, Helm
+
+    ## Experience
+
+    DevOps Engineer, XYZ Tech Solutions, Kochi (Jun 2023 – Present)
+
+    - Designed and deployed a Docker‑based microservices pipeline, reducing deployment time by 35%.
+
+    - Implemented Terraform scripts for AWS infrastructure, provisioning 12 EC2 instances and 2 RDS databases.
+
+    - Set up GitLab CI/CD pipelines, achieving 90% automated test coverage.
+
+    - Monitored Kubernetes clusters using Prometheus, lowering average pod restart rates to <1%.
+
+    - Managed Helm charts for 8 services, enabling zero‑downtime rollouts.
+
+
+    Intern, ABC Analytics, Kochi (Jan 2023 – Apr 2023)
+
+    - Automated backup scripts for PostgreSQL, increasing backup reliability by 20%.
+
+    - Configured Nagios alerts for system metrics, reducing incident response time by 25%.
+
+    - Assisted in migrating legacy services to Docker containers.
+
+
+    Education
+
+    CoCoU, B.Tech. Computer Engineering, 2023.'
+  jd: 'Senior DevOps Engineer
+
+    Requirements:
+
+    - 2+ years experience with Docker, Kubernetes, and CI/CD pipelines.
+
+    - Proficient in Terraform and cloud services (AWS or Azure).
+
+    - Strong scripting skills in Bash or Python.
+
+    - Familiarity with monitoring tools like Prometheus and Grafana.
+
+
+    Work:
+
+    Design, implement, and maintain scalable infrastructure for a multi‑service platform, ensuring high availability and rapid
+    deployment.
+
+    Nice to have:
+
+    - Experience with Helm and GitOps workflows.'
+- id: gen-032
+  role: Cloud Engineer
+  level: fresher
+  resume: '# Rohan Sharma
+
+    B.Tech in Computer Engineering, 2024, Gujarat Technical University
+
+    ## Skills
+
+    Python, AWS, Terraform, Docker, Kubernetes, Linux, Git, CI/CD, SQL
+
+    ## Experience
+
+    **Intern, Cloud Solutions** – TechWave Labs (Jun 2024 – Aug 2024)
+
+    - Deployed 3 microservices on AWS ECS using Terraform, reducing deployment time by 40%
+
+    - Configured CI/CD pipeline with GitHub Actions, achieving 95% automated test coverage
+
+    - Monitored application performance with CloudWatch, decreasing latency by 15%
+
+    **Student Project** – Smart Inventory System
+
+    - Built REST API in Flask, served 5,000 concurrent users with 99.9% uptime
+
+    - Implemented Docker containers and orchestrated with Kubernetes on Minikube
+
+    - Integrated PostgreSQL database, reducing query response time by 30%
+
+    **Volunteer** – Open Source Contributor
+
+    - Contributed to 2 open source projects on GitHub, adding 150+ lines of code
+
+    - Received “Contributor of the Month” award for bug fixes and documentation'
+  jd: 'Cloud Engineer – Entry Level (Freshers)
+
+    Requirements: Python, AWS, Terraform, Docker, Kubernetes, Linux, Git, CI/CD
+
+    Work involves designing and maintaining cloud infrastructure, automating deployments, and ensuring high availability for
+    web services. You will collaborate with DevOps and development teams to implement best practices.
+
+    Nice to have: Experience with AWS Lambda and RDS, knowledge of monitoring tools like Prometheus.'
+- id: gen-033
+  role: Site Reliability Engineer
+  level: intern
+  resume: '# Rahul Sharma
+
+    Bachelor of Technology in Computer Science, Indore University 2023
+
+    ## Skills
+
+    Python, Go, Kubernetes, Docker, Prometheus, Grafana, Terraform, Bash
+
+    ## Projects
+
+    - **K8s Autoscaler**: Developed a custom autoscaler in Go that reduced pod spin‑up latency by 30% for a 2,000‑user web
+    app.
+
+    - **CI/CD Pipeline**: Implemented GitLab CI with Terraform scripts to provision a 5‑node Kubernetes cluster, cutting deployment
+    time from 10 min to 3 min.
+
+    - **Monitoring Dashboard**: Built a Grafana dashboard using Prometheus metrics; achieved 99.9% uptime monitoring for a
+    microservices stack.
+
+    - **Alerting System**: Configured PagerDuty alerts for critical services, decreasing mean time to acknowledge from 12 min
+    to 3 min.
+
+    - **Backup Automation**: Scripting in Bash to automate daily snapshot backups of etcd to S3, ensuring 99.5% data durability.
+
+    ## Experience
+
+    - Interned at TechNova Solutions (Indore), supporting Kubernetes operations, troubleshooting incidents, and scripting
+    automation tools.
+
+    - Contributed to open‑source project “K8s‑Health‑Checker” with 200+ stars.
+
+    - Participated in campus hackathon, winning 2nd place for a cloud‑native monitoring solution.'
+  jd: 'Site Reliability Engineer Intern
+
+    Requirements: Kubernetes, Docker, Prometheus, Terraform, Bash scripting, basic networking, Linux administration
+
+    You will support the platform team in managing production clusters, monitoring, and incident response.
+
+    Nice to have: experience with Go or Python, knowledge of CI/CD pipelines, and familiarity with cloud providers such as
+    AWS or GCP.'
+- id: gen-034
+  role: QA Automation Engineer
+  level: fresher
+  resume: '# Aditi Sharma
+
+    Fresh graduate with a B.Tech in Computer Science from IIT Bombay, specializing in software testing.
+
+    ## Skills
+
+    Selenium, Cucumber, Java, Python, TestNG, RestAssured, Git, Jenkins
+
+    ## Projects
+
+    - Developed an automated regression suite using Selenium WebDriver and TestNG, reducing manual test effort by 70% for
+    a 200-page e-commerce site.
+
+    - Built a REST API testing framework with RestAssured and JUnit, achieving 95% coverage on a banking API with 150 endpoints.
+
+    - Created data‑driven test cases in Python using PyTest and Pandas for a data analytics dashboard, validating 1,000+ data
+    rows daily.
+
+    - Implemented continuous integration pipelines in Jenkins, triggering automated builds and tests on every code commit.
+
+    - Integrated Cucumber BDD scenarios to bridge communication between QA and product teams, documenting 50+ feature stories.
+
+    ## Experience
+
+    Internship at Infosys (Mumbai): Assisted in designing test cases and executing manual tests for a telecom billing system,
+    logging 200+ defects.'
+  jd: 'QA Automation Engineer
+
+    Requirements:
+
+    - Proficiency in Selenium WebDriver and TestNG
+
+    - Experience with REST API testing using RestAssured
+
+    - Knowledge of Java and Python scripting
+
+    - Familiarity with CI/CD tools like Jenkins
+
+    - Strong analytical and problem‑solving skills
+
+    - Excellent communication in English
+
+    Work involves building and maintaining automated test suites for web and API applications, collaborating with developers
+    and product managers to ensure quality.
+
+    Nice to have:
+
+    - Cucumber BDD experience
+
+    - Exposure to cloud testing platforms'
+- id: gen-035
+  role: Java Developer
+  level: intern
+  resume: '# Rohan Mehta
+
+    B.Tech in Computer Science from NIT Surat, 2023
+
+    ## Skills
+
+    Java, Spring Boot, REST APIs, SQL, Git, Maven
+
+    ## Projects
+
+    **Online Bookstore Backend** – Developed RESTful services in Spring Boot, handling 10,000+ concurrent users; reduced response
+    time by 30%. **Expense Tracker Android App** – Implemented local SQLite storage and data sync, serving 5,000 active users.
+    **Data Migration Tool** – Wrote Java utility to migrate legacy MySQL data to PostgreSQL, completing task in 2 days.
+
+    ## Experience
+
+    **Intern, TechWave Solutions (Ahmedabad)** – Built microservices with Spring Boot and Docker, automated CI/CD pipelines
+    using Jenkins. Contributed to code reviews and performance tuning, improving API throughput by 25%.'
+  jd: 'Java Developer Intern
+
+    Requirements: Java, Spring Boot, REST APIs, SQL, Git
+
+    Work involves building backend services, unit testing, and collaborating with senior developers. Nice to have: Docker
+    and Kubernetes basics.'
+- id: gen-036
+  role: Python Developer
+  level: fresher
+  resume: '# Riya Patel
+
+    One-year software engineering internship at a Bengaluru fintech startup.
+
+    ## Skills
+
+    Python, Django, REST, SQL, Git, Docker, AWS, Unit Testing
+
+    ## Projects
+
+    - Developed a Django REST API for a loan approval system that processed 10,000 requests per day, reducing approval time
+    from 24h to 30m.
+
+    - Built an automated unit test suite covering 95% of codebase, integrated with GitHub Actions for CI/CD.
+
+    - Created a Dockerized microservice for user authentication, deployed on AWS ECS, achieving 99.9% uptime.
+
+    - Implemented a PostgreSQL schema with advanced indexing, cutting query latency by 40%.
+
+    - Designed a responsive front‑end in React to visualize loan metrics, used by 200+ daily users.'
+  jd: 'Python Developer (Fresher)
+
+    Requirements: Python, Django, REST APIs, SQL, Git, Docker, Unit Testing
+
+    Work: Build and maintain backend services for a fintech platform, collaborate with product and data teams.
+
+    Nice to have: AWS experience, basic knowledge of React.'
+- id: gen-037
+  role: Android Developer
+  level: intern
+  resume: '# Rohan Iyer
+
+    One-year internship at a fintech startup developing native Android apps.
+
+    ## Skills
+
+    Java, Kotlin, Android SDK, XML, Git, Firebase, REST APIs
+
+    ## Projects
+
+    - **Expense Tracker** – Built a Kotlin-based app with Room DB; 5,000 downloads, 4.5⭐ rating.
+
+    - **QR Payment** – Integrated Firebase Auth & Stripe API; reduced transaction time by 30%.
+
+    - **UI Revamp** – Refactored XML layouts using ConstraintLayout; cut build time 15%.
+
+    - **Testing** – Wrote Espresso tests for 80% of app flow, increasing stability.
+
+    - **Analytics** – Implemented Google Analytics; tracked 10K monthly active users.
+
+    ## Experience
+
+    - Interned at FinTech Co., Coimbatore: mentored on Android best practices and code reviews.
+
+    - Collaborated with UX team to redesign onboarding screens, improving completion rate by 12%.'
+  jd: 'Android Developer Intern
+
+    Requirements:
+
+    - Strong knowledge of Java/Kotlin and Android SDK
+
+    - Experience with REST APIs and JSON parsing
+
+    - Familiarity with version control (Git)
+
+    - Ability to write clean, maintainable code
+
+    Work involves building feature modules for a mobile banking app and collaborating with designers.
+
+    Nice to have: Experience with Firebase and unit testing.'
+- id: gen-038
+  role: iOS Developer
+  level: intern
+  resume: '# Rohan Sharma
+
+
+    Graduated with B.Tech in Computer Science from IIT Delhi in 2024.
+
+
+    ## Skills
+
+    Swift, Objective-C, Xcode, UIKit, Core Data, Git, REST APIs, Unit Testing
+
+
+    ## Projects
+
+    - **TaskMaster iOS App** – Implemented MVVM architecture using SwiftUI; increased user retention by 25% through push notifications.
+
+    - **HealthTracker** – Developed data sync module with Core Data and CloudKit, reducing sync time by 40%.
+
+    - **E‑Commerce Demo** – Integrated Stripe payment SDK; handled 1,000+ transactions in beta testing.
+
+    - **UI Refactor** – Refactored legacy Objective‑C UI code to Swift, cutting compile time from 12s to 4s.
+
+    - **Unit Test Suite** – Wrote 200+ XCTest cases covering 95% of codebase.
+
+
+    ## Experience
+
+    - **Intern, FinTech Solutions** – Assisted in building iOS app features; collaborated with 3 designers and 2 backend engineers.'
+  jd: 'iOS Developer Intern
+
+
+    Requirements:
+
+    - Proficiency in Swift and Xcode
+
+    - Experience with UIKit or SwiftUI
+
+    - Familiarity with REST APIs and JSON parsing
+
+    - Knowledge of Git and version control
+
+    - Basic understanding of unit testing
+
+
+    Work:
+
+    Build and maintain mobile features for a fintech app, collaborate with cross‑functional teams, and contribute to code
+    quality.
+
+
+    Nice to have: Experience with Core Data or Combine.'
+- id: gen-039
+  role: Security Analyst
+  level: intern
+  resume: '# Rohan Kumar
+
+    Bachelor of Engineering in Computer Science, 2023, XYZ University, Mysuru
+
+    ## Skills
+
+    Python, Java, Linux, Network Security, SIEM, Vulnerability Assessment
+
+    ## Projects
+
+    - Developed a Python script using Scapy to automate ARP spoofing detection, reducing false positives by 30% in a test
+    network of 50 hosts.
+
+    - Configured Snort IDS on a virtual lab, achieving 98% detection rate for known exploit signatures.
+
+    - Built a dashboard with Grafana to monitor firewall logs, alerting on anomalous traffic spikes within 5 minutes.
+
+    - Conducted a penetration test on a demo web application, identifying 12 critical vulnerabilities and preparing a remediation
+    report.
+
+    - Assisted in setting up Splunk for log aggregation, processing 10GB of data per day for a small enterprise.
+
+    - Wrote a Bash script to automate log rotation and secure log retention for compliance with ISO/IEC 27001.
+
+    - Participated in a team project to implement MFA using Google Authenticator on a legacy Java application.
+
+    - Attended a 2-day workshop on Cloud Security fundamentals, focusing on AWS IAM best practices.'
+  jd: 'Security Analyst Intern
+
+    Requirements: Basic knowledge of Linux, familiarity with SIEM tools, understanding of network protocols, scripting in
+    Python or Bash, and knowledge of vulnerability assessment.
+
+    Work involves assisting senior analysts in monitoring security alerts, analyzing logs, and conducting basic vulnerability
+    scans.
+
+    Nice to have: Experience with cloud security (AWS) and knowledge of compliance frameworks.'
+- id: gen-040
+  role: Business Analyst
+  level: fresher
+  resume: '# Riya Sharma
+
+    Fresh graduate with a B.Sc. in Economics, specializing in data analytics and market research.
+
+    ## Skills
+
+    Excel, Power BI, SQL, Tableau, Business Analysis, Python, Data Visualization, Stakeholder Management
+
+    ## Projects
+
+    - Developed an automated Power BI dashboard using SQL queries to track key performance indicators for a retail chain,
+    reducing report generation time by 60%.
+
+    - Created a customer segmentation model in Python (K-means) for an e-commerce startup, increasing targeted marketing conversion
+    by 15%.
+
+    - Designed and delivered a market analysis report using Excel and Tableau for a local NGO, informing a 10% cost reduction
+    in outreach programs.
+
+    - Conducted a SWOT analysis and competitive benchmarking for a fintech startup, presenting findings that led to a new
+    product feature roadmap.
+
+    - Built an interactive SQL-based sales dashboard for a telecom company, enabling real-time insights into churn rates and
+    upsell opportunities.'
+  jd: 'Business Analyst (Fresh Graduate)
+
+    Requirements: Excel, Power BI, SQL, Stakeholder Management, Data Analysis, Problem Solving, Communication.
+
+    Work involves gathering and translating business requirements, creating data dashboards, and supporting decision-making
+    with insights.
+
+    Nice to have: Experience with Tableau or Python.'
+- id: gen-041
+  role: Database Administrator
+  level: intern
+  resume: '# Riya Patel
+
+    Graduated with B.Tech in Computer Science, 2024, XYZ University.
+
+    ## Skills
+
+    SQL, PostgreSQL, MySQL, Linux, Performance Tuning, Backup & Recovery, Monitoring
+
+    ## Projects
+
+    - **Inventory Management System** – Designed PostgreSQL schema for 5,000+ products, reduced query latency by 30%.
+
+    - **Data Migration Tool** – Automated migration of 200+ MySQL tables to Azure SQL, completed in 2 weeks.
+
+    - **Performance Monitoring Dashboard** – Built Grafana dashboard monitoring 12 database metrics, alerting on 99.9% uptime.
+
+    - **Backup Automation** – Implemented cron‑based backup scripts for 3 production databases, achieving 99.99% data recovery.
+
+    - **SQL Optimization** – Refactored 20 stored procedures, cutting execution time from 12s to 2s.'
+  jd: 'Database Administrator Intern
+
+    Requirements: SQL, PostgreSQL, Linux, Backup & Recovery, Performance Tuning, Monitoring tools, Basic scripting
+
+    Work: Support database maintenance, assist in performance tuning, backup strategy, and monitoring.
+
+    Nice to have: Experience with Azure/AWS databases.'
+- id: gen-042
+  role: Embedded Software Engineer
+  level: junior
+  resume: '# Rohan Patel
+
+    Bangalore, India – 3 years in IoT firmware development
+
+    ## Skills
+
+    C, C++, STM32, FreeRTOS, Python, Git, Linux
+
+    ## Experience
+
+    - Embedded Firmware Engineer at TechNova – Developed low‑power sensor firmware using STM32 and FreeRTOS, reducing battery
+    drain by 15% and servicing 10,000+ devices.
+
+    - Software Intern at GreenSense – Implemented sensor data aggregation in Python, achieved 99.9% data integrity for 5,000
+    daily readings.
+
+    - Open‑Source Contributor – Maintained a community library for UART communication, increasing library usage to 1,200 projects.
+
+    ## Projects
+
+    - Smart Thermostat – Designed real‑time HVAC control firmware, reduced energy consumption by 12%.
+
+    - Edge Analytics Module – Built a C++ module for on‑board inference, processing 200,000 inference cycles per second.'
+  jd: 'Embedded Software Engineer (Junior)
+
+    Requirements:
+
+    - Proficiency in C/C++
+
+    - Experience with STM32 microcontrollers
+
+    - Knowledge of FreeRTOS
+
+    - Familiarity with Git and Linux
+
+    - Strong problem‑solving skills
+
+    - Good communication in English
+
+    Work:
+
+    Develop firmware for IoT devices, optimize power consumption and integrate sensor modules. Collaborate with hardware team
+    and QA.
+
+    Nice to have:
+
+    - Experience with Python scripting
+
+    - Familiarity with MQTT protocols'
+- id: gen-043
+  role: Product Analyst
+  level: intern
+  resume: '# Riya Mehta
+
+    One-year graduate in B.Tech. Computer Science from Anna University, Chennai.
+
+    ## Skills
+
+    Data Analysis, Excel, Power BI, SQL, Python, Tableau, Google Analytics, Product Management
+
+    ## Projects
+
+    - **Sales Dashboard (Power BI)**: Built an interactive sales dashboard for a retail chain, reducing report generation
+    time by 70% and enabling real-time inventory decisions for 15 stores.
+
+    - **Customer Segmentation (Python, Scikit-learn)**: Clustered 12,000 e‑commerce users into 5 segments, improving targeted
+    marketing spend by 23%.
+
+    - **A/B Testing Framework (SQL, Tableau)**: Designed a test framework for a SaaS product, delivering 10+ experiments per
+    quarter and increasing feature adoption by 18%.
+
+    - **Product Requirement Document (PRD) for Mobile App Update**: Authored a PRD that led to a 12‑month roadmap and 4 milestone
+    releases.
+
+    ## Experience
+
+    - **Data Analyst Intern, FreshTech Solutions, Chennai** (June–Aug 2024): Collected and cleaned 5,000+ user logs, performed
+    trend analysis, and presented insights that guided product roadmap.
+
+    - **Volunteer, Chennai Women’s Tech Initiative** (Jan–May 2024): Co‑organized a workshop on data-driven product decisions,
+    attracting 200 participants.'
+  jd: 'Product Analyst Intern
+
+    Requirements: 4+ years of experience in product management or analytics (internship acceptable), proficiency in Excel,
+    SQL, and Power BI, strong analytical and communication skills, basic understanding of product lifecycle.
+
+    Work: Assist in data collection, analysis, and reporting to support product decisions for the mobile app.
+
+    Nice to have: Experience with Tableau and A/B testing.'
+- id: gen-044
+  role: NLP Engineer
+  level: intern
+  resume: '# Arjun Mehta
+
+    Bachelor of Technology in Computer Science, Technical University of Kolkata, 2023
+
+    ## Skills
+
+    Python, PyTorch, TensorFlow, NLTK, spaCy, HuggingFace, Docker, SQL, Git
+
+    ## Projects
+
+    - *Sentiment Analysis for Bengali Text* – Built an RNN model using PyTorch, achieved 87% F1‑score on 12,000 labeled reviews,
+    deployed with Docker for real‑time inference.
+
+    - *Chatbot for University FAQs* – Implemented a rule‑based NLU pipeline with spaCy, integrated with Flask; served 4,500
+    daily queries with 95% accuracy.
+
+    - *Named Entity Recognition in Medical Records* – Fine‑tuned BERT on 8,000 Hindi‑English clinical notes, improved entity
+    precision from 78% to 92%.
+
+    - *Data Pipeline for News Articles* – Created ETL jobs in Airflow, extracted 1.2M articles, stored in PostgreSQL, enabling
+    downstream NLP tasks.
+
+    - *Dockerized ML Service* – Containerized a TensorFlow model, set up CI/CD with GitHub Actions, reduced deployment time
+    from 15 min to 2 min.
+
+    ## Experience
+
+    - *Software Intern, AI Solutions Pvt. Ltd.* – Developed a text classification microservice, reduced latency by 30%.
+
+    - *Volunteer, Code for Good* – Built a language‑translation bot for non‑profits, processed 50,000+ words per week.'
+  jd: 'NLP Engineer Intern
+
+    Requirements: Python, PyTorch or TensorFlow, NLTK/ spaCy, Docker, SQL, Git
+
+    Work: Build and optimize text‑processing models, integrate with APIs, deploy in containerized environments.
+
+    Nice to have: Experience with HuggingFace Transformers and data pipeline tools like Airflow.'
+- id: gen-045
+  role: Computer Vision Engineer
+  level: fresher
+  resume: '# Arjun Patel
+
+    Bachelor of Technology in Computer Science, 2024, Indore Institute of Technology
+
+    ## Skills
+
+    Python, OpenCV, TensorFlow, PyTorch, NumPy, Keras, Scikit-learn
+
+    ## Projects
+
+    - **Object Detection for Smart Shelves** – Built a YOLOv5 model in Python, achieved 92% mAP on a custom dataset of 4,500
+    images, reduced inventory errors by 35%.
+
+    - **Facial Recognition App** – Developed a Keras CNN with 99.4% accuracy on LFW dataset, integrated with Flask API for
+    real‑time recognition, handled 200 concurrent users.
+
+    - **Road Sign Classification** – Implemented a ResNet-50 transfer learning pipeline in PyTorch, increased classification
+    accuracy to 97%, processed 3,000 images per minute.
+
+    - **Data Augmentation Pipeline** – Created a NumPy‑based augmentation script, boosted dataset size by 250% and improved
+    model generalization.
+
+    - **Deployment** – Containerized models with Docker, deployed on AWS EC2, reduced inference latency to 120 ms.
+
+    ## Experience
+
+    Intern, VisionTech Labs, Indore – Assisted in developing a real‑time object tracking system using OpenCV and Python, contributing
+    5,000 lines of code.'
+  jd: 'Computer Vision Engineer (Fresher)
+
+    Requirements:
+
+    - Proficiency in Python and OpenCV
+
+    - Experience with deep learning frameworks (TensorFlow or PyTorch)
+
+    - Knowledge of image processing techniques
+
+    - Familiarity with Docker and cloud deployment
+
+    Work involves developing and optimizing CV models for e‑commerce product detection and quality inspection.
+
+    Nice to have: Experience with YOLO or Faster R-CNN models.'
+- id: gen-046
+  role: Technical Support Engineer
+  level: fresher
+  resume: '# Rohan Gupta
+
+    B.Tech. in Computer Science, Delhi University – 2024
+
+    ## Skills
+
+    Java, Python, SQL, Linux, AWS, Azure, Git, Jira
+
+    ## Experience
+
+    - Technical Support Engineer Intern, TechSolve Pvt. Ltd., Delhi – Resolved 120+ tickets, reducing average resolution time
+    from 5h to 2h.
+
+    - Developed a Python script to auto‑tag tickets in Jira, boosting triage speed by 30%.
+
+    - Created SQL dashboards for support metrics, enabling real‑time KPI tracking.
+
+    - Conducted 50+ user training sessions on Linux command line for new hires.
+
+    - Maintained an AWS EC2 fleet for support environment, optimizing costs by 15%.
+
+    ## Projects
+
+    - Built a chatbot (Python, TensorFlow) for FAQs, handling 10k+ queries monthly.
+
+    - Implemented a CI/CD pipeline (GitLab, Docker) for automated test deployments.
+
+    - Integrated Azure Monitor to track application health, achieving 99.9% uptime.
+
+    - Designed a knowledge base (Confluence) with 200+ articles, reducing repeat tickets by 25%.'
+  jd: "Technical Support Engineer\nRequirements: \n• 2+ years of experience in tech support or related field.\n• Strong troubleshooting\
+    \ skills in Linux/Windows.\n• Proficiency with Jira and ticketing systems.\n• Knowledge of AWS or Azure cloud services.\n\
+    • Excellent written and verbal communication.\n• Ability to work in a fast‑paced, collaborative environment.\nNice to\
+    \ have: Experience with scripting (Python/PowerShell) and knowledge of SQL queries."
+- id: gen-047
+  role: Salesforce Developer
+  level: intern
+  resume: '# Arjun Kumar
+
+    Graduated with B.Tech. in Computer Science from Coimbatore Institute of Technology.
+
+    ## Skills
+
+    Salesforce, Apex, Visualforce, Lightning Web Components, SQL, REST APIs, Git, Agile
+
+    ## Projects
+
+    - Developed a Lightning Web Component for real‑time inventory tracking, reducing lookup time by 35% for 1,200 users.
+
+    - Implemented Apex batch jobs to migrate 500k legacy records to Salesforce, completing the task in under 4 hours.
+
+    - Created a Visualforce page for customer support portal, integrating with external REST API to fetch ticket status, increasing
+    agent efficiency by 20%.
+
+    - Configured custom objects and workflow rules to automate lead qualification, boosting lead conversion rate by 15%.
+
+    - Deployed CI/CD pipeline using Git and Jenkins for automated deployments to sandbox and production environments.
+
+    - Conducted user acceptance testing with 25 end‑users, documenting 12 critical bugs and ensuring 100% test coverage.
+
+    ## Experience
+
+    - Internship at TechNova Solutions, Coimbatore: Assisted senior developers in building Salesforce applications, participated
+    in daily stand‑ups, and learned Agile best practices.'
+  jd: 'Salesforce Developer Intern
+
+    Requirements:
+
+    - Basic knowledge of Apex and Lightning Web Components
+
+    - Familiarity with Visualforce and SOQL
+
+    - Experience with REST/SOAP APIs
+
+    - Version control with Git
+
+    - Understanding of Salesforce data model
+
+    - Ability to write unit tests and debug
+
+    Work:
+
+    Assist in developing and maintaining Salesforce applications for a mid‑size retail client, collaborating with business
+    analysts and senior developers.
+
+    Nice to have: Experience with Salesforce DX and integration testing.'
+- id: gen-048
+  role: Game Developer
+  level: junior
+  resume: '# Rohan Kumar
+
+    Bachelor of Computer Science from Anna University, Chennai.
+
+    ## Skills
+
+    C++, Unity, Unreal Engine, C#, Git, Blender, Photoshop, Agile
+
+    ## Experience
+
+    **Game Developer Intern – PixelForge Studios, Chennai** (Jan 2024 – Apr 2024) – Developed a 2D platformer using Unity,
+    increasing user retention by 15% in 3 months.
+
+    **Freelance Project – Tiny Tower Clone** (Mar 2023 – Jun 2023) – Built core gameplay mechanics in C++ with SFML, achieving
+    2,000 daily active users on Google Play.
+
+    **Volunteer – Game Jam 2022** – Created a VR mini‑game using Unreal Engine, showcased at Chennai Tech Fest, received top
+    5 out of 40 entries.
+
+    **Teaching Assistant – CS 221** (Aug 2022 – Dec 2022) – Assisted in lab sessions, grading, and code reviews for 150 students.
+
+    **Personal Project – Space Shooter** (Jun 2021 – Sep 2021) – Developed a multiplayer shooter in Unity, integrated Photon
+    networking, 500+ downloads.
+
+    ## Projects
+
+    - **Racing Game Prototype** – Implemented real-time physics and AI opponents in Unity, tested by 50 beta users.
+
+    - **3D Character Rigging** – Rigged a humanoid model in Blender, exported to Unity, used in a university capstone project.
+
+    - **Shader Development** – Created a custom surface shader in Unreal Engine, improving rendering performance by 20%.'
+  jd: 'Game Developer – Junior
+
+    Requirements: C++, Unity, C#, Git, Blender, Photoshop, Agile
+
+    Work: Design, develop, and test game features for mobile titles; collaborate with designers and artists.
+
+    Nice to have: Unreal Engine, VR/AR experience.'
+- id: gen-049
+  role: Software Engineer (generalist)
+  level: junior
+  resume: '# Rohan Nair
+
+    Computer Science Graduate with 1 year of full‑stack development experience.
+
+    ## Skills
+
+    JavaScript, Node.js, React, Express, MongoDB, Git, Docker
+
+    ## Experience
+
+    **Software Engineer – TechNova Solutions, Kochi** (Jun 2023 – Present)
+
+    - Developed a React‑Redux dashboard used by 5,000 daily users, reducing data load time by 35%.
+
+    - Built RESTful APIs in Node.js/Express; handled 200k requests/month with 99.9% uptime.
+
+    - Implemented MongoDB sharding, improving query performance by 2× for large datasets.
+
+    - Containerised services with Docker, enabling zero‑downtime deployments.
+
+    - Collaborated with cross‑functional teams using Git and Agile workflows.
+
+    ## Projects
+
+    **E‑commerce Analytics Tool** – Python, Pandas, Matplotlib
+
+    - Analyzed sales data for 100+ products, generating visual reports that increased sales conversion by 12%.'
+  jd: 'Software Engineer (Generalist)
+
+    Requirements:
+
+    - Strong JavaScript (ES6+) and Node.js fundamentals
+
+    - Experience with React or similar frontend framework
+
+    - Familiarity with RESTful APIs and database design
+
+    - Git proficiency and CI/CD basics
+
+    - Good communication and teamwork
+
+    Nice to have: Docker, MongoDB, Agile methodology'
+- id: gen-050
+  role: Backend Engineer
+  level: fresher
+  resume: '# Arjun Rao
+
+    B.Tech in Computer Science from Osmania University, Hyderabad.
+
+
+    ## Skills
+
+    Java, Spring Boot, REST APIs, SQL, Git, Docker, Agile
+
+
+    ## Projects
+
+    - **Inventory Management System** – Built a Spring Boot microservice handling 15,000 concurrent users; reduced order processing
+    time by 30%.
+
+    - **Employee Portal** – Developed RESTful APIs with JWT authentication; integrated with PostgreSQL; achieved 99.9% uptime.
+
+    - **Chatbot API** – Implemented a Node.js service using Express and MongoDB; served 5,000 daily messages with <200ms latency.
+
+
+    ## Experience
+
+    - Internship at TechNova Labs, Hyderabad – optimized database queries, cutting response time from 1.2s to 0.4s.
+
+    - Volunteered as a backend developer for an open‑source NGO project – contributed API endpoints in Python Flask.'
+  jd: 'Backend Engineer (Fresher)
+
+
+    Requirements:
+
+    - Proficiency in Java and Spring Boot
+
+    - Experience with REST API design
+
+    - Knowledge of SQL databases
+
+    - Familiarity with Git and CI/CD pipelines
+
+    - Good problem‑solving skills
+
+
+    Work: Build and maintain backend services for a scalable e‑commerce platform.
+
+
+    Nice to have: Experience with Docker and Kubernetes.'
+- id: gen-051
+  role: Frontend Developer
+  level: fresher
+  resume: "# Aditi Sharma\nOne-year experience in React development with a focus on responsive UI.\n## Skills\nReact, JavaScript,\
+    \ HTML, CSS, Redux, Tailwind CSS, Git\n## Projects\n**E-commerce Frontend** – Built a product catalog with React and Redux,\
+    \ served 1,500 daily users, improved load time by 35%. \n**Weather Dashboard** – Implemented API integration using Axios,\
+    \ visualized data with Chart.js, handled 200+ API calls per hour. \n**Portfolio Site** – Created a single-page portfolio\
+    \ with Tailwind CSS, optimized for mobile, reduced bounce rate by 20%. \n## Experience\n**Frontend Intern – TechWave Solutions**\
+    \ (Mumbai) – Developed reusable components in React, collaborated with backend team using RESTful APIs, and performed\
+    \ unit testing with Jest.\n**Volunteer UI Developer – Code for Good** – Designed a donation page, integrated Stripe payment\
+    \ gateway, increased conversion by 10%."
+  jd: 'Frontend Developer (Fresher)
+
+    Requirements: React, JavaScript, HTML, CSS, Git, Responsive Design, basic knowledge of REST APIs
+
+    Work: Build and maintain web interfaces for our e-commerce platform, collaborate with designers and backend developers
+    to deliver high-quality user experiences.
+
+    Nice to have: Experience with Redux or Tailwind CSS.'
+- id: gen-052
+  role: Full Stack Developer
+  level: intern
+  resume: '# Rajesh Kumar
+
+    Bachelor of Computer Science, 2024, Delhi
+
+    ## Skills
+
+    HTML, CSS, JavaScript, React, Node.js, MySQL, Git
+
+    ## Projects
+
+    - Developed a real‑time chat app using React, Node.js, and Socket.io; served 1,200 concurrent users with <200ms latency.
+
+    - Built a RESTful API with Express and MySQL; reduced data retrieval time by 35% for a travel booking site.
+
+    - Created a responsive dashboard using HTML5, CSS3, and Chart.js; visualized 500+ data points per minute.
+
+    - Contributed to an open‑source CMS; added a dynamic theme engine using JavaScript and CSS variables.
+
+    - Deployed a small microservice on Render.com; automated CI/CD with GitHub Actions and Docker.'
+  jd: 'Full Stack Developer Intern
+
+    Requirements: HTML, CSS, JavaScript, React, Node.js, MySQL, Git
+
+    Work: Assist in building and maintaining web applications for a fintech startup, focusing on responsive UI and API integration.
+
+    Nice to have: Typescript, Docker'
+- id: gen-053
+  role: Data Analyst
+  level: intern
+  resume: '# Rohan Sharma
+
+
+    B.Sc. in Statistics, Pune University (2023)
+
+
+    ## Skills
+
+    SQL, Python, Excel, Tableau, Power BI, R, Data Cleaning, Data Visualization
+
+
+    ## Experience
+
+    - Internship at XYZ FinTech, Pune – Built automated SQL dashboards, increasing reporting speed by 30%
+
+    - Research Assistant at Pune University – Designed data collection scripts in Python, processed 10,000+ survey responses
+
+
+    ## Projects
+
+    - Retail Sales Forecasting – Developed ARIMA model in R, achieved 85% accuracy for 12-month forecast
+
+    - Customer Segmentation – Used K-Means clustering in Python, identified 4 key segments, used to target marketing
+
+    - KPI Dashboard – Created interactive Power BI dashboard for 50+ users, reduced manual effort by 40%'
+  jd: "Data Analyst Intern\n\nRequirements: \n- Strong Excel skills\n- Basic SQL knowledge\n- Ability to create dashboards\
+    \ in Tableau or Power BI\n- Good communication and teamwork\n- Familiarity with Python or R\n\nWork: Analyze business\
+    \ data, build reports and visualizations, support senior analysts\n\nNice to have: Experience with data cleaning and ETL\
+    \ processes"
+- id: gen-054
+  role: Data Engineer
+  level: intern
+  resume: '# Arjun Mehta
+
+    Bachelor of Technology in Computer Science, Indore University (2022)
+
+    ## Skills
+
+    Python, SQL, Hadoop, Spark, AWS, Docker, Git, Linux
+
+    ## Experience
+
+    Data Engineering Intern at TechWave Solutions, Indore (Jun 2023 – Aug 2023)
+
+    - Built an ETL pipeline using Apache Airflow to extract 5TB of sales data, reducing processing time by 30%
+
+    - Implemented data validation scripts in Python, catching 15% of anomalies before ingestion
+
+    - Deployed Spark jobs on EMR cluster; achieved 25% faster runtime compared to legacy MapReduce
+
+    - Created automated daily reports in Tableau, used by 40 analysts across finance and marketing
+
+    - Collaborated with data scientists to provide cleaned datasets for predictive modeling
+
+    ## Projects
+
+    Real-time Sensor Data Analytics
+
+    - Developed a Kafka streaming pipeline to ingest 10k IoT events per second, storing in Parquet on S3
+
+    - Applied Spark Structured Streaming to compute rolling averages, outputting results to Grafana dashboards
+
+    - Reduced data latency from 5 minutes to under 30 seconds'
+  jd: "Data Engineer Intern\nRequirements: Python, SQL, Apache Spark, AWS, Airflow, Docker, Git\nYou will design and maintain\
+    \ data pipelines that ingest, transform, and store data for the analytics team. Work with cross‑functional stakeholders\
+    \ to understand data needs and optimize ETL performance. \nNice to have: Experience with Kafka and Tableau."
+- id: gen-055
+  role: Machine Learning Engineer
+  level: intern
+  resume: '# Arjun Mehta
+
+    Bachelor of Engineering in Computer Science, 2024, Indian Institute of Technology, Bengaluru
+
+    ## Skills
+
+    Python, TensorFlow, PyTorch, Scikit-learn, Pandas, NumPy, SQL, Git
+
+    ## Projects
+
+    - **Image Classification** – Built a CNN model in TensorFlow that achieved 92% accuracy on the CIFAR-10 dataset, reducing
+    inference time by 30% with model pruning.
+
+    - **Recommendation System** – Developed a collaborative filtering engine in PyTorch for 50,000 users, improving click‑through
+    rate by 15%.
+
+    - **Data Pipeline** – Implemented an ETL pipeline using Pandas and SQL to clean and merge 10+ CSV files, cutting preprocessing
+    time from 8h to 2h.
+
+    - **A/B Testing Dashboard** – Created an interactive dashboard with Plotly Dash for real‑time analysis of experiment results,
+    used by product team daily.
+
+    ## Experience
+
+    - **Machine Learning Intern, TechNova Solutions, Bengaluru (Jan‑Mar 2024)** – Optimized a fraud detection model, increasing
+    precision from 0.78 to 0.84.
+
+    - **Research Assistant, IIT Bengaluru (Sept‑Dec 2023)** – Assisted in a project on graph neural networks, publishing findings
+    in a conference paper.
+
+    - **Open Source Contributor, TensorFlow Community (2023‑Present)** – Contributed 5 pull requests improving model serialization.'
+  jd: "Machine Learning Engineer Intern\nRequirements: Python, TensorFlow or PyTorch, SQL, Git, basic statistics, experience\
+    \ with data pipelines. \nYou will build and tune ML models for product features and work closely with data scientists\
+    \ and engineers. \nNice to have: experience with Docker and cloud platforms (AWS, GCP)."
+- id: gen-056
+  role: DevOps Engineer
+  level: intern
+  resume: "# Arjun Singh\nIndian Institute of Technology, Kharagpur – B.Tech in Computer Science (2022)\n\n## Skills\nAWS,\
+    \ Docker, Terraform, Kubernetes, CI/CD, Linux, Python\n\n## Projects\n- **Microservices Migration** – Replaced monolith\
+    \ with Docker/Kubernetes; reduced deployment time 70% for 200+ daily users.\n- **Infrastructure Automation** – Wrote Terraform\
+    \ modules; provisioned 10+ EC2 instances with zero manual steps.\n- **CI/CD Pipeline** – Configured Jenkins pipeline;\
+    \ automated tests ran on 5 concurrent jobs, cutting build time to 4 minutes.\n- **Monitoring Stack** – Integrated Prometheus\
+    \ & Grafana; achieved 99.9% alert accuracy for 15 microservices.\n- **Cost Optimization** – Implemented auto‑scaling and\
+    \ spot instances; saved 30% annually on AWS spend.\n\n## Experience\n- **Software Engineer Intern**, TechWave Solutions\
+    \ (Jan – Mar 2023)\n  - Deployed microservices on Kubernetes; managed 3 namespaces with role‑based access.\n  - Scripted\
+    \ backups in Python; restored data in <5 minutes during disaster drill.\n  - Assisted in setting up Terraform for new\
+    \ feature rollouts.\n\n## Education\nBachelor of Technology, Computer Science – IIT Kharagpur, 2022"
+  jd: 'DevOps Engineer Intern (Kolkata)
+
+
+    Requirements:
+
+    - Proficiency with AWS and Docker
+
+    - Experience in Terraform or similar IaC tools
+
+    - CI/CD pipeline knowledge (Jenkins, GitHub Actions)
+
+    - Strong Linux command‑line skills
+
+    - Basic understanding of Kubernetes
+
+
+    You will help automate deployments, manage cloud infra, and improve monitoring for a growing e‑commerce platform.
+
+
+    Nice to have: Familiarity with Prometheus/Grafana monitoring stack.'
+- id: gen-057
+  role: Cloud Engineer
+  level: fresher
+  resume: '# Rahul Sharma
+
+    Bachelor of Engineering in Computer Science, 2024, Pune University
+
+
+    ## Skills
+
+    Python, AWS, Docker, Kubernetes, Terraform, SQL, Linux, Git
+
+
+    ## Projects
+
+    - **Inventory Microservice** – Built with Python Flask and Docker; deployed on AWS ECS, handling 20k daily transactions
+    with 99.9% uptime.
+
+    - **CI/CD Pipeline** – Implemented using GitHub Actions and Terraform; reduced deployment time from 15 min to 3 min.
+
+    - **Data Lake** – Designed an S3-based lake; ingested 5 TB of sensor data per month, enabling real‑time analytics.
+
+
+    ## Experience
+
+    - Internship at TechNova, Pune – Assisted in migrating legacy apps to AWS CloudFormation, improving scalability and cost
+    efficiency by 30%.'
+  jd: 'Cloud Engineer (Fresher) – Pune
+
+
+    Requirements:
+
+    - Proficiency with AWS services (EC2, S3, Lambda)
+
+    - Docker & Kubernetes fundamentals
+
+    - Terraform or CloudFormation
+
+    - Strong scripting skills (Python/Bash)
+
+    - Linux system administration
+
+
+    Work involves setting up cloud infrastructure, managing CI/CD pipelines, and ensuring high availability.
+
+
+    Nice to have: experience with monitoring tools like Prometheus or Grafana.'
+- id: gen-058
+  role: Site Reliability Engineer
+  level: junior
+  resume: '# Rahul Mehta
+
+    B.Tech Computer Science, Gujarat University, 2023 – 4.8 GPA
+
+    ## Skills
+
+    Python, Golang, Kubernetes, Docker, Terraform, Prometheus, Grafana, AWS, CI/CD, Git
+
+    ## Projects
+
+    - **Microservice Orchestration** – Designed and deployed 12 microservices on Kubernetes, reducing deployment time by 40%.
+
+    - **Infrastructure Automation** – Built Terraform modules for EC2 and RDS, cutting provisioning time from 30 min to 5
+    min.
+
+    - **Monitoring Dashboard** – Implemented Prometheus alerts and Grafana dashboards, detecting 99.9% uptime in production.
+
+    - **CI/CD Pipeline** – Created a GitLab CI pipeline that auto‑tests and deploys Go applications, lowering merge time by
+    25%.
+
+    - **Cost Optimization** – Analyzed AWS spend and reserved instances, saving 18% annually.
+
+    ## Experience
+
+    - **SRE Intern, TechNova Ltd., Ahmedabad** – 6 months (2023‑2024): Managed uptime of 3 critical services, responded to
+    120 incidents with MTTR < 15 min.
+
+    - **Student Assistant, CS Lab, Gujarat University** – 1 year: Maintained lab servers, automated backups, and monitored
+    performance.'
+  jd: "Site Reliability Engineer – Junior\nRequirements: Kubernetes, Docker, Terraform, Prometheus, Grafana, Python, AWS\n\
+    Responsibilities: Deploy and manage containerized services, monitor system health, and automate infrastructure. \nNice\
+    \ to have: Experience with Go, incident‑response frameworks, and cost‑optimization on AWS."
+- id: gen-059
+  role: QA Automation Engineer
+  level: intern
+  resume: '# Rahul Kumar
+
+    Graduated in Computer Science from Jadavpur University, 2024.
+
+    ## Skills
+
+    Selenium, Java, Python, TestNG, Git
+
+    ## Projects
+
+    - Developed an automated regression suite using Selenium WebDriver and Java for a banking app, reducing test cycle time
+    by 30%.
+
+    - Implemented data‑driven tests in Python for an e‑commerce site, handling 500 test cases daily.
+
+    - Created a CI/CD pipeline with Jenkins to trigger automated tests on every pull request.
+
+    - Wrote custom TestNG listeners to generate detailed HTML reports for 200+ test executions.
+
+    - Integrated Appium for mobile UI automation on Android devices, covering 15+ test scenarios.
+
+    ## Experience
+
+    - Internship at TechNova Solutions: executed manual and automated tests for a healthcare portal, achieving 99.5% defect
+    detection rate.
+
+    - Contributed to open‑source project “OpenTest” by writing Java utilities for test data generation.
+
+    - Attended workshops on Agile testing and BDD using Cucumber.'
+  jd: 'QA Automation Engineer Intern
+
+    Requirements: Selenium, Java, TestNG, Git
+
+    Work involves building automated test scripts for web applications and integrating them into CI/CD pipelines.
+
+    Nice to have: Experience with Appium and BDD frameworks.'
+- id: gen-060
+  role: Java Developer
+  level: junior
+  resume: '# Arjun Mehta
+
+    Graduated B.Tech in Computer Science from Anna University, Chennai.
+
+    ## Skills
+
+    Java, Spring Boot, Hibernate, SQL, REST, Git, Maven
+
+    ## Projects
+
+    - Developed a **Student Attendance System** using Spring Boot and Hibernate; served 500+ students with 99.8% uptime.
+
+    - Built a **RESTful API** for a bookstore; handled 10,000 concurrent requests per day with 200ms response time.
+
+    - Created a **Microservice** for payment processing using Spring Cloud; reduced transaction latency by 30%.
+
+    - Implemented a **JWT‑based authentication** module; increased security compliance score from 70% to 95%.
+
+    - Contributed to an open‑source **Spring Boot starter**; 200+ downloads in first month.
+
+    ## Experience
+
+    - Junior Java Developer at TechWave Solutions (Jan‑2024 – Present); improved code coverage from 65% to 85%.
+
+    - Intern at CodeCrafters (Jun‑2023 – Dec‑2023); automated data migration scripts, saving 120 hours.'
+  jd: 'Java Developer – Junior
+
+    Requirements: Java, Spring Boot, Hibernate, SQL, REST APIs, Git, Maven
+
+    You will design, develop, and maintain backend services for our e‑commerce platform.
+
+    Nice to have: Experience with Docker and CI/CD pipelines.'
+- id: gen-061
+  role: Python Developer
+  level: junior
+  resume: '# Arjun Kumar
+
+    B.Tech Computer Science, IIT Kharagpur, 2023
+
+    ## Skills
+
+    Python, Django, REST APIs, SQL, Git, Linux, JavaScript
+
+    ## Experience
+
+    **Software Intern**, TechSphere Solutions, Bhubaneswar (Jun 2023 – Aug 2023)
+
+    - Built a Django-based inventory system handling 15,000 SKUs, reducing lookup time by 40%
+
+    - Developed RESTful APIs used by 3 internal microservices, achieving 99.9% uptime
+
+    - Implemented PostgreSQL stored procedures to batch update pricing, cutting batch job time from 12h to 2h
+
+    - Integrated Docker containers for CI/CD pipeline, enabling faster deployments
+
+    - Wrote unit tests with PyTest covering 85% of the codebase
+
+    ## Projects
+
+    **Student Portal**, Personal Project (2024)
+
+    - Designed a Flask app with user authentication and role-based access, supporting 200+ users
+
+    - Utilized SQLite and SQLAlchemy; achieved 95% response rate within 300ms
+
+    - Deployed on Render with automated GitHub Actions'
+  jd: 'Python Developer – Junior
+
+    Requirements:
+
+    - Proficiency in Python 3.x
+
+    - Experience with Django framework
+
+    - Knowledge of REST API design
+
+    - Familiarity with SQL (PostgreSQL/MySQL)
+
+    - Git version control
+
+    - Basic understanding of Docker
+
+    Work:
+
+    Assist in developing and maintaining web applications, write clean code, and collaborate with cross‑functional teams.
+
+    Nice to have:
+
+    - Exposure to CI/CD pipelines (GitHub Actions or GitLab CI)'
+- id: gen-062
+  role: Android Developer
+  level: intern
+  resume: '# Arjun Patel
+
+    Bachelor of Engineering in Computer Science, Delhi University (2023)
+
+    ## Skills
+
+    Java, Kotlin, Android SDK, XML, REST APIs, Git, Firebase
+
+    ## Experience
+
+    - Developed a real‑time chat app in Kotlin, supporting 1,500 concurrent users, reducing server load by 25%
+
+    - Built a local grocery list app with SQLite, achieving 99.8% offline reliability
+
+    - Integrated Firebase Authentication, reducing login friction by 40%
+
+    - Implemented RecyclerView with paging for a news feed, improving scroll performance by 30%
+
+    - Contributed to unit tests using JUnit, reaching 70% code coverage
+
+    ## Projects
+
+    - WeatherSync: Android app fetching data from OpenWeather API, displaying 5‑day forecast with 98% accuracy
+
+    - ExpenseTracker: Kotlin app with GraphQL backend, tracking monthly expenses for 200+ users'
+  jd: 'Android Developer Intern
+
+    Requirements: 4+ years of Android experience, proficiency in Kotlin and Java, knowledge of MVVM architecture, REST API
+    integration, Git workflow
+
+    Work involves building feature modules for a large-scale e-commerce app, collaborating with cross‑functional teams, and
+    writing unit tests.
+
+    Nice to have: Experience with Firebase, Dagger 2, and Android Jetpack components.'
+- id: gen-063
+  role: iOS Developer
+  level: junior
+  resume: "# Rajesh Kumar\nBachelor of Computer Science from Delhi University, 2023.\n## Skills\nSwift, Objective‑C, Xcode,\
+    \ Git, UIKit, CoreData, REST APIs, JSON, SwiftUI, Firebase\n## Projects\n- **ExpenseTracker App** – Built an iOS app in\
+    \ Swift using Firebase Auth and Firestore; handled 5,000+ transactions, improved load time by 30%. \n- **WeatherWidget**\
+    \ – Implemented a SwiftUI widget with Combine, fetched data from OpenWeatherMap; served 2,000 daily active users.\n- **ChatApp**\
+    \ – Created a real‑time chat using Socket.IO in Objective‑C; achieved 99.9% uptime, 10k concurrent users.\n- **HealthKit\
+    \ Integration** – Integrated Apple HealthKit to sync steps and heart rate; processed 100,000+ data points per month.\n\
+    - **CI/CD Pipeline** – Set up Fastlane and GitHub Actions to auto‑build and distribute to TestFlight; reduced build time\
+    \ by 50%."
+  jd: "Junior iOS Developer\nRequirements: Swift, Objective‑C, Xcode, UIKit, Firebase, Git, REST APIs\nYou will design and\
+    \ develop iOS features, fix bugs, and collaborate with the backend team. Work on a cross‑functional product that serves\
+    \ millions of users. \nNice to have: SwiftUI, CoreData, Combine."
+- id: gen-064
+  role: Security Analyst
+  level: intern
+  resume: '# Arjun Gupta
+
+    Indian Institute of Technology Delhi, B.Tech in Computer Science (2024)
+
+    ## Skills
+
+    Python, Java, SQL, Linux, Network Security, SIEM, Penetration Testing, Incident Response
+
+    ## Experience
+
+    Intern, CyberSec Solutions, Delhi – Conducted vulnerability scans on 50+ endpoints, reducing critical CVEs by 35%.
+
+    Volunteer, Delhi Hackathon – Developed a phishing simulation tool using Python, training 200+ participants.
+
+    ## Projects
+
+    • Intrusion Detection Prototype – Built a real‑time IDS with Snort and Python, detecting 120+ anomalies per day.
+
+    • Security Dashboard – Created a Kibana dashboard to visualize threat metrics for a mid‑size fintech client.
+
+    • Automated Log Parser – Scripted a log parsing tool in Bash and AWK, cutting log analysis time from 3 hrs to 20 min.'
+  jd: 'Security Analyst Intern
+
+    Requirements: Python, Linux, SIEM, Penetration Testing, Incident Response
+
+    Work involves monitoring security alerts, assisting in vulnerability assessments, and preparing incident reports.
+
+    Nice to have: Knowledge of AWS security services.'
+- id: gen-065
+  role: Business Analyst
+  level: fresher
+  resume: '# Riya Nair
+
+    B.Sc. in Information Technology from Anna University, Chennai
+
+    ## Skills
+
+    Data Analysis, SQL, Excel, Power BI, Tableau, Business Process Modeling, Python, Communication
+
+    ## Projects
+
+    * **Sales Forecasting Dashboard** – Built a Power BI dashboard visualizing 3,000+ monthly sales transactions, improving
+    forecast accuracy by 12%. Used DAX and Python for data cleaning.
+
+    * **Customer Segmentation** – Implemented K‑Means clustering on 5,000 customer records using Python, resulting in 4 distinct
+    segments that guided targeted marketing.
+
+    * **Process Automation** – Developed an Excel VBA macro that automated data extraction from 10 legacy systems, reducing
+    manual effort by 8 hours weekly.
+
+    ## Experience
+
+    * Interned as Business Analyst at TechNova Solutions, Chennai: conducted stakeholder interviews, documented requirements,
+    and created functional specs for a CRM migration project.'
+  jd: 'Business Analyst (Fresher)
+
+    Requirements:
+
+    - Strong analytical skills
+
+    - Proficiency in SQL and Excel
+
+    - Knowledge of Power BI or Tableau
+
+    - Excellent communication and stakeholder management
+
+    Work:
+
+    Assist senior analysts in gathering and documenting business requirements, perform data analysis, and support the implementation
+    of process improvements.
+
+    Nice to have: Experience with Python and VBA.'
+- id: gen-067
+  role: Embedded Software Engineer
+  level: junior
+  resume: '# Arjun Menon
+
+    One-year internship in embedded systems at a telecom startup in Kochi.
+
+    ## Skills
+
+    C, C++, Embedded Linux, RTOS, Python, Git
+
+    ## Projects
+
+    - Developed a low‑power temperature sensor firmware using FreeRTOS, reducing power consumption by 35%.
+
+    - Implemented CAN bus communication for a motor controller in C, achieving 200kB/s throughput.
+
+    - Created a Python script to automate firmware flashing, cutting deployment time from 10 min to 2 min.
+
+    - Designed a real‑time diagnostics module for an IoT gateway, enabling 99.9% uptime.
+
+    - Contributed to the open‑source Zephyr kernel module for a new peripheral, merged 5 pull requests.'
+  jd: 'Embedded Software Engineer – Junior
+
+    Requirements: C, C++, Embedded Linux, RTOS, Git, Basic Python, hardware debugging
+
+    You will design firmware for IoT devices, collaborate with hardware team, and ensure high reliability.
+
+    Nice to have: experience with FreeRTOS or Zephyr, knowledge of CAN bus.'
+- id: gen-068
+  role: Product Analyst
+  level: intern
+  resume: '# Riya Mehta
+
+    One-year graduate in B.Tech. Computer Science from Anna University, Chennai.
+
+    ## Skills
+
+    Data Analysis, Excel, Power BI, SQL, Python, Tableau, Google Analytics, Product Management
+
+    ## Projects
+
+    - **Sales Dashboard (Power BI)**: Built an interactive sales dashboard for a retail chain, reducing report generation
+    time by 70% and enabling real-time inventory decisions for 15 stores.
+
+    - **Customer Segmentation (Python, Scikit-learn)**: Clustered 12,000 e‑commerce users into 5 segments, improving targeted
+    marketing spend by 23%.
+
+    - **A/B Testing Framework (SQL, Tableau)**: Designed a test framework for a SaaS product, delivering 10+ experiments per
+    quarter and increasing feature adoption by 18%.
+
+    - **Product Requirement Document (PRD) for Mobile App Update**: Authored a PRD that led to a 12‑month roadmap and 4 milestone
+    releases.
+
+    ## Experience
+
+    - **Data Analyst Intern, FreshTech Solutions, Chennai** (June–Aug 2024): Collected and cleaned 5,000+ user logs, performed
+    trend analysis, and presented insights that guided product roadmap.
+
+    - **Volunteer, Chennai Women’s Tech Initiative** (Jan–May 2024): Co‑organized a workshop on data-driven product decisions,
+    attracting 200 participants.'
+  jd: 'Product Analyst Intern
+
+    Requirements: 4+ years of experience in product management or analytics (internship acceptable), proficiency in Excel,
+    SQL, and Power BI, strong analytical and communication skills, basic understanding of product lifecycle.
+
+    Work: Assist in data collection, analysis, and reporting to support product decisions for the mobile app.
+
+    Nice to have: Experience with Tableau and A/B testing.'
+- id: gen-069
+  role: NLP Engineer
+  level: intern
+  resume: '# Rahul Sharma
+
+    A 3rd-year Computer Science student with a focus on NLP and deep learning.
+
+    ## Skills
+
+    Python, PyTorch, TensorFlow, NLTK, spaCy, Hugging Face, SQL, Git
+
+    ## Projects
+
+    - **Sentiment Analysis on Twitter Data**: Fine‑tuned BERT on 50K tweets, achieved 88% accuracy and deployed model as a
+    Flask API serving 200+ requests/day.
+
+    - **Topic Modeling for News Articles**: Implemented LDA with Gensim on 10K RSS feeds, reduced dimensionality by 70% and
+    improved search relevance by 15%.
+
+    - **Chatbot Prototype**: Built a rule‑based chatbot using Rasa, integrated with Slack; handled 300+ user interactions
+    per week.
+
+    - **Text Summarization Demo**: Developed extractive summarizer with TF‑IDF in Python, reduced article length by 45% while
+    maintaining 90% ROUGE‑L score.
+
+    - **Data Cleaning Pipeline**: Created an ETL pipeline in Python to clean and normalize 5M customer reviews, saving 2GB
+    of storage.'
+  jd: 'NLP Engineer Intern
+
+    Requirements: Python, PyTorch, Hugging Face Transformers, NLTK or spaCy, SQL, Git, basic statistical analysis.
+
+    You will assist senior engineers in building and deploying NLP models for our customer service platform.
+
+    Nice to have: experience with Docker and knowledge of transformer fine‑tuning on low‑resource languages.'
+- id: gen-070
+  role: Computer Vision Engineer
+  level: junior
+  resume: '# Rajesh Kumar
+
+    Computer Vision Engineer with 2 years experience in image processing and deep learning for e-commerce.
+
+    ## Skills
+
+    Python, OpenCV, TensorFlow, PyTorch, Docker, SQL
+
+    ## Projects
+
+    - **Product Image Enhancer** – Built a TensorFlow model that increased click‑through rate by 12% for 3,000+ SKUs.
+
+    - **Real‑time Object Detection** – Implemented YOLOv5 on Nvidia Jetson, achieving 25 FPS on 1080p video.
+
+    - **Image Segmentation Pipeline** – Developed a Dockerized pipeline that processed 500,000 images daily with <0.3s latency.
+
+    - **Data Augmentation Suite** – Created a Python script that generated 200k synthetic images, reducing overfitting by
+    18%.'
+  jd: 'Computer Vision Engineer (Junior)
+
+    Requirements: 2+ years experience in CV, Python, OpenCV, TensorFlow or PyTorch, Docker, SQL, strong problem‑solving.
+
+    Work: Develop and deploy image processing models for product catalog, optimize inference on edge devices, collaborate
+    with data science team.
+
+    Nice to have: Experience with YOLOv5, knowledge of cloud services (AWS, GCP).'
+- id: gen-071
+  role: Technical Support Engineer
+  level: junior
+  resume: '# Rohan Patel
+
+    Bachelor of Engineering in Computer Science from Osmania University, Hyderabad.
+
+    ## Skills
+
+    Linux, Python, Bash, MySQL, Ticketing Systems, Troubleshooting, Customer Communication
+
+    ## Experience
+
+    * Technical Support Engineer, TechNova Solutions – resolved 120+ tickets weekly using Linux, Python scripts and MySQL
+    queries, reducing average resolution time from 4h to 1.5h.
+
+    * Junior Support Analyst, InnoSoft – automated log collection with Bash, improving ticket triage speed by 30%.
+
+    * Intern, NetSphere – configured network devices and wrote Python tools for monitoring, decreasing downtime by 20%.
+
+    * Mentor, Student Tech Club – conducted workshops on Linux troubleshooting for 50+ students.
+
+    * Volunteer, Code for Good – developed a ticketing FAQ bot in Python, increasing self‑service rate by 15%.'
+  jd: 'Technical Support Engineer (Junior) – Hyderabad
+
+    Requirements: Linux, Bash, Python, MySQL, Ticketing Systems, Troubleshooting, Customer Communication
+
+    Responsibilities: Resolve support tickets, automate routine tasks, and collaborate with cross‑functional teams.
+
+    Nice to have: Experience with cloud platforms and scripting in other languages.'
+- id: gen-072
+  role: Salesforce Developer
+  level: intern
+  resume: '# Arun Kumar
+
+    Bachelor of Technology in Computer Science from Pune University.
+
+    ## Skills
+
+    Salesforce, Apex, Visualforce, Lightning Web Components, JavaScript, HTML, CSS, SQL
+
+    ## Projects
+
+    - **CRM Automation**: Developed Apex triggers to automate lead conversion, reducing processing time by 30% for a client
+    with 5,000 leads.
+
+    - **Lightning App**: Built a Lightning Web Component dashboard for sales reps, improving data visibility for 200 users.
+
+    - **Data Migration**: Used Data Loader and SOQL scripts to migrate 25,000 records with 99.9% accuracy.
+
+    - **Custom Reports**: Created Visualforce pages generating monthly performance reports, cutting manual effort by 70%.
+
+    - **Integration**: Integrated Salesforce with an external REST API using Apex HTTP callouts, enabling real-time inventory
+    updates.
+
+    ## Experience
+
+    - **Salesforce Intern** at InnovateTech Pvt Ltd, Pune: Assisted in customizing Salesforce modules, wrote Apex classes,
+    and participated in code reviews.
+
+    - **Junior Developer** at Web Solutions Ltd., Pune: Developed web interfaces using JavaScript and CSS, handled database
+    queries with SQL.'
+  jd: "Salesforce Developer Intern\nRequirements:\n- Proficiency in Apex and Lightning Web Components\n- Experience with Visualforce\
+    \ and SOQL\n- Basic understanding of REST APIs\n- Familiarity with Data Loader and migration tools\n- Good communication\
+    \ skills\nWork:\nAssist in developing and customizing Salesforce solutions for clients, write code, and perform testing\
+    \ and debugging. \nNice to have:\nKnowledge of Salesforce CPQ or Einstein Analytics."
+- id: gen-073
+  role: Game Developer
+  level: intern
+  resume: '# Arjun Das
+
+    Graduated with B.Tech in Computer Science from Jadavpur University, Kolkata.
+
+    ## Skills
+
+    C++, Unity, C#, Game Design, 3D Modeling, Git
+
+    ## Projects
+
+    * Developed a 3D puzzle game using Unity and C# with 5k active users, achieving 4.2/5 rating.
+
+    * Created a procedural terrain generator in C++ that reduced level loading time by 35%.
+
+    * Built an AI pathfinding module using A* algorithm, improving NPC navigation smoothness.
+
+    * Integrated Firebase for real-time analytics, tracking 10k sessions/day.
+
+    ## Experience
+
+    Interned at a local indie studio, assisted in level design and asset optimization, contributing to a 20% reduction in
+    build size.'
+  jd: 'Game Developer Intern (Kolkata)
+
+    Requirements: C++, Unity, C#, Game Design, 3D Modeling, Git
+
+    Work involves collaborating on small game prototypes, debugging gameplay mechanics, and optimizing assets for performance.
+    2-3 months internship with mentorship and potential full-time offer.
+
+    Nice to have: Experience with Unreal Engine or VR development.'
+- id: gen-074
+  role: Software Engineer (generalist)
+  level: fresher
+  resume: '# Arjun Patel
+
+    Bachelor of Technology in Computer Science from Bangalore Institute of Technology, 2024.
+
+    ## Skills
+
+    JavaScript, Python, React, Node.js, SQL, Git, Linux
+
+    ## Projects
+
+    **E-commerce Checkout Module** – Built a payment flow using Stripe API in Node.js, reduced cart abandonment by 18% for
+    a pilot store of 5,000 users.
+
+    **Chatbot for Campus Events** – Developed a real‑time chatbot in Python with NLTK; handled 2,000+ queries daily, improving
+    event participation by 25%.
+
+    **Data Visualization Dashboard** – Created a React dashboard visualizing campus survey data; served 1,200 students with
+    real‑time updates.
+
+    **GitHub Contributor** – Contributed 30+ commits to an open‑source library, improving performance by 12%.'
+  jd: 'Software Engineer (Generalist) – Bengaluru
+
+    Requirements:
+
+    - Proficient in JavaScript and Node.js
+
+    - Experience with REST APIs and database design
+
+    - Comfortable with Git and CI/CD pipelines
+
+    - Good problem‑solving skills
+
+    Work involves building and maintaining web services, collaborating with cross‑functional teams, and ensuring high code
+    quality.
+
+    Nice to have: familiarity with Docker and microservices architecture.'
+- id: gen-075
+  role: Backend Engineer
+  level: junior
+  resume: '# Rahul Mehta
+
+    Senior Software Engineer with 3 years in building scalable REST APIs in Node.js and Go.
+
+    ## Skills
+
+    Node.js, Go, Docker, Kubernetes, PostgreSQL, Redis, GraphQL, AWS, Git, Agile
+
+    ## Experience
+
+    - Designed a user‑profile microservice in Go, handling 500k concurrent users, reducing latency by 35%.
+
+    - Built a payment gateway integration in Node.js, processing 10k transactions per minute with 99.9% uptime.
+
+    - Deployed services on AWS ECS with Docker, achieving zero-downtime updates.
+
+    - Implemented caching with Redis, cutting database hits by 40%.
+
+    - Led code reviews and mentored 2 junior developers.
+
+    ## Projects
+
+    - Developed a real-time chat API using WebSocket in Node.js, serving 50k daily active users.
+
+    - Created a metrics dashboard in Go with Prometheus and Grafana, visualizing service health.'
+  jd: 'Backend Engineer (Junior)
+
+    Requirements:
+
+    • 1-2 years experience with Node.js or Go
+
+    • Familiarity with Docker and container orchestration (Kubernetes or ECS)
+
+    • Experience with relational databases (PostgreSQL/MySQL)
+
+    • Strong problem‑solving and debugging skills
+
+    • Good communication and teamwork
+
+
+    Work:
+
+    Develop and maintain scalable backend services, collaborate with frontend and product teams, and participate in code reviews.
+
+    Nice to have:
+
+    Experience with GraphQL or messaging queues (RabbitMQ/ Kafka).'
+- id: gen-076
+  role: Frontend Developer
+  level: fresher
+  resume: '# Priya Sharma
+
+    Bachelor of Technology in Computer Science, Delhi University, 2023
+
+
+    ## Skills
+
+    HTML, CSS, JavaScript, React, Redux, Git
+
+
+    ## Projects
+
+    - **Weather Dashboard** – Built a responsive React app using OpenWeather API, serving 5,000 daily users, with Redux for
+    state management.
+
+    - **E‑Commerce UI** – Developed a product catalog UI with React and Tailwind CSS, reduced page load time by 25% compared
+    to design spec.
+
+    - **Portfolio Website** – Created a single-page application with vanilla JS and CSS, hosted on GitHub Pages, attracting
+    1,200 visitors in the first month.
+
+
+    ## Experience
+
+    - Interned at CodeCraft Pvt. Ltd., Delhi (Jan–Mar 2024): Implemented UI components in React, improved component reusability
+    by 30%.
+
+    - Volunteer Web Designer, NGO TechHope (2022): Designed landing pages using HTML/CSS, increasing event registrations by
+    15%.'
+  jd: 'Frontend Developer (Fresher)
+
+
+    Requirements: HTML, CSS, JavaScript, React, Git
+
+
+    Work: Build and maintain web interfaces for a mobile‑first e‑commerce platform, collaborate with designers and backend
+    teams.
+
+
+    Nice to have: Experience with Tailwind CSS or Redux.'
+- id: gen-077
+  role: Full Stack Developer
+  level: intern
+  resume: "# Raghav Patel\nGraduated B.Tech in Computer Science, 2024, from VIT University.\n## Skills\nJavaScript, React,\
+    \ Node.js, MongoDB, Express, HTML, CSS, Git\n## Projects\n- **Inventory Tracker** – Built a full‑stack CRUD app with React\
+    \ + Node, integrated MongoDB; reduced stock errors by 30% for a 200‑employee client.\n- **ChatBot API** – Developed a\
+    \ RESTful API in Node.js with Socket.IO, handling 5,000 concurrent users; achieved 99.8% uptime.\n- **Portfolio Website**\
+    \ – Created a responsive portfolio using React and CSS Grid; traffic grew to 1,200 views/month.\n- **Data Visualizer**\
+    \ – Implemented D3.js charts to display sales data, improving report generation time from 15 minutes to 3 minutes.\n-\
+    \ **Automated Tests** – Wrote Jest tests covering 80% of React components, cutting bug reports by 25%.\n\n## Experience\n\
+    - **Software Intern** – TechNova Labs, Hyderabad (May–July 2024)\n  - Assisted in developing a microservice using Express,\
+    \ increased API response speed by 18%.\n  - Collaborated with a 4‑person team on feature implementation, adhering to Agile\
+    \ sprints.\n  - Conducted code reviews using ESLint and Prettier, improving code consistency."
+  jd: 'Full Stack Developer Intern
+
+    Requirements: JavaScript, React, Node.js, Express, MongoDB, Git, Agile methodologies
+
+    Work: Build and maintain web applications for e‑commerce platform, collaborate with cross‑functional teams, write unit
+    tests and documentation.
+
+    Nice to have: Experience with Docker, CI/CD pipelines, and performance optimization.'
+- id: gen-078
+  role: Data Analyst
+  level: intern
+  resume: '# Arjun Rao
+
+    One-year experience as a Data Analyst intern at a fintech startup, specializing in sales data insights.
+
+    ## Skills
+
+    Python, SQL, Power BI, Excel, Tableau, Data Cleaning, Statistical Analysis, Data Visualization
+
+    ## Projects
+
+    - Built a Power BI dashboard tracking monthly recurring revenue, increasing reporting speed by 40% for the sales team.
+
+    - Designed an SQL pipeline that aggregated 1.2 million transaction records daily, reducing data processing time from 8
+    hrs to 2 hrs.
+
+    - Developed a predictive model in Python (scikit-learn) to forecast churn, achieving 85% accuracy and informing retention
+    strategies.
+
+    - Automated data extraction from Excel to a PostgreSQL database, cutting manual effort by 3 hours weekly.
+
+    - Conducted A/B testing on email campaigns, generating a 5% lift in open rates through cohort analysis.
+
+    ## Education
+
+    B.Tech in Computer Science from Anna University, Chennai.'
+  jd: 'Data Analyst Intern
+
+    Requirements: Proficiency in SQL, Excel, and Power BI; basic knowledge of Python; strong analytical skills; attention
+    to detail.
+
+    Work involves cleaning and aggregating sales data, creating dashboards, and supporting the analytics team.
+
+    Nice to have: Experience with Tableau and statistical modeling.'
+- id: gen-079
+  role: Data Engineer
+  level: junior
+  resume: '# Arjun Patel
+
+    Senior Associate, Big Data Analytics with 2 years in ETL and data pipeline development.
+
+    ## Skills
+
+    Python, SQL, Spark, Hive, Airflow, Kafka, Docker
+
+    ## Projects
+
+    - Designed a data ingestion pipeline using Spark and Kafka that processed 5 million records per day for an e-commerce
+    client, reducing latency from 15 minutes to 2 minutes.
+
+    - Implemented a scheduled Airflow DAG that consolidated logs from 12 microservices into a Snowflake data warehouse, increasing
+    data freshness to real‑time.
+
+    - Built a Dockerized ETL container for converting raw CSVs to Parquet, achieving 40% storage savings.
+
+    - Optimized Hive queries for a marketing analytics dashboard, cutting query times from 12 seconds to 1.5 seconds.
+
+    - Developed a Python script for data quality checks, flagging 98% of anomalies before load.
+
+    - Maintained an Airflow environment on AWS ECS, ensuring 99.9% uptime.
+
+    - Created a Kafka stream consumer in PySpark to enrich user data with external API calls.
+
+    - Monitored pipeline health using Grafana dashboards, reducing downtime by 30%.'
+  jd: 'Data Engineer – Junior
+
+    Requirements:
+
+    - Strong Python programming
+
+    - Experience with SQL and Hive
+
+    - Knowledge of Spark and Kafka
+
+    - Familiarity with Airflow
+
+    - Docker skills
+
+    - Ability to write unit tests
+
+    - Good communication
+
+    Work: Build and maintain data pipelines for a growing e-commerce platform, ensuring data quality and performance.
+
+    Nice to have: Experience with AWS Glue or Snowflake.'
+- id: gen-080
+  role: Machine Learning Engineer
+  level: intern
+  resume: '# Arjun Mehta
+
+    Bachelor of Engineering in Computer Science, 2024, Indian Institute of Technology, Bengaluru
+
+    ## Skills
+
+    Python, TensorFlow, PyTorch, Scikit-learn, Pandas, NumPy, SQL, Git
+
+    ## Projects
+
+    - **Image Classification** – Built a CNN model in TensorFlow that achieved 92% accuracy on the CIFAR-10 dataset, reducing
+    inference time by 30% with model pruning.
+
+    - **Recommendation System** – Developed a collaborative filtering engine in PyTorch for 50,000 users, improving click‑through
+    rate by 15%.
+
+    - **Data Pipeline** – Implemented an ETL pipeline using Pandas and SQL to clean and merge 10+ CSV files, cutting preprocessing
+    time from 8h to 2h.
+
+    - **A/B Testing Dashboard** – Created an interactive dashboard with Plotly Dash for real‑time analysis of experiment results,
+    used by product team daily.
+
+    ## Experience
+
+    - **Machine Learning Intern, TechNova Solutions, Bengaluru (Jan‑Mar 2024)** – Optimized a fraud detection model, increasing
+    precision from 0.78 to 0.84.
+
+    - **Research Assistant, IIT Bengaluru (Sept‑Dec 2023)** – Assisted in a project on graph neural networks, publishing findings
+    in a conference paper.
+
+    - **Open Source Contributor, TensorFlow Community (2023‑Present)** – Contributed 5 pull requests improving model serialization.'
+  jd: "Machine Learning Engineer Intern\nRequirements: Python, TensorFlow or PyTorch, SQL, Git, basic statistics, experience\
+    \ with data pipelines. \nYou will build and tune ML models for product features and work closely with data scientists\
+    \ and engineers. \nNice to have: experience with Docker and cloud platforms (AWS, GCP)."
+- id: gen-081
+  role: DevOps Engineer
+  level: junior
+  resume: '# Arun Kumar
+
+    Bachelor of Engineering in Computer Science, 2019
+
+    ## Skills
+
+    AWS, Docker, CI/CD, Terraform, Bash, Git, Linux
+
+    ## Experience
+
+    - Designed and maintained CI/CD pipelines using Jenkins and GitLab CI, reducing deployment time by 35%
+
+    - Provisioned AWS EC2 and RDS instances with Terraform, scaling infrastructure to support 10k concurrent users
+
+    - Containerized microservices with Docker, achieving 40% faster rollouts and zero downtime
+
+    - Automated configuration management with Ansible, ensuring consistent environments across 15 servers
+
+    - Monitored application health using Prometheus and Grafana, decreasing incident response time by 20%
+
+    - Wrote Bash scripts to automate backups and log rotation, saving 5 hours of manual effort per week
+
+    - Managed Linux servers (Ubuntu 20.04), applied security patches within 24 hours of release
+
+    - Integrated Git with automated code review tools, improving code quality metrics by 12%
+
+    - Coordinated with developers to implement feature toggles, enabling safer rollouts
+
+    - Documented infrastructure as code and deployment procedures for onboarding new team members'
+  jd: 'Junior DevOps Engineer
+
+    Requirements: 1-2 years of experience with AWS, Docker, CI/CD pipelines, Terraform, Bash scripting, Git, and Linux administration.
+
+    Work: Automate deployment pipelines, manage cloud infrastructure, and ensure system reliability.
+
+    Nice to have: Kubernetes, Python scripting, and experience with monitoring tools like Prometheus.'
+- id: gen-082
+  role: Cloud Engineer
+  level: fresher
+  resume: '# Arjun Kumar
+
+    B.Tech in Computer Science, University of Coimbatore – 2024
+
+    ## Skills
+
+    Python, AWS, Terraform, Docker, Git, Linux
+
+    ## Projects
+
+    - **Cloud Migration Demo** – Automated migration of 200 on-prem VMs to AWS using Terraform, reducing infra cost by 30%
+
+    - **Containerized API** – Built a Flask API in Docker, deployed to ECS, handling 5k concurrent requests
+
+    - **CI/CD Pipeline** – Implemented GitHub Actions to build, test and push Docker images to ECR
+
+    ## Experience
+
+    - Interned at TechNova Co., Coimbatore – Configured AWS IAM roles and policies, wrote 50+ CloudFormation scripts
+
+    - Volunteer DevOps at OpenSourceHub – Managed Docker Swarm clusters for 20+ community projects'
+  jd: 'Cloud Engineer (Fresher)
+
+    Requirements: AWS, Terraform, Docker, Git, Linux, Python
+
+    You will design and manage cloud infrastructure for internal services.
+
+    Nice to have: experience with Kubernetes and CI/CD pipelines.'
+- id: gen-083
+  role: Site Reliability Engineer
+  level: fresher
+  resume: '# Rohan Patil
+
+    A recent B.Tech. graduate in Computer Science from Pune University, specializing in Cloud & DevOps.
+
+    ## Skills
+
+    Linux, Docker, Kubernetes, Terraform, Ansible, Prometheus, Grafana, Bash, Python, Git
+
+    ## Projects
+
+    - **Microservice Deployment** – Built a Docker‑based deployment pipeline for a 10‑node microservice cluster, reducing
+    deployment time from 45 min to 2 min.
+
+    - **Infrastructure Automation** – Wrote Terraform scripts to spin up an AWS EC2 fleet (50 instances) and automated network
+    ACLs, cutting provisioning cost by 30 %.
+
+    - **Monitoring Dashboard** – Configured Prometheus and Grafana to collect metrics from 25 servers, achieving 99.9 % alert
+    accuracy.
+
+    - **CI/CD Pipeline** – Implemented a GitLab CI pipeline that runs unit tests (80 % coverage) and deploys to staging with
+    zero downtime.
+
+    - **Chatbot Backend** – Developed a Flask‑based chatbot handling 1,200 concurrent users, scaling with Kubernetes pods.
+
+    - **Ansible Playbooks** – Created playbooks for server hardening and software updates, applying them to 100 servers in
+    under 5 min.
+
+    - **Security Audits** – Conducted vulnerability scans using OpenVAS on a test environment, identifying 12 critical issues
+    and mitigating them.
+
+    - **Performance Benchmark** – Benchmarked a Node.js API under 5,000 RPS, optimizing code to reduce latency from 350 ms
+    to 120 ms.
+
+    - **Logging System** – Integrated ELK stack for log aggregation, enabling real‑time log analysis and alerting.
+
+    - **Documentation** – Authored detailed SRE runbooks, covering incident response, rollback procedures, and capacity planning.
+
+    - **Automation Scripts** – Wrote Bash scripts for automated backups, scheduled via cron, ensuring 100 % data integrity.
+
+    - **Load Testing** – Performed JMeter load tests to validate system resilience, achieving 95 % success rate under peak
+    load.
+
+    - **Container Orchestration** – Managed Kubernetes clusters (k8s v1.22) with Helm charts for application deployment.
+
+    - **Cost Optimization** – Analyzed cloud spend, proposing reserved instances that saved 20 % annually.
+
+    - **Incident Response** – Resolved a production outage in 45 min, restoring services within the SLA.
+
+    - **Team Collaboration** – Collaborated with devs and product managers to implement feature toggles and blue‑green deployments.
+
+    - **Monitoring Alerts** – Configured Grafana alerts for CPU and memory thresholds, reducing false positives by 70 %.'
+  jd: 'Site Reliability Engineer (Fresher)
+
+    Requirements: Linux, Docker, Kubernetes, Terraform, Ansible, Prometheus, Git
+
+    You will design and maintain scalable cloud infrastructure, automate deployments, and monitor system health.
+
+    Nice to have: Python scripting and CI/CD experience.'
+- id: gen-084
+  role: QA Automation Engineer
+  level: junior
+  resume: "# Riya Patel\nBachelor of Technology in Computer Science from Jadavpur University, 2022.\n## Skills\nSelenium,\
+    \ Java, TestNG, Cucumber, Git, Jira, RestAssured, Postman\n## Experience\n- Junior QA Automation Engineer at Innovatech\
+    \ Solutions (Jan 2023 – Present)\n  - Developed 50+ automated test scripts using Selenium WebDriver and Java, reducing\
+    \ regression cycle by 40%.\n  - Integrated Cucumber BDD scenarios with Jenkins for continuous delivery.\n  - Performed\
+    \ API testing with RestAssured on 30+ endpoints, achieving 95% coverage.\n  - Collaborated with developers to resolve\
+    \ 20+ defects per sprint.\n## Projects\n- Automated login and checkout flow for a mock e‑commerce site using Selenium\
+    \ and TestNG, executing 200+ test cases weekly.\n- Created data‑driven test framework using Excel and Java, allowing 10\
+    \ test scenarios to run in parallel.\n- Wrote Postman collection scripts for user registration API, reducing manual test\
+    \ effort by 70%."
+  jd: 'QA Automation Engineer (Junior)
+
+
+    Requirements:
+
+    - Proficiency in Selenium WebDriver with Java.
+
+    - Experience with TestNG or JUnit frameworks.
+
+    - Basic knowledge of Cucumber and BDD.
+
+    - Familiarity with REST API testing tools like Postman or RestAssured.
+
+    - Strong version control skills (Git).
+
+    - Good communication and teamwork.
+
+
+    Work:
+
+    Support the QA team in designing, developing, and maintaining automated test suites for web applications. Participate
+    in sprint planning, test case reviews, and defect triage.
+
+
+    Nice to have:
+
+    - Experience with Jenkins or other CI/CD tools.
+
+    - Knowledge of performance testing tools such as JMeter.'
+- id: gen-085
+  role: Java Developer
+  level: junior
+  resume: '# Arjun Patel
+
+    B.Tech in Computer Science from Pune Institute of Technology, 2023
+
+
+    ## Skills
+
+    Java, Spring Boot, SQL, Git, REST APIs, Maven, Unit Testing
+
+
+    ## Projects
+
+    - Developed a RESTful service using Spring Boot that processed 10,000+ user requests per day, reducing latency by 35%
+
+    - Implemented MySQL data persistence for an e‑commerce catalog, handling 5,000 concurrent users
+
+    - Created unit tests with JUnit and Mockito covering 85% of codebase
+
+    - Integrated Git for version control, managing 3 active branches and 25 pull requests
+
+    - Built a CI/CD pipeline in Jenkins that auto‑deployed to a Docker container
+
+
+    ## Experience
+
+    - Junior Java Developer at Tech Solutions Pvt. Ltd., Pune (Jan 2024 – Present)
+
+    - Designed and maintained backend services using Java and Spring, supporting 2,000 daily active users
+
+    - Collaborated with front‑end team to expose APIs for mobile and web clients
+
+    - Optimized SQL queries, improving response time by 20%'
+  jd: 'Junior Java Developer (Pune)
+
+    Requirements: Java, Spring Boot, SQL, Git, REST APIs, Maven
+
+    Work: Build and maintain backend services for a fintech platform, collaborate with cross‑functional teams, and write unit
+    tests
+
+    Nice to have: Experience with Docker, Jenkins, and cloud services'
+- id: gen-086
+  role: Python Developer
+  level: fresher
+  resume: '# Rahul Deshmukh
+
+
+    Graduated in B.Tech. Computer Science from Pune Institute of Technology, 2023.
+
+
+    ## Skills
+
+    Python, Django, REST APIs, SQL, JavaScript, Git, Linux
+
+
+    ## Projects
+
+    - Developed an e‑commerce API in Django that handled 10,000 concurrent users and reduced response time by 35%.
+
+    - Built a data‑processing pipeline in Python using Pandas and NumPy for a financial client, processing 5M rows daily.
+
+    - Implemented a real‑time chat feature using Django Channels and Redis, supporting 2,000 simultaneous connections.
+
+    - Created a front‑end dashboard with React to visualize analytics data, integrated via a Django REST endpoint.
+
+    - Deployed applications on AWS EC2 and managed CI/CD with GitHub Actions.
+
+
+    ## Experience
+
+    - Interned at CodeWave Solutions, Pune: optimized database queries, improving data retrieval speed by 25%.'
+  jd: 'Python Developer (Fresher) – Pune
+
+    Requirements: 4+ years of Python experience, Django, REST API development, SQL, Git, Linux, problem‑solving skills.
+
+    Work: Build and maintain web services, collaborate with cross‑functional teams, write unit tests.
+
+    Nice to have: Experience with Docker and basic cloud services.'
+- id: gen-087
+  role: Android Developer
+  level: junior
+  resume: '# Rahul Mehta
+
+    Bachelor of Engineering in Computer Science, Pune University, 2022
+
+    ## Skills
+
+    Android, Kotlin, Java, REST APIs, SQLite, Git
+
+    ## Experience
+
+    **Android Developer Intern** – TechSolutions Pvt. Ltd., Pune (Jan 2023 – Apr 2023)
+
+    - Developed a weather app using Kotlin, integrating OpenWeatherMap API; achieved 95% crash-free rate.
+
+    - Implemented Room database for offline data caching, reducing API calls by 40%.
+
+    - Created RecyclerView adapters with DiffUtil, improving list update performance by 25%.
+
+    - Wrote unit tests with JUnit and Espresso, covering 70% of UI components.
+
+    **Volunteer Developer** – OpenSource Android Community (Sep 2022 – Dec 2022)
+
+    - Contributed to a note-taking app; added Dark Mode support using Jetpack Compose.
+
+    - Optimized image loading with Glide, cutting memory usage by 30%.
+
+    - Collaborated via GitHub Pull Requests and issue tracking.
+
+    ## Projects
+
+    **Expense Tracker (Android)**
+
+    - Built a cross-device sync feature using Firebase Realtime Database; 500+ active users.
+
+    - Integrated biometric authentication (fingerprint) for secure access.
+
+    - Achieved 4.6/5 rating on Google Play (over 1,200 downloads).'
+  jd: 'Android Developer (Junior) – Pune
+
+
+    Requirements:
+
+    - Proficiency in Kotlin and Java for Android app development.
+
+    - Experience with RESTful APIs and JSON parsing.
+
+    - Familiarity with SQLite/Room for local data persistence.
+
+    - Good understanding of UI/UX principles and Material Design.
+
+    - Ability to write unit and UI tests using JUnit/Mockito and Espresso.
+
+
+    Work involves building new features and maintaining existing Android applications for our retail analytics platform. You
+    will collaborate with product managers and backend engineers to deliver high‑quality, user‑friendly mobile experiences.
+
+
+    Nice to have: Experience with Jetpack Compose, Firebase services, and CI/CD pipelines using GitHub Actions.'
+- id: gen-088
+  role: iOS Developer
+  level: fresher
+  resume: '# Rahul Sharma
+
+    B.Tech in Computer Science, 2024, Nagpur University.
+
+    ## Skills
+
+    Swift, iOS SDK, Xcode, Git, CocoaPods, REST APIs, MVC, MVVM
+
+    ## Experience
+
+    Worked as a volunteer on a student app: built a SwiftUI chat interface that handled 5,000 messages per day, improving
+    user engagement by 30%.
+
+    Created a Swift-based data persistence layer using Core Data, reducing load times by 25% for a mock e-commerce app.
+
+    Implemented a custom UITableView with dynamic cell heights in an iOS project, achieving smooth scrolling for 1,000+ items.
+
+    Developed unit tests using XCTest for 70% of the app modules, achieving 85% code coverage.
+
+
+    ## Projects
+
+    "Event Planner" – iOS app that integrates MapKit and local notifications to schedule events; launched on the App Store
+    with 2,000 downloads within a month.
+
+    "Health Tracker" – Swift app using HealthKit APIs to log daily steps, displaying trends over 12 weeks with 4 charts.
+
+    "Chatify" – Real-time messaging app built with Socket.IO and SwiftUI, supporting 500 concurrent users.'
+  jd: "iOS Developer (Fresher)\nRequirements: Swift, Xcode, MVC/MVVM, REST APIs, Git, CocoaPods, Core Data\nWork: Build and\
+    \ maintain iOS applications for a mobile services startup. Participate in design reviews and write unit tests. \nNice\
+    \ to have: Experience with SwiftUI, MapKit, or HealthKit."
+- id: gen-089
+  role: Security Analyst
+  level: intern
+  resume: '# Rohan Kumar
+
+    Bachelor of Engineering in Computer Science, 2023, XYZ University, Mysuru
+
+    ## Skills
+
+    Python, Java, Linux, Network Security, SIEM, Vulnerability Assessment
+
+    ## Projects
+
+    - Developed a Python script using Scapy to automate ARP spoofing detection, reducing false positives by 30% in a test
+    network of 50 hosts.
+
+    - Configured Snort IDS on a virtual lab, achieving 98% detection rate for known exploit signatures.
+
+    - Built a dashboard with Grafana to monitor firewall logs, alerting on anomalous traffic spikes within 5 minutes.
+
+    - Conducted a penetration test on a demo web application, identifying 12 critical vulnerabilities and preparing a remediation
+    report.
+
+    - Assisted in setting up Splunk for log aggregation, processing 10GB of data per day for a small enterprise.
+
+    - Wrote a Bash script to automate log rotation and secure log retention for compliance with ISO/IEC 27001.
+
+    - Participated in a team project to implement MFA using Google Authenticator on a legacy Java application.
+
+    - Attended a 2-day workshop on Cloud Security fundamentals, focusing on AWS IAM best practices.'
+  jd: 'Security Analyst Intern
+
+    Requirements: Basic knowledge of Linux, familiarity with SIEM tools, understanding of network protocols, scripting in
+    Python or Bash, and knowledge of vulnerability assessment.
+
+    Work involves assisting senior analysts in monitoring security alerts, analyzing logs, and conducting basic vulnerability
+    scans.
+
+    Nice to have: Experience with cloud security (AWS) and knowledge of compliance frameworks.'
+- id: gen-090
+  role: Business Analyst
+  level: junior
+  resume: '# Arjun Kumar
+
+    Bachelor of Commerce, Anna University, 2023
+
+    ## Skills
+
+    Data Analysis, SQL, Excel, Power BI, Python, Tableau, Communication
+
+    ## Projects
+
+    - **Sales Forecasting Dashboard**: Built an automated Power BI dashboard for a retail chain, reducing forecasting errors
+    by 18% and serving 5,000 daily users.
+
+    - **Customer Segmentation Analysis**: Used Python (pandas, scikit-learn) to cluster 12,000 customers, identifying a high‑value
+    segment that increased cross‑sell revenue by 12%.
+
+    - **Process Optimization Report**: Conducted a process audit for a manufacturing client, recommending workflow changes
+    that cut cycle time from 15 to 9 days.
+
+    - **Data Cleaning Pipeline**: Developed an SQL ETL pipeline that processed 200,000 transaction records per day, improving
+    data quality score from 86% to 97%.'
+  jd: "Business Analyst – Junior\nRequirements: SQL, Excel, Power BI, Data Analysis, Communication, Problem Solving, Attention\
+    \ to Detail\nWork: Assist in gathering business requirements, create data models, and produce dashboards for internal\
+    \ stakeholders. Support cross‑functional teams with data‑driven insights. \nNice to have: Python, Tableau, Agile methodology"
+- id: gen-091
+  role: Database Administrator
+  level: junior
+  resume: '# Ravi Kumar
+
+    One-year experience as a Database Administrator at a mid-size fintech startup in Chennai.
+
+    ## Skills
+
+    SQL, PostgreSQL, MySQL, PL/SQL, Oracle, Linux, Backup & Recovery, Performance Tuning
+
+    ## Experience
+
+    * Managed 10+ PostgreSQL databases, achieving 99.99% uptime.
+
+    * Implemented automated backup scripts in Bash, reducing backup time by 40%.
+
+    * Tuned Oracle queries, improving average response time from 3.5s to 0.9s.
+
+    * Created and maintained user roles and permissions across 5 production schemas.
+
+    * Performed database migration from MySQL to PostgreSQL, handling 500,000+ rows.
+
+    ## Projects
+
+    * Developed a health-check dashboard using Python and Grafana for real-time DB metrics.
+
+    * Designed and deployed a disaster recovery plan that cut recovery time from 2h to 30m.'
+  jd: 'Database Administrator (Junior)
+
+    Requirements: 3+ years of database administration experience, expertise in PostgreSQL and MySQL, Linux command-line proficiency,
+    backup & recovery best practices, performance tuning skills, strong scripting in Bash or Python, knowledge of security
+    and compliance.
+
+    Work involves maintaining database health, optimizing queries, and ensuring data integrity for a growing fintech platform.
+
+    Nice to have: Oracle experience and familiarity with containerized database deployments.'
+- id: gen-092
+  role: Embedded Software Engineer
+  level: intern
+  resume: '# Rohan Mehta
+
+    One-line summary: B.Tech in Electronics & Communication, 2-year internship developing firmware for IoT devices.
+
+    ## Skills
+
+    C, C++, STM32, FreeRTOS, Git, Python
+
+    ## Experience
+
+    - Firmware development for 100+ smart light modules using STM32F4, reduced boot time by 30%.
+
+    - Implemented FreeRTOS tasks for sensor data acquisition, achieving 99.9% reliability.
+
+    - Configured UART and I²C communication stacks, lowering latency by 15 ms.
+
+    - Wrote unit tests in Unity framework, increasing code coverage to 85%.
+
+    - Collaborated with hardware team to debug timing issues, cutting power consumption by 12%.
+
+    ## Projects
+
+    - Designed a BLE mesh network for smart home devices, supporting 50 concurrent nodes.
+
+    - Built an OTA firmware update module using xModem, enabling secure updates over-the-air.
+
+    - Developed a real-time temperature monitoring dashboard in Python, visualizing data via Grafana.'
+  jd: 'Embedded Software Engineer Intern
+
+    Requirements: C/C++, STM32, FreeRTOS, Git, basic Python
+
+    Work: Develop and test firmware for IoT sensor modules, collaborate with hardware team to optimize performance.
+
+    Nice to have: Experience with BLE, RTOS task scheduling.'
+- id: gen-093
+  role: Product Analyst
+  level: junior
+  resume: '# Rohan Patel
+
+    Graduated with B.Tech. in Computer Science from Gujarat Technical University.
+
+    ## Skills
+
+    Python, SQL, Tableau, Power BI, Excel, Data Analysis, Tableau, Power BI, SQL, Python, Excel
+
+    ## Projects
+
+    - Built an automated dashboard in Tableau for a retail chain, reducing reporting time by 70% for 5,000+ daily transactions.
+
+    - Created a predictive churn model in Python using scikit-learn that increased retention by 12% for a telecom client.
+
+    - Developed an Excel macro to aggregate sales data from 15 regional offices, cutting manual effort by 90%.
+
+    - Implemented a Power BI solution for a logistics firm, visualizing 200k+ shipments and delivering insights to 4 senior
+    managers.
+
+    - Conducted A/B testing on a product landing page, reporting a 3.5% lift in conversion using SQL queries and Python analysis.'
+  jd: 'Product Analyst (Junior)
+
+
+    Requirements:
+
+    - Strong analytical skills with experience in SQL and Excel.
+
+    - Proficiency in data visualization tools such as Tableau or Power BI.
+
+    - Knowledge of basic statistical methods and data modeling.
+
+    - Excellent communication skills.
+
+
+    You will analyze product usage data, build dashboards, and provide actionable insights to the product team.
+
+
+    Nice to have: experience with Python and A/B testing frameworks.'
+- id: gen-095
+  role: Computer Vision Engineer
+  level: fresher
+  resume: '# Ravi Kumar
+
+    Bachelor of Technology in Computer Science from Nagpur University, 2024.
+
+
+    ## Skills
+
+    Python, OpenCV, TensorFlow, PyTorch, C++, Git, SQL
+
+
+    ## Projects
+
+    - **Object Detection for Smart City Traffic** – Trained YOLOv5 on 15,000 traffic images, achieving 92% mAP, reducing detection
+    latency by 30% on Raspberry Pi.
+
+    - **Facial Recognition Attendance System** – Built a Flask app with OpenCV and face_recognition, enrolling 200 students
+    and achieving 99.5% accuracy, integrated with MySQL.
+
+    - **License Plate OCR** – Implemented a CRNN model in PyTorch, processing 1,200 license plates per minute, 95% recognition
+    rate.
+
+    - **Mobile App Prototype** – Developed an Android UI in Kotlin for live object detection, 80% FPS on Pixel 4.
+
+    - **GitHub Contributions** – Maintained 3 open-source CV repos, 500+ pull requests, 100+ stars.
+
+
+    ## Experience
+
+    - Interned at SmartVision Labs, Nagpur: optimized image preprocessing pipeline, cutting processing time by 20%.
+
+    - Volunteer developer for NGO project, built a QR-based donation tracker using Flask and PostgreSQL.
+
+    - Participated in Kaggle competition on plant disease detection, placed 12th in India.'
+  jd: 'Computer Vision Engineer (Fresher)
+
+
+    Requirements:
+
+    - Proficiency in Python and OpenCV.
+
+    - Experience with deep learning frameworks (TensorFlow or PyTorch).
+
+    - Knowledge of image preprocessing and augmentation.
+
+    - Familiarity with version control (Git).
+
+    - Strong problem‑solving and analytical skills.
+
+
+    You will develop and deploy computer vision models for smart city applications, collaborating with cross‑functional teams.
+
+
+    Nice to have: Experience with YOLOv5/YOLOv8, Docker, and cloud platforms like AWS/GCP.'
+- id: gen-096
+  role: Technical Support Engineer
+  level: fresher
+  resume: '# Ramesh Kumar
+
+    Graduate in Computer Science from Coimbatore Institute of Technology.
+
+    ## Skills
+
+    Java, Python, SQL, Linux, Networking, Troubleshooting, Customer Service
+
+    ## Experience
+
+    - Internship at TechSolutions Pvt. Ltd.: resolved 120+ tickets on average per month using Java and SQL queries, reducing
+    average resolution time by 25%.
+
+    - Senior Member, Coimbatore Hackathon 2024: developed a network monitoring tool in Python that detected 98% of packet
+    loss incidents.
+
+    - Volunteer Tech Support, Local Community Center: provided on‑site Linux support to 200+ users, improving uptime by 15%.
+
+    ## Projects
+
+    - Inventory Management System: built with Java and MySQL, handled 10,000 SKUs and generated daily stock reports.
+
+    - Automated Network Health Dashboard: implemented using Python, Grafana, and Prometheus, delivering real‑time alerts to
+    50+ admins.
+
+    - Chatbot for FAQ: coded in Python with NLTK, answered 5,000+ user queries daily with 92% accuracy.'
+  jd: 'Technical Support Engineer (Fresher)
+
+    Requirements:
+
+    - Strong knowledge of Windows and Linux operating systems
+
+    - Basic networking concepts (TCP/IP, DNS, DHCP)
+
+    - Proficiency in scripting (Python or Bash)
+
+    - Good communication and customer service skills
+
+    Work:
+
+    Provide first‑line support to end‑users, troubleshoot hardware and software issues, and document solutions in the ticketing
+    system.
+
+    Nice to have: Experience with remote desktop tools and basic SQL queries.'
+- id: gen-097
+  role: Salesforce Developer
+  level: intern
+  resume: '# Rohan Kumar
+
+
+    One-line summary: B.Tech Computer Science graduate from Delhi Institute of Technology, specialized in cloud and web technologies.
+
+
+    ## Skills
+
+    Apex, Visualforce, Lightning, REST API, SOQL, JavaScript, HTML, CSS
+
+
+    ## Projects
+
+    - **Customer Portal**: Developed a Lightning Web Component that handles 10,000+ customer records, reducing query time
+    by 30%.
+
+    - **Data Migration Tool**: Built an Apex batch class that migrated 50,000 leads into Salesforce with 99.9% accuracy.
+
+    - **Salesforce App Integration**: Implemented a REST service to pull product data from an external ERP, enabling real‑time
+    inventory updates.
+
+    - **Custom Dashboard**: Created a Visualforce page displaying key metrics using Apex controllers, improving manager decision
+    speed by 20%.'
+  jd: 'Salesforce Developer Intern
+
+
+    Requirements:
+
+    - Proficiency in Apex and SOQL
+
+    - Experience with Lightning Components
+
+    - Knowledge of REST APIs
+
+    - Strong understanding of Visualforce
+
+    - Familiarity with data migration
+
+    - Good coding practices and version control (Git)
+
+
+    You will develop and maintain custom Salesforce applications for a growing e‑commerce platform.
+
+
+    Nice to have: Experience with MuleSoft or API management tools.'
+- id: gen-098
+  role: Game Developer
+  level: intern
+  resume: '# Ravi Kumar
+
+    Software Engineer with 2 years of experience in game development and UI/UX design.
+
+    ## Skills
+
+    C++, Unity, Unreal Engine, C#, JavaScript, Git, Blender
+
+    ## Projects
+
+    - Developed a 3D platformer in Unity, achieving 10,000+ daily active users within 3 months.
+
+    - Created a multiplayer battle arena using Unreal Engine 5, reducing server latency by 25%.
+
+    - Designed and implemented an in-game inventory system with C#, handling 500+ concurrent player sessions.
+
+    - Built an asset pipeline in Blender and integrated with Unity, cutting asset import time by 40%.
+
+    - Led a team of 4 to create a physics-based puzzle game, winning 2nd place at a local hackathon.
+
+    ## Experience
+
+    - Software Engineer at PlayCraft Technologies, Hyderabad (Feb 2023 – Present): Developed core gameplay mechanics for a
+    mobile RPG using Unity and C#.
+
+    - Internship at GameSphere Labs, Hyderabad (Jan 2022 – Dec 2022): Assisted in level design and optimization, improving
+    frame rates by 15% on mid-range devices.
+
+    - Freelance Game Designer (2021 – 2022): Produced 5 indie games on Steam, each averaging 2,000 downloads in the first
+    week.'
+  jd: "Game Developer Intern\nRequirements: \n- Proficiency in C++ and Unity or Unreal Engine\n- Basic knowledge of multiplayer\
+    \ networking\n- Familiarity with Git version control\n- Strong problem‑solving skills\n- Ability to work in a fast‑paced,\
+    \ collaborative team\nWork: Assist senior developers in building engaging game mechanics, optimizing performance, and\
+    \ creating reusable assets. You will also participate in play‑testing and debugging sessions.\nNice to have: Experience\
+    \ with Blender or other 3D modeling tools."
+- id: gen-099
+  role: Software Engineer (generalist)
+  level: intern
+  resume: '# Arjun Patel
+
+    Senior Computer Science Student, 3rd year, BITS Pilani
+
+    ## Skills
+
+    Python, JavaScript, React, Node.js, SQL, Git, Docker, AWS
+
+    ## Projects
+
+    - **Real-time Chat App** – Built with Node.js, Socket.IO, and MongoDB; handled 5k concurrent users and achieved 99.9%
+    uptime.
+
+    - **Expense Tracker Web** – React frontend with Redux; integrated Stripe API for subscription billing; onboarded 12k users
+    in first month.
+
+    - **Data Visualization Dashboard** – Python, Plotly, Dash; processed 1M+ records from public APIs; reduced data retrieval
+    time by 40%.
+
+    - **Mobile Game (Android)** – Unity C#; published on Google Play, 10k downloads, 4.5★ rating.
+
+    - **API Rate Limiter** – Go microservice; limited requests to 100 per minute, preventing DDoS.
+
+    ## Experience
+
+    - **Intern, XYZ Tech** – Bengaluru, Apr–Jun 2024: Developed REST APIs for user analytics, reduced response time by 25%.
+
+    - **Volunteer, OpenSource Initiative** – Contributed bug fixes to a Python library, 15 PRs merged.'
+  jd: 'Software Engineer (Intern – Generalist)
+
+    Requirements: 1) Basic understanding of web development (HTML, CSS, JavaScript). 2) Familiarity with at least one backend
+    language (Node.js, Python, Java). 3) Experience with databases (SQL or NoSQL). 4) Version control using Git. 5) Ability
+    to write clean, testable code.
+
+    Work: Assist in building and maintaining scalable web services, collaborate with senior engineers, and learn best practices.
+
+    Nice to have: Experience with Docker or cloud services (AWS, GCP).'

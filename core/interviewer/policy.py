@@ -28,6 +28,7 @@ class Question:
     difficulty: int         # 1 easy, 2 medium, 3 hard
     text: str
     followup_hint: str = ""
+    rubric_hint: str = ""   # what a strong answer covers (for interviewers and reviewers)
 
 
 @dataclass
@@ -49,7 +50,7 @@ class QuestionBank:
                     Question(
                         id=q["id"], skill=q["skill"], type=q.get("type", "technical"),
                         difficulty=int(q.get("difficulty", 2)), text=q["text"].strip(),
-                        followup_hint=q.get("followup_hint", ""),
+                        followup_hint=q.get("followup_hint", ""), rubric_hint=q.get("rubric_hint", ""),
                     )
                 )
         return cls(questions)

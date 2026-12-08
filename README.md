@@ -277,7 +277,7 @@ python -m eval.question_relevance report eval/gold/questions_r1.csv eval/gold/qu
 - [ ] New web frontend: interview room, report, progress dashboard, settings
 - [ ] Live interview over WebSocket with streamed replies and TTS
 - [ ] In-browser eye contact (MediaPipe)
-- [ ] Grow the question bank to 300+ questions
+- [x] Grow the question bank to 300+ questions (319: behavioural and situational, backend, frontend/full-stack, data, DevOps/SRE, ML and system design, each with a rubric hint)
 - [ ] Gold set of human-rated answers; experiments; user study
 - [ ] Load test (k6) and observability (Langfuse, Prometheus)
 

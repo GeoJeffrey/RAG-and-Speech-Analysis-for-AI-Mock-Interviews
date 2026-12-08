@@ -1,0 +1,11 @@
+{
+  "base": "sentence-transformers/all-MiniLM-L6-v2",
+  "pairs": 1308,
+  "epochs": 3,
+  "batch_size": 32,
+  "steps": 123,
+  "train_loss": 0.8762,
+  "train_seconds": 10,
+  "dimensions": 384,
+  "peak_gpu_memory_gb": 0.98
+}

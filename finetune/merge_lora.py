@@ -56,6 +56,18 @@ def shard_of(name: str) -> str:
     return f"layer-{int(m.group(1)):03d}" if m else "other"
 
 
+def base_index(base_dir: Path) -> dict:
+    """The base model's {"weight_map": {tensor name: file}}: from its index when the
+    weights are split over several files, else from the single model.safetensors."""
+    index_file = base_dir / "model.safetensors.index.json"
+    if index_file.exists():
+        return json.loads(index_file.read_text(encoding="utf-8"))
+    from safetensors import safe_open
+
+    with safe_open(str(base_dir / "model.safetensors"), "pt") as f:
+        return {"weight_map": {name: "model.safetensors" for name in f.keys()}}
+
+
 def merge(adapter: Path, base_dir: Path, out: Path) -> dict:
     import torch  # noqa: F401
     from safetensors import safe_open
@@ -64,7 +76,7 @@ def merge(adapter: Path, base_dir: Path, out: Path) -> dict:
     config = json.loads((adapter / "adapter_config.json").read_text(encoding="utf-8"))
     pairs = lora_pairs(load_file(str(adapter / "adapter_model.safetensors")))
     scale = lora_scale(config)
-    index = json.loads((base_dir / "model.safetensors.index.json").read_text(encoding="utf-8"))
+    index = base_index(base_dir)
     by_shard: dict[str, list[str]] = defaultdict(list)
     for name in index["weight_map"]:
         by_shard[shard_of(name)].append(name)

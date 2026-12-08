@@ -35,7 +35,7 @@ def test_relative_links_in_docs_resolve():
 # outputs that are created when something runs and are not committed.
 PATH = re.compile(r"`((?:apps|core|data|docs|eval|finetune|k8s|load|observability|scripts|tests|workers|config)"
                   r"/[A-Za-z0-9_./\[\]-]+)`")
-GENERATED = ("eval/ratings", "eval/rating_sheets", "eval/speech", "eval/runs", "finetune/out", "finetune/cache",
+GENERATED = ("apps/web/node_modules", "eval/ratings", "eval/rating_sheets", "eval/speech", "eval/runs", "finetune/out", "finetune/cache",
              "eval/results/judge_compare", "load/results/k6_report.tables", "models/")
 
 

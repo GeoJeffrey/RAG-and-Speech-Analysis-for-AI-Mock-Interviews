@@ -129,7 +129,7 @@ jobs:
           python-version: "3.12"
       - run: pip install pytest pyyaml
       - name: Doc links
-        run: python -m pytest -q tests/test_doc_links.py
+        run: python -m pytest -q --noconftest tests/test_doc_links.py
 
   fresh-clone:
     # What a new user does: clone, run the setup script, run the tests, start the app and use it.

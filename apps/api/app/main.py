@@ -52,6 +52,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
+    # The web app is on another origin: let it read the file name of downloads (the report PDF).
+    expose_headers=["Content-Disposition"],
 )
 for r in (system.router, auth.router, me.router, study.router, documents.router, sessions.router, live.router,
           progress.router, practice.router):

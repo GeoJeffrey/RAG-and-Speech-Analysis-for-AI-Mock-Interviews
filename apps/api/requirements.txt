@@ -22,5 +22,7 @@ arq>=0.26
 faster-whisper>=1.0
 librosa>=0.10
 
+fpdf2>=2.8                 # the session report as a PDF (pure Python)
+
 # Tests
 pytest>=8

@@ -361,4 +361,30 @@ def test_practice_plan_schedules_weak_skills_and_focused_sessions(client):
                 row = await db.scalar(select(PracticeItem).where(PracticeItem.skill == skill))
                 assert str(row.last_session_id) == psid and str(row.source_session_id) == sid
 
+
+def test_report_pdf_download(client):
+    """GET /sessions/{id}/report.pdf: the finished report as a PDF, only for its owner;
+    409 while the interview is still running."""
+    async def flow():
+        async with client() as c:
+            a = await _register(c, "pdf@example.com")
+            b = await _register(c, "other-pdf@example.com")
+            sid, _, report = await _run_interview(c, a, role_title="Backend Engineer")
+            r = await c.get(f"/sessions/{sid}/report.pdf", headers=a)
+            assert r.status_code == 200, r.text
+            assert r.headers["content-type"] == "application/pdf"
+            assert r.headers["content-disposition"].startswith('attachment; filename="interview-report-')
+            assert r.content[:5] == b"%PDF-" and len(r.content) > 2000
+            # The web app is on another origin: the browser shows it the file name only if CORS exposes it.
+            cors = await c.get(f"/sessions/{sid}/report.pdf", headers={**a, "Origin": "http://localhost:3000"})
+            assert "content-disposition" in cors.headers.get("access-control-expose-headers", "").lower()
+            assert (await c.get(f"/sessions/{sid}/report.pdf", headers=b)).status_code == 404
+            assert (await c.get(f"/sessions/{sid}/report.pdf")).status_code == 401
+
+            resume = (await c.post("/documents/text", headers=a, json={"kind": "resume", "text": RESUME})).json()
+            jd = (await c.post("/documents/text", headers=a, json={"kind": "jd", "text": JD})).json()
+            running = (await c.post("/sessions", headers=a, json={"resume_id": resume["id"], "jd_id": jd["id"],
+                                                                  "max_questions": 3})).json()["session_id"]
+            assert (await c.get(f"/sessions/{running}/report.pdf", headers=a)).status_code == 409
+
     asyncio.run(flow())

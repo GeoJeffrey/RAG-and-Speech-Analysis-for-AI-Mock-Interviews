@@ -99,6 +99,9 @@ export default defineConfig({
         WHISPER_PARTIAL_MODEL: "tiny.en",                              // live captions
         WHISPER_DEVICE: "cpu",
         HF_HUB_DISABLE_SYMLINKS_WARNING: "1",
+        // The coding round (e2e/coding.spec.ts) in the local-process sandbox: no Docker in CI's e2e job.
+        CODING_ROUND: "1",
+        CODING_SANDBOX: "subprocess",
       },
       reuseExistingServer: false,
       timeout: 60_000,

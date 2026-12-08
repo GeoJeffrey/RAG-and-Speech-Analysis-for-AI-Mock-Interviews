@@ -5,10 +5,28 @@ speech analytics, built to run **fully locally** (Ollama) with API models as an 
 It is also a research platform: an evaluation harness measures how well the AI's
 scores agree with human interviewers.
 
-> **Status: v2 rebuild in progress (branch `phase-1-foundation`).**
-> The AI core, the API and the evaluation harness are built and tested.
-> The web frontend (`apps/web`) is still the v1 prototype and does not yet call
-> the new API. See "Roadmap" for what is done and what is next.
+Built for a thesis project (submitted 11 December 2026). A 3-4 minute walkthrough is in
+[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md); deploying the public demo (Render, Groq only) is
+in [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Features
+
+- **Interview from your documents.** Upload a resume and paste a job description; the app
+  finds the skill gap and asks about it first, with questions written for both documents.
+- **Live, spoken interview.** The interviewer speaks; you answer out loud (live captions)
+  or by typing. Follow-ups when an answer is thin; barge-in; a question list and notes.
+- **Rubric scoring with evidence.** A judge model scores every answer against a rubric,
+  several times with the median kept; evidence quotes must appear in the answer.
+- **Delivery feedback.** Pace, pauses, context-aware fillers and pitch from the audio; eye
+  contact and posture measured in the browser (only numbers leave the device).
+- **Report, PDF and progress.** Per-question feedback, "Practise next", a per-skill progress
+  chart and a spaced-repetition practice plan; the report downloads as a PDF.
+- **Accounts and privacy.** Email or Google sign-in, per-user isolation, export and
+  delete-everything, a study mode with consent and condition assignment.
+- **Runs locally or on APIs.** Ollama on a 6 GB laptop GPU, or Groq, OpenAI, Gemini or
+  Anthropic, chosen per role in `config/models.yaml`.
+- **Optional, off by default:** a coding round, a voice tone estimate, rate limiting with
+  metrics and a Grafana dashboard, and Kubernetes manifests (see below).
 
 ## How it works
 
@@ -105,6 +123,37 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
   file storage, data export and delete-everything endpoints. Video analysis is designed to
   run in the browser so only numbers leave the device.
 
+## Architecture
+
+Solid boxes always run; dashed ones are the optional features, each behind one switch.
+
+```text
+                 Browser (Next.js, apps/web)
+                 interview room · report · dashboard · coding editor
+                 MediaPipe eye contact/posture in the page (numbers only)
+                        │ HTTPS + WebSocket (live audio)
+                        ▼
+   ┌───────────────── API (FastAPI, apps/api) ─────────────────┐   ┌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐
+   │ rate limiter ╌╌ RATE_LIMIT_REDIS=1 (token bucket)          │◄──╎ Prometheus ─► Grafana    ╎
+   │ auth · documents · sessions · reports · /metrics ╌╌╌╌╌╌╌╌╌╌│   ╎ METRICS_ENABLED=1        ╎
+   │ interviewer: skill model + RAG + question writer          │   └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
+   │ faster-whisper transcription                               │
+   │ coding round ╌╌ CODING_ROUND=1 ──► sandbox: Docker (no net,│
+   │                                   128 MB, 5 s) or local    │
+   └───────┬────────────────────┬──────────────────┬───────────┘
+           │ SQL                │ jobs              │ model calls (by role)
+           ▼                    ▼                   ▼
+   Postgres + pgvector    Redis ──► arq worker    Ollama (local) or Groq / OpenAI /
+   (SQLite for dev)       scoring, reports,       Gemini / Anthropic
+                          ingestion; without
+                          Redis: in the API
+                          ╎ voice tone (VOICE_EMOTION=1): ONNX model on CPU,
+                          ╎ stored apart from every score
+
+   Kubernetes (k8s/, optional): the same API, worker, web, Postgres and Redis, with an
+   ingress and autoscalers for the API and workers (1-5 pods on CPU). Local: kind.
+```
+
 ## Optional features (off by default)
 
 Each is switched on with one environment variable and changes nothing while it is off.
@@ -135,17 +184,22 @@ Each is switched on with one environment variable and changes nothing while it i
 
 ```text
 apps/api/        FastAPI app: auth, documents, sessions, progress; Alembic migrations
-apps/web/        Next.js frontend (v1 prototype, to be rebuilt against the new API)
+apps/web/        Next.js frontend: interview room, report, dashboard, coding editor
 core/            Framework-free AI core, fully unit-tested
   llm/             model config + OpenAI-compatible client, prompts (versioned)
   rag/             chunking, hybrid retrieval, skill taxonomy + gap
   scoring/         rubrics, judge with repeated sampling
   speech/          fillers, prosody, faster-whisper transcription
   interviewer/     skill model, adaptive and fixed policies
+  coding/          sandbox (Docker or local process), test harnesses, AI review
 workers/         arq background worker (ingestion, scoring, reports)
 eval/            agreement metrics and the gold-set evaluation runner
-data/            skill taxonomy, rubrics, question bank (YAML)
+data/            skill taxonomy, rubrics, question bank, coding problems (YAML)
 config/          model routing (models.yaml)
+k8s/             Kubernetes manifests and kind scripts (optional)
+observability/   Prometheus config and the Grafana dashboard (optional)
+load/            k6 load test, its runner and results
+docs/            deployment, demo script, optional features, rating guide
 tests/           unit tests + an end-to-end API test
 ```
 
@@ -273,6 +327,20 @@ python -m eval.question_relevance export --sessions 40 --out eval/gold/questions
 python -m eval.question_relevance report eval/gold/questions_r1.csv eval/gold/questions_r2.csv
 ```
 
+## Results
+
+To be filled in from the study (11 December 2026). The analysis commands are in
+"Evaluation" above.
+
+| Question | Measure | Result |
+|---|---|---|
+| Does the AI judge agree with human raters? | QWK, Spearman, MAE vs. the human-human ceiling | _TBD_ |
+| Adaptive vs. fixed questions | participant ratings, score change | _TBD_ |
+| Retrieval on vs. off | question relevance ratings | _TBD_ |
+| Fairness of scores across groups | `eval/fairness.py` | _TBD_ |
+| Speech-to-text accuracy | word error rate, filler recall (`eval/speech_wer.py`) | _TBD_ |
+| Load (one laptop, SQLite) | 10 / 25 / 50 users: 7.0 / 6.2 / 5.3 req/s, p95 2.8 / 7.6 / 22.1 s | `load/results/k6_report.md` |
+
 ## API overview
 
 | Method | Path | Purpose |
@@ -301,14 +369,16 @@ python -m eval.question_relevance report eval/gold/questions_r1.csv eval/gold/qu
 - [x] Auth, data isolation, private storage, export/delete, rate limits
 - [x] Postgres + pgvector, Alembic, Redis worker, Docker Compose, CI
 - [x] Evaluation harness (QWK, Spearman, MAE, bootstrap CI, human ceiling)
-- [ ] New web frontend: interview room, report, progress dashboard, settings
-- [ ] Live interview over WebSocket with streamed replies and TTS
-- [ ] In-browser eye contact (MediaPipe)
+- [x] New web frontend: interview room, report, progress dashboard, settings
+- [x] Live interview over WebSocket with streamed replies and TTS
+- [x] In-browser eye contact (MediaPipe)
 - [x] Grow the question bank to 300+ questions (319: behavioural and situational, backend, frontend/full-stack, data, DevOps/SRE, ML and system design, each with a rubric hint)
 - [ ] Gold set of human-rated answers; experiments; user study
 - [x] Coding round behind `CODING_ROUND=1` (sandboxed tests, AI review, separate coding score)
 - [x] Voice tone estimate behind `VOICE_EMOTION=1` (experimental, not a score)
 - [x] Load test (k6), rate limiting, Prometheus metrics and a Grafana dashboard (off by default)
+- [x] Kubernetes manifests with autoscaling, tested on kind
+- [x] Public demo: Render Blueprint, seeded demo account, demo script
 
 ## License
 

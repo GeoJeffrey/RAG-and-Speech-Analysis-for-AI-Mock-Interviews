@@ -27,31 +27,19 @@ What it would take:
    to the final transcript with `eval/speech_wer.py` on held-out speakers.
 3. Switch only if word error rate drops without slowing the final transcript.
 
-## Kubernetes with autoscaling (built)
+## Beyond the optional features
 
-Built for a local kind cluster: see `docs/KUBERNETES.md` (manifests in `k8s/`, autoscalers
-for the API and workers on CPU, deployed for real in CI). Still open: scaling workers on queue
-length (KEDA), shared storage for a multi-node cluster, and a managed database.
+The coding round, voice tone, Kubernetes, rate limiting, metrics and the load test are built
+(README, "Optional features"). What they still lack:
 
-## Redis rate limiting, load tests with k6, Prometheus and Grafana (built)
-
-Built behind `RATE_LIMIT_REDIS=1` and `METRICS_ENABLED=1`: see `docs/SCALING.md` and the load
-test results in `load/results/k6_report.md`. Still open: run the load test against Postgres
-and several API replicas on Kubernetes, with a realistic model delay, and set alerts on the
-judge's p95 latency and the scoring backlog.
-
-## A coding round (built)
-
-Built behind `CODING_ROUND=1`: see `docs/CODING_ROUND.md`. Still open: feed a solved problem
-into the skill model as evidence for that skill, and review the candidate's spoken
-explanation of the code as well as the code.
-
-## Emotion from voice (built, experimental)
-
-Built behind `VOICE_EMOTION=1` as an experimental signal on the report, never a score: see
-`docs/VOICE_EMOTION.md`. Still open: collect participants' own ratings of how they felt and
-run `eval/emotion_check.py` on them, and add an audio counterpart to `eval/fairness.py` to
-check the estimate treats accents alike.
+- **Scaling.** Run the load test against Postgres and several API replicas on Kubernetes,
+  with a realistic model delay; scale workers on queue length (KEDA) rather than CPU; shared
+  storage for a multi-node cluster; alerts on the judge's p95 latency and the scoring backlog.
+- **Coding round.** Feed a solved problem into the skill model as evidence for that skill,
+  and review the candidate's spoken explanation of the code as well as the code.
+- **Voice tone.** Collect participants' own ratings of how they felt and run
+  `eval/emotion_check.py` on them; add an audio counterpart to `eval/fairness.py` to check the
+  estimate treats accents alike.
 
 ## Other ideas
 

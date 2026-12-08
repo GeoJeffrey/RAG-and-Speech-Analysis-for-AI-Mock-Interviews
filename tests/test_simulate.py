@@ -12,7 +12,7 @@ from eval import simulate as sim
 
 @pytest.fixture(scope="module")
 def setting():
-    bank = QuestionBank.load()
+    bank = sim.simulation_bank()
     skills = load_skills()
     categories = {s.id: s.category for s in skills}
     names = {s.id: s.name for s in skills}
@@ -202,3 +202,9 @@ def test_hard_setting_runs_both_policies_and_reports(setting, tmp_path):
     by = {p: [r for r in rows if r["policy"] == p] for p in ("adaptive", "fixed")}
     sim.hard_chart(by, 8, tmp_path / "h.png")
     assert (tmp_path / "h.png").read_bytes()[:4] == b"\x89PNG"
+
+
+def test_simulation_bank_is_pinned_to_the_original_files():
+    pinned = sim.simulation_bank()
+    assert len(pinned.questions) == 93                   # the bank the results were produced with
+    assert {q.id for q in pinned.questions} <= {q.id for q in QuestionBank.load().questions}

@@ -60,7 +60,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.interviewer.policy import AdaptivePolicy, FixedPolicy, InterviewState, QuestionBank  # noqa: E402
+from core.interviewer.policy import (  # noqa: E402
+    DEFAULT_BANK_DIR, AdaptivePolicy, FixedPolicy, InterviewState, Question, QuestionBank,
+)
 from core.interviewer.skill_model import SkillModel  # noqa: E402
 from core.rag.skills import load_skills  # noqa: E402
 
@@ -70,6 +72,24 @@ STRONG_RANGE = (0.70, 0.90)
 
 AnswerFn = Callable[["Candidate", str, str], Awaitable[str]]
 ScoreFn = Callable[[str, str, str], Awaitable["tuple[float | None, float | None]"]]
+
+
+# The bank the results were produced with. The question bank keeps growing; the simulation
+# stays on these two files so both settings can be rerun from the cache with the same questions.
+SIMULATION_BANK_FILES = ("behavioural.yaml", "technical.yaml")
+
+
+def simulation_bank(directory: Path = DEFAULT_BANK_DIR) -> QuestionBank:
+    import yaml
+
+    questions = []
+    for name in SIMULATION_BANK_FILES:
+        raw = yaml.safe_load((directory / name).read_text(encoding="utf-8")) or {}
+        for q in raw.get("questions", []):
+            questions.append(Question(id=q["id"], skill=q["skill"], type=q.get("type", "technical"),
+                                      difficulty=int(q.get("difficulty", 2)), text=q["text"].strip(),
+                                      followup_hint=q.get("followup_hint", "")))
+    return QuestionBank(questions)
 
 
 # ── candidates ────────────────────────────────────────────────────────────────
@@ -435,7 +455,7 @@ def model_calls(answerer: Any, judge: Any, names: dict[str, str]) -> tuple[Answe
 async def simulate(args) -> int:
     from finetune.teacher import DailyLimitReached, teacher_client
 
-    bank = QuestionBank.load()
+    bank = simulation_bank()
     skills = load_skills()
     categories = {s.id: s.category for s in skills}
     names = {s.id: s.name for s in skills}

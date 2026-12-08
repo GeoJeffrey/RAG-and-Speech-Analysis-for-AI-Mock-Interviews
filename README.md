@@ -115,6 +115,11 @@ Each is switched on with one environment variable and changes nothing while it i
   half a CPU, 5 s, read-only, non-root) or, without Docker, a limited local process (the page
   says so). Then the interviewer model reviews approach, complexity and edge cases and asks
   one follow-up; the coding score is stored on its own, apart from the interview scores.
+- **Voice tone** (`VOICE_EMOTION=1`, `docs/VOICE_EMOTION.md`). A small speech-emotion model
+  (wav2vec2-base, ONNX, CPU only) estimates each spoken answer's strongest emotion and a
+  calm / nervous / confident indicator in the background. The report shows it as an
+  "experimental signal, not a score"; it never enters any score. `eval/emotion_check.py`
+  measures agreement with rater labels; it is not validated yet.
 
 ## Repository layout
 
@@ -292,6 +297,7 @@ python -m eval.question_relevance report eval/gold/questions_r1.csv eval/gold/qu
 - [x] Grow the question bank to 300+ questions (319: behavioural and situational, backend, frontend/full-stack, data, DevOps/SRE, ML and system design, each with a rubric hint)
 - [ ] Gold set of human-rated answers; experiments; user study
 - [x] Coding round behind `CODING_ROUND=1` (sandboxed tests, AI review, separate coding score)
+- [x] Voice tone estimate behind `VOICE_EMOTION=1` (experimental, not a score)
 - [ ] Load test (k6) and observability (Langfuse, Prometheus)
 
 ## License

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer } from "recharts";
 import { useRequireAuth } from "@/components/Nav";
-import { api, criterionLabel, Report, ReportTurn, skillLabel } from "@/lib/api";
+import { api, criterionLabel, Report, ReportTurn, SessionEmotion, skillLabel } from "@/lib/api";
 import { formatCost, seconds } from "@/lib/format";
 import { eyeContactTip, postureTip } from "@/lib/vision";
 
@@ -15,6 +15,29 @@ function paceTip(wpm: number | null): string {
   if (wpm < 110) return "A little slow; it can sound unsure. Aim for 120–160 words a minute.";
   if (wpm > 170) return "Fast; slow down for the numbers and names that matter.";
   return "A comfortable pace.";
+}
+
+/** Voice emotion estimate (VOICE_EMOTION=1): an experimental signal, never part of the score. */
+function VoiceTone({ data }: { data: SessionEmotion }) {
+  if (data.turns.length === 0) return null;
+  return (
+    <section aria-labelledby="tone-title" data-testid="voice-tone">
+      <h2 id="tone-title">Voice tone <span className="tag">experimental signal, not a score</span></h2>
+      <p className="help">{data.note}</p>
+      <table>
+        <thead><tr><th scope="col">Answer</th><th scope="col">Sounded</th><th scope="col">Strongest emotion</th></tr></thead>
+        <tbody>
+          {data.turns.map((t) => (
+            <tr key={t.seq}>
+              <td>{t.seq}</td>
+              <td>{t.indicator} ({Math.round(100 * (t.indicator_probs[t.indicator] ?? 0))}%)</td>
+              <td>{t.label}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
 }
 
 function fillerTip(pct: number | null): string {
@@ -113,6 +136,7 @@ export default function ReportPage() {
   const ready = useRequireAuth();
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<Report | null>(null);
+  const [tone, setTone] = useState<SessionEmotion | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -124,6 +148,7 @@ export default function ReportPage() {
         if (stop) return;
         setData(r);
         if (r.status !== "completed") setTimeout(load, 3000);
+        else api.emotion(id).then((e) => { if (!stop) setTone(e); });
       } catch (e) {
         setError(e instanceof Error ? e.message : "Could not load the report.");
       }
@@ -185,6 +210,8 @@ export default function ReportPage() {
         <div data-testid="eye-contact"><dt>Eye contact</dt><dd>{fmt(r.speech.eye_contact_pct, 0, "%")}</dd><dd>{eyeContactTip(r.speech.eye_contact_pct)}</dd></div>
         <div data-testid="posture"><dt>Posture</dt><dd>{fmt(r.speech.posture_score)}</dd><dd>{postureTip(r.speech.posture_score, r.speech.fidget_index)}</dd></div>
       </dl>
+
+      {tone && <VoiceTone data={tone} />}
 
       {radar.length > 0 && (
         <>

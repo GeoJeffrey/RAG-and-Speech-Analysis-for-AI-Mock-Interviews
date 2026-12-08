@@ -49,3 +49,6 @@ eval/ratings/
 finetune/cache/
 finetune/out/
 unsloth_compiled_cache/
+
+# Voice emotion model (VOICE_EMOTION=1; downloaded on first use)
+models/

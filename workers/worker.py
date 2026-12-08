@@ -33,12 +33,16 @@ async def review_coding_attempt(ctx: dict[str, Any], attempt_id: Any) -> None:
     await run_job("review_coding_attempt", attempt_id)
 
 
+async def estimate_emotion(ctx: dict[str, Any], turn_id: int) -> None:
+    await run_job("estimate_emotion", turn_id)
+
+
 async def delete_old_audio(ctx: dict[str, Any]) -> None:
     await run_job("delete_old_audio")
 
 
 class WorkerSettings:
-    functions = [ingest_document, score_turn, build_report, review_coding_attempt]
+    functions = [ingest_document, score_turn, build_report, review_coding_attempt, estimate_emotion]
     # Daily at 03:00 (worker time). With several workers, arq's cron job id
     # makes sure only one of them runs each day's clean-up.
     cron_jobs = [cron(delete_old_audio, hour={3}, minute={0})]

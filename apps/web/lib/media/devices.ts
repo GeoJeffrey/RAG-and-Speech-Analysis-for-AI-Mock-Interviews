@@ -70,3 +70,34 @@ export function recordingProblem(stats: RecordingStats): string | null {
 
 /** RMS level below which the microphone is treated as silent (about -80 dBFS). */
 export const SILENCE_RMS = 1e-4;
+
+// ── headsets ─────────────────────────────────────────────────────────────────
+export interface DeviceLike { deviceId: string; kind: string; label: string }
+
+const pseudo = (label: string) => label.replace(/^(default|communications)\s*-\s*/i, "").trim();
+const EXTERNAL = /headset|headphone|external|usb|bluetooth|airpods|earbuds|buds|jbl|boat|sony|jabra|logitech/i;
+
+/** The real name of the microphone that "System default" opens. */
+export function defaultMicName(devices: DeviceLike[]): string {
+  const d = devices.find((x) => x.kind === "audioinput" && x.deviceId === "default");
+  return d ? pseudo(d.label) : "";
+}
+
+/** A headset or external microphone to offer when the user is on "System default"
+ * but that default is not it. On Windows the call ("communications") device is
+ * usually the headset while the default stays the laptop's built-in microphone;
+ * otherwise a device whose name says headset, external, USB or Bluetooth. Null
+ * when the user picked a microphone, or the default already is the headset. */
+export function headsetSuggestion(devices: DeviceLike[], micId: string): DeviceLike | null {
+  if (micId) return null;
+  const mics = devices.filter((d) => d.kind === "audioinput");
+  const real = mics.filter((d) => d.deviceId !== "default" && d.deviceId !== "communications");
+  const defName = defaultMicName(mics);
+  const comm = mics.find((d) => d.deviceId === "communications");
+  if (comm && defName && pseudo(comm.label) !== defName) {
+    const match = real.find((d) => d.label === pseudo(comm.label));
+    if (match) return match;
+  }
+  if (defName && EXTERNAL.test(defName)) return null;
+  return real.find((d) => d.label !== defName && EXTERNAL.test(d.label)) ?? null;
+}

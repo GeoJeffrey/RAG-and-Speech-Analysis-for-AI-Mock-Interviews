@@ -16,7 +16,8 @@ import {
   createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from "react";
 import {
-  audioConstraints, availableOr, loadPrefs, MediaPrefs, savePrefs, SILENCE_RMS, videoConstraints,
+  audioConstraints, availableOr, defaultMicName, headsetSuggestion, loadPrefs, MediaPrefs, savePrefs, SILENCE_RMS,
+  videoConstraints,
 } from "./devices";
 import {
   darkCameraProblem, describeMediaError, insecureContextProblem, MediaProblem, mutedMicProblem, silentMicProblem,
@@ -32,6 +33,10 @@ export interface MediaApi {
   prefs: MediaPrefs;
   updatePrefs: (patch: Partial<MediaPrefs>) => void;
   devices: { mics: MediaDeviceInfo[]; cams: MediaDeviceInfo[]; speakers: MediaDeviceInfo[] };
+  /** The real name of the microphone "System default" opens (e.g. the laptop's built-in one). */
+  defaultMic: string;
+  /** A headset or external microphone to offer while "System default" is not it. */
+  headset: MediaDeviceInfo | null;
   speakerSelectable: boolean;
   audioTrack: MediaStreamTrack | null;
   videoTrack: MediaStreamTrack | null;
@@ -71,6 +76,7 @@ export function MediaProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<MediaPrefs>(() => loadPrefs(typeof window !== "undefined" ? localStorage : null));
   const [status, setStatus] = useState<MediaStatus>("idle");
   const [devices, setDevices] = useState<MediaApi["devices"]>({ mics: [], cams: [], speakers: [] });
+  const [rawDevices, setRawDevices] = useState<MediaDeviceInfo[]>([]);
   const [audioTrack, setAudioTrack] = useState<MediaStreamTrack | null>(null);
   const [videoTrack, setVideoTrack] = useState<MediaStreamTrack | null>(null);
   const [micError, setMicError] = useState<MediaProblem | null>(null);
@@ -106,6 +112,7 @@ export function MediaProvider({ children }: { children: ReactNode }) {
   const refreshDevices = useCallback(async () => {
     if (!navigator.mediaDevices?.enumerateDevices) return [] as MediaDeviceInfo[];
     const all = await navigator.mediaDevices.enumerateDevices();
+    setRawDevices(all);
     setDevices({
       mics: all.filter((d) => d.kind === "audioinput" && d.deviceId !== "communications"),
       cams: all.filter((d) => d.kind === "videoinput"),
@@ -323,8 +330,12 @@ export function MediaProvider({ children }: { children: ReactNode }) {
   const camProblem = camError ?? (dark ? darkCameraProblem() : null);
   const sampleRate = audioContext?.sampleRate ?? audioTrack?.getSettings().sampleRate ?? null;
 
+  const headset = useMemo(() => headsetSuggestion(rawDevices, prefs.micId) as MediaDeviceInfo | null,
+                          [rawDevices, prefs.micId]);
+  const defaultMic = useMemo(() => defaultMicName(rawDevices), [rawDevices]);
+
   const api: MediaApi = {
-    secure, status, prefs, updatePrefs, devices, speakerSelectable, audioTrack, videoTrack, videoStream,
+    secure, status, prefs, updatePrefs, devices, defaultMic, headset, speakerSelectable, audioTrack, videoTrack, videoStream,
     micProblem, camProblem, micOn, setMicOn, setCamOn, start, enableAudio, audioContext, level, addLevelListener,
     sampleRate, playTestSound, release,
   };

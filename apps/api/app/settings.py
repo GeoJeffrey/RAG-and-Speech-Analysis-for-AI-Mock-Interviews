@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     access_token_minutes: int = 30
     refresh_token_days: int = 14
     cors_origins: str = "http://localhost:3000"
+    # Public demo (docs/DEPLOY.md, apps/api/seed_demo.py): the shared account, which cannot be deleted.
+    demo_email: str = ""
+    demo_password: str = "demo-interview"
 
     # Interview defaults
     default_questions: int = 8
@@ -64,6 +67,8 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     s = Settings()
+    if s.database_url.startswith("postgres://"):    # the short form some hosts give
+        s.database_url = "postgresql://" + s.database_url[len("postgres://"):]
     if s.database_url.startswith("postgresql://"):
         s.database_url = s.database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
     if s.environment == "production" and (s.jwt_secret == "change-me-in-.env" or len(s.jwt_secret) < 32):

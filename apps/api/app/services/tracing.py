@@ -50,8 +50,10 @@ def _spawn(coro: Any) -> None:
 async def record_call(rec: CallRecord) -> None:
     """LLMClient.on_call hook: store the call in the background and return at
     once, so tracing never slows a model call down. Never raises."""
+    from . import metrics
     from .llm import get_llm
 
+    metrics.observe_llm(rec.role, rec.provider, rec.ok, rec.latency_ms)   # no-op unless METRICS_ENABLED=1
     ctx = current()
     cost = get_llm().config.cost_usd(rec.model, rec.prompt_tokens, rec.completion_tokens)
     _spawn(_write(rec, ctx, cost))

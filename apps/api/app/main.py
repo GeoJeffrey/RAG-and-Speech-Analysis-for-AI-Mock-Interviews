@@ -46,6 +46,20 @@ async def lifespan(app: FastAPI):
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="2.0.0", lifespan=lifespan)
+# Optional middleware (off by default), added before CORS so CORS stays outermost and a 429
+# still carries the CORS headers the browser needs to read it.
+if settings.rate_limit_redis:
+    from .services.ratelimit import Limit, RateLimitMiddleware, TokenBucketLimiter
+
+    app.add_middleware(RateLimitMiddleware, secret=settings.jwt_secret, limiter=TokenBucketLimiter(
+        user=Limit(settings.rate_limit_user_per_minute, settings.rate_limit_user_burst),
+        ip=Limit(settings.rate_limit_ip_per_minute, settings.rate_limit_ip_burst),
+        redis_url=settings.redis_url))
+if settings.metrics_enabled:
+    from .services import metrics
+
+    metrics.enable()
+    app.add_middleware(metrics.MetricsMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_list,
@@ -53,7 +67,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
     # The web app is on another origin: let it read the file name of downloads (the report PDF).
-    expose_headers=["Content-Disposition"],
+    expose_headers=["Content-Disposition", "Retry-After"],
 )
 for r in (system.router, auth.public, auth.router, me.router, study.router, documents.router, sessions.router, live.router,
           progress.router, practice.router, coding.router, emotion.router):

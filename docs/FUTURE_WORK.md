@@ -33,19 +33,12 @@ Built for a local kind cluster: see `docs/KUBERNETES.md` (manifests in `k8s/`, a
 for the API and workers on CPU, deployed for real in CI). Still open: scaling workers on queue
 length (KEDA), shared storage for a multi-node cluster, and a managed database.
 
-## Redis rate limiting, load tests with k6, Prometheus and Grafana
+## Redis rate limiting, load tests with k6, Prometheus and Grafana (built)
 
-The rate limiter in `apps/api/app/security.py` is a sliding window kept in process memory:
-correct for one API replica, but each replica would count separately. Moving it to Redis
-(a sorted set per user and window, or a token bucket in a small Lua script so the check and
-the update are atomic) would make the limit hold across replicas, and Redis is already in
-the stack for the job queue. To know what the limits should be, a k6 script would replay
-realistic interviews (sign in, upload a resume, answer eight questions with pauses, fetch
-the report) at rising concurrency and record the reply-time median and p95 per step, the
-same numbers the report page already shows from `model_calls`. Exposing those as Prometheus
-metrics (request latency per route, model-call latency and tokens per role and provider,
-queue length, failed scorings) with a Grafana dashboard would show where time goes under
-load and set alerts, for example when the judge's p95 passes the time a candidate will wait.
+Built behind `RATE_LIMIT_REDIS=1` and `METRICS_ENABLED=1`: see `docs/SCALING.md` and the load
+test results in `load/results/k6_report.md`. Still open: run the load test against Postgres
+and several API replicas on Kubernetes, with a realistic model delay, and set alerts on the
+judge's p95 latency and the scoring backlog.
 
 ## A coding round (built)
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 try:
@@ -48,6 +49,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802
+        delay_ms = int(os.getenv("FAKE_LLM_DELAY_MS", "0"))   # simulate model latency (load tests)
+        if delay_ms > 0:
+            time.sleep(delay_ms / 1000)
         if self.path not in ROUTES:
             self._send(404, {"error": f"unknown path {self.path}"})
             return

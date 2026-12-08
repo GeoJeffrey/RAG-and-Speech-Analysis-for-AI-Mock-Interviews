@@ -1,0 +1,9 @@
+Summary of the API's error log during the load test (the full 1.5 MB log is not kept).
+Tracebacks: 136
+
+Error lines, by count:
+     61 sqlite3.OperationalError: database is locked
+     31 sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+     30 sqlalchemy.exc.OperationalError: (raised as a result of Query-invoked autoflush; consider using a session.no_autoflush block if this flush is occurring prematurely)
+     12 sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 10 reached, connection timed out, timeout 30.00
+      2 sqlalchemy.exc.PendingRollbackError: This Session's transaction has been rolled back due to a previous exception during flush. To begin a new transaction with this Session, first issue Session.rollback(). Original exception was: (sqlite3.OperationalError) database is locked

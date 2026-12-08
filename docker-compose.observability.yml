@@ -1,0 +1,33 @@
+# Prometheus + Grafana for the API's metrics (docs/SCALING.md).
+#   docker compose -f docker-compose.observability.yml up -d
+# Grafana: http://localhost:3001 (anonymous viewer; admin password from GRAFANA_ADMIN_PASSWORD).
+# Prometheus: http://localhost:9090. Start the API with METRICS_ENABLED=1 first.
+# By default Prometheus scrapes an API running on this machine (host.docker.internal:8000) and a
+# worker's metrics port (9101). Edit observability/prometheus.yml for other addresses.
+services:
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    ports: ["9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/interview.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports: ["3001:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  prometheus:
+  grafana:

@@ -160,6 +160,26 @@ export interface SessionSummary {
   ended_at: string | null;
 }
 
+/** One weak skill on the practice plan (spaced repetition: reviews after 1, 3, 7 and 14 days). */
+export interface PracticeItem {
+  skill: string;
+  name: string;
+  review: number;            // the review that comes next, 1-4
+  reviews_total: number;
+  interval_days: number;
+  due_at: string;
+  due: boolean;
+  mastery: number | null;
+  reviews_done: number;
+  source_session_id: string | null;
+}
+
+export interface PracticePlan {
+  items: PracticeItem[];
+  completed: number;
+  intervals_days: number[];
+}
+
 export interface Progress {
   sessions: { id: string; at: string; overall: number | null; round_type: string }[];
   skills: { id: string; name: string; history: { at: string; mastery: number; sd: number }[] }[];
@@ -298,6 +318,9 @@ export const api = {
   }) =>
     request<SessionStart>("/sessions", { method: "POST", body: json(body) }),
   session: (id: string) => request<SessionState>(`/sessions/${id}`),
+  practice: () => request<PracticePlan>("/practice"),
+  startPractice: (skill: string) =>
+    request<SessionStart>(`/practice/${encodeURIComponent(skill)}/start`, { method: "POST" }),
   sessions: () => request<SessionSummary[]>("/sessions"),
   /** Camera numbers (eye contact, posture, fidgeting) travel with the answer; video never does. */
   answerText: (id: string, text: string, signals: CameraSignals = {}) =>

@@ -295,3 +295,70 @@ def test_auth_rules(client):
             assert (await c.post("/auth/refresh", json={"refresh_token": ok.json()["access_token"]})).status_code == 401
 
     asyncio.run(flow())
+
+
+def test_practice_plan_schedules_weak_skills_and_focused_sessions(client):
+    """A weak skill from an interview goes on the plan, due in 1 day; "Practise this" starts a
+    3-question session on that skill only; passing it moves the review to 3 days."""
+    async def flow():
+        from datetime import datetime, timedelta, timezone
+
+        from sqlalchemy import select
+
+        from app.db import SessionLocal
+        from app.models import InterviewSession, PracticeItem
+        from app.services import practice
+
+        async with client() as c:
+            a = await _register(c, "practice@example.com")
+            b = await _register(c, "practice-other@example.com")
+            assert (await c.get("/practice", headers=a)).json()["items"] == []
+            sid, _, report = await _run_interview(c, a, role_title="Backend Engineer")
+
+            # The fake judge scores every answer 4/5, so nothing is weak yet: make SQL weak, as if
+            # the answers had been poor, and rebuild the plan the way the report job does.
+            async with SessionLocal() as db:
+                s = await db.get(InterviewSession, uuid.UUID(sid))
+                state = dict(s.skill_state)
+                skill = next(k for k, v in state.items() if v["observations"] and k != "communication")
+                state[skill] = {**state[skill], "mastery": 0.3}
+                s.skill_state = state
+                await practice.after_session(db, s)
+                await db.commit()
+
+            plan = (await c.get("/practice", headers=a)).json()
+            assert [i["skill"] for i in plan["items"]] == [skill]
+            item = plan["items"][0]
+            assert (item["review"], item["reviews_total"], item["interval_days"], item["due"]) == (1, 4, 1, False)
+            due = datetime.fromisoformat(item["due_at"])
+            assert timedelta(hours=23) < due - datetime.now(timezone.utc) <= timedelta(days=1)
+            assert (await c.get("/practice", headers=b)).json()["items"] == []        # per user
+            assert (await c.post(f"/practice/{skill}/start", headers=b)).status_code == 404
+            assert (await c.post("/practice/not_a_skill/start", headers=a)).status_code == 404
+
+            # "Practise this": 3 questions, all on that skill, at an easy level for a weak skill.
+            r = await c.post(f"/practice/{skill}/start", headers=a)
+            assert r.status_code == 201, r.text
+            psid = r.json()["session_id"]
+            assert r.json()["first_turn"]["skill"] == skill
+            answer = "I wrote the query with a join on the user id, added an index and checked the plan."
+            done, steps = False, 0
+            while not done:
+                r = await c.post(f"/sessions/{psid}/answer", headers=a, json={"text": answer})
+                assert r.status_code == 200, r.text
+                done, steps = r.json()["done"], steps + 1
+                assert steps <= 6
+            state = (await c.get(f"/sessions/{psid}", headers=a)).json()
+            assert {t["skill"] for t in state["turns"]} == {skill}
+            assert len([t for t in state["turns"] if not t["is_followup"]]) == 3
+            assert (await c.get(f"/sessions/{psid}/report", headers=a)).json()["status"] == "completed"
+
+            # Good answers (4/5) lift the estimate past the pass mark: the next review is in 3 days.
+            item = (await c.get("/practice", headers=a)).json()["items"][0]
+            assert (item["review"], item["interval_days"], item["reviews_done"]) == (2, 3, 1)
+            assert item["mastery"] >= practice.PASS_AT
+            async with SessionLocal() as db:
+                row = await db.scalar(select(PracticeItem).where(PracticeItem.skill == skill))
+                assert str(row.last_session_id) == psid and str(row.source_session_id) == sid
+
+    asyncio.run(flow())

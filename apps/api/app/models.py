@@ -232,3 +232,24 @@ class StudyAssignment(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     condition: Mapped[str] = mapped_column(String(200), index=True)
     assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PracticeItem(Base):
+    """A weak skill on the user's practice plan, reviewed with spaced repetition (services/practice.py).
+
+    `stage` is the review that comes next: 0 = the 1-day review, then 3, 7 and 14 days.
+    Passing the 14-day review completes the item; failing any review starts it again at 1 day."""
+    __tablename__ = "practice_items"
+    __table_args__ = (UniqueConstraint("user_id", "skill"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    skill: Mapped[str] = mapped_column(String(50))
+    stage: Mapped[int] = mapped_column(Integer, default=0)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    mastery: Mapped[float | None] = mapped_column(Float)              # latest estimate, 0-1
+    reviews: Mapped[int] = mapped_column(Integer, default=0)          # practice sessions finished
+    # Where the weakness was found (its resume and JD are reused for practice) and the latest practice session.
+    source_session_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sessions.id", ondelete="SET NULL"))
+    last_session_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sessions.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

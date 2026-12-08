@@ -1,23 +1,78 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useRequireAuth } from "@/components/Nav";
-import { api, Progress, SessionSummary, skillLabel } from "@/lib/api";
+import { api, PracticePlan, Progress, SessionSummary, skillLabel } from "@/lib/api";
+import { dueLabel, reviewLabel } from "@/lib/practice";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 const ROUNDS: Record<string, string> = { mixed: "Mixed", technical: "Technical", hr: "HR", stress: "Stress", panel: "Panel" };
+
+/** Weak skills from finished interviews, each with its next spaced review and a short focused session. */
+function PracticePlanSection({ plan }: { plan: PracticePlan }) {
+  const router = useRouter();
+  const [starting, setStarting] = useState("");
+  const [error, setError] = useState("");
+  const start = async (skill: string) => {
+    setStarting(skill);
+    setError("");
+    try {
+      const s = await api.startPractice(skill);
+      router.push(`/sessions/${s.session_id}/join`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not start the practice session.");
+      setStarting("");
+    }
+  };
+  return (
+    <section className="practice-plan" aria-labelledby="plan-title" data-testid="practice-plan">
+      <h2 id="plan-title">Practice plan</h2>
+      {plan.items.length === 0 ? (
+        <p className="muted small">
+          Skills you score low on in an interview appear here, with short reviews after {plan.intervals_days.join(", ")} days.
+          {plan.completed > 0 && ` You have completed ${plan.completed}.`}
+        </p>
+      ) : (
+        <>
+          <ul className="plan-items">
+            {plan.items.map((i) => (
+              <li key={i.skill} className={i.due ? "is-due" : undefined} data-testid="practice-item">
+                <div>
+                  <strong>{i.name}</strong>
+                  <span className="muted small"> · {reviewLabel(i.review, i.reviews_total, i.interval_days)}</span>
+                </div>
+                <span className={i.due ? "due-label due" : "due-label"} title={new Date(i.due_at).toLocaleString()}>
+                  {dueLabel(i.due_at)}
+                </span>
+                <button type="button" className={i.due ? "btn btn-primary small" : "btn small"}
+                  onClick={() => start(i.skill)} disabled={starting !== ""}>
+                  {starting === i.skill ? "Starting…" : "Practise this"}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="muted small">Three questions on one skill. Do well and the next review comes later; struggle and it comes back tomorrow.
+            {plan.completed > 0 && ` Completed: ${plan.completed}.`}</p>
+        </>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  );
+}
 
 export default function Dashboard() {
   const ready = useRequireAuth();
   const [progress, setProgress] = useState<Progress | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const [plan, setPlan] = useState<PracticePlan | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!ready) return;
-    Promise.all([api.progress(), api.sessions()])
-      .then(([p, s]) => { setProgress(p); setSessions(s); })
+    Promise.all([api.progress(), api.sessions(), api.practice()])
+      .then(([p, s, pl]) => { setProgress(p); setSessions(s); setPlan(pl); })
       .catch((e) => setError(e.message));
   }, [ready]);
 
@@ -39,6 +94,7 @@ export default function Dashboard() {
         <Link className="btn btn-primary" href="/sessions/new">Start a practice interview</Link>
       </div>
       <p className="sub">{rec.note}</p>
+      {plan && sessions.length > 0 && <PracticePlanSection plan={plan} />}
 
       {sessions.length === 0 ? (
         <p>No interviews yet. <Link href="/sessions/new">Start your first one</Link> to get a baseline.</p>

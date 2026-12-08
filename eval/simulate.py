@@ -1,0 +1,340 @@
+"""RQ3: does the adaptive interviewer find a candidate's weak skills in fewer questions?
+
+    python -m eval.simulate                       # 30 runs per policy, gpt-oss-20b answers and judges
+    python -m eval.simulate --runs 40 --judge groq/openai/gpt-oss-120b
+
+Simulated candidates: each run draws a job of 5 technical skills (from the
+question bank) and a candidate with a known ability per skill: 2 weak skills
+(ability 0.15-0.35), the rest strong (0.70-0.90). The same candidates are
+interviewed by both policies:
+
+- AdaptivePolicy (the app's): asks about the skill with the highest
+  importance x uncertainty, nudged towards weak skills, at a matching difficulty;
+- FixedPolicy (the baseline): every skill once, in JD order, medium difficulty.
+
+Each question goes to gpt-oss-20b, told to answer as a candidate of that ability
+in that skill; the answer is scored by the app's judge (core/scoring/judge,
+technical rubric, one sample) and updates the app's skill model
+(core/interviewer/skill_model) exactly as in a real interview.
+
+Per run and policy:
+- questions needed to find the weak skills: the first question count from which
+  the weak skills are the lowest estimates and stay so to the end (runs where
+  they are never found are reported separately as the found rate);
+- skill-estimate error: mean |estimate - true ability| over the job's skills,
+  after every question (the line chart) and at the end.
+
+Means with 95% bootstrap intervals over runs. Writes eval/results/simulate.md,
+simulate.csv and simulate.png.
+
+Every model call is cached on disk (finetune/cache), so a rerun costs nothing
+for the work already done. Groq's daily limits are respected: when every key
+is used up the script writes the runs finished so far, marks the results as
+partial, and the next run resumes from the cache.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import csv
+import random
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Awaitable, Callable, Sequence
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from core.interviewer.policy import AdaptivePolicy, FixedPolicy, InterviewState, QuestionBank  # noqa: E402
+from core.interviewer.skill_model import SkillModel  # noqa: E402
+from core.rag.skills import load_skills  # noqa: E402
+
+RESULTS = ROOT / "eval" / "results"
+WEAK_RANGE = (0.15, 0.35)
+STRONG_RANGE = (0.70, 0.90)
+
+AnswerFn = Callable[["Candidate", str, str], Awaitable[str]]
+ScoreFn = Callable[[str, str, str], Awaitable["tuple[float | None, float | None]"]]
+
+
+# ── candidates ────────────────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class Candidate:
+    run: int
+    skills: tuple[str, ...]            # the job's required skills, in JD order
+    ability: dict[str, float]          # true ability 0-1 per skill
+    weak: frozenset[str]
+
+
+def simulation_skills(bank: QuestionBank, categories: dict[str, str]) -> list[str]:
+    """Technical skills with a bank question at every difficulty."""
+    return sorted(s for s in bank.skills() if categories.get(s) != "behavioural"
+                  and {q.difficulty for q in bank.for_skill(s)} >= {1, 2, 3})
+
+
+def make_candidates(n: int, pool: Sequence[str], n_skills: int = 5, n_weak: int = 2,
+                    seed: int = 0) -> list[Candidate]:
+    out = []
+    for run in range(n):
+        rng = random.Random(f"{seed}:{run}")
+        skills = tuple(rng.sample(sorted(pool), n_skills))
+        weak = frozenset(rng.sample(skills, n_weak))
+        ability = {s: round(rng.uniform(*(WEAK_RANGE if s in weak else STRONG_RANGE)), 2) for s in skills}
+        out.append(Candidate(run, skills, ability, weak))
+    return out
+
+
+# ── one interview ─────────────────────────────────────────────────────────────
+async def run_interview(policy: Any, cand: Candidate, answer: AnswerFn, score: ScoreFn, bank: QuestionBank,
+                        categories: dict[str, str], names: dict[str, str], max_questions: int) -> list[dict]:
+    """Interview the candidate with the policy; one trace row per question with the estimates after it."""
+    model = SkillModel.from_priors([(s, 1.0) for s in cand.skills])
+    state = InterviewState(round_type="technical", max_questions=max_questions)
+    trace: list[dict] = []
+    while (nq := policy.choose(model, bank, state, categories)) is not None:
+        if nq.question is not None:
+            qid, text = nq.question.id, nq.question.text
+        else:   # no bank question left: the app would generate one
+            qid = f"gen:{nq.skill}:{len(state.asked)}"
+            text = f"Walk me through a recent piece of work where you used {names.get(nq.skill, nq.skill)}."
+        reply = await answer(cand, nq.skill, text)
+        value, confidence = await score(nq.skill, text, reply)
+        state.asked.append(qid)
+        state.asked_skills.append(nq.skill)
+        if value is not None:
+            model.update(nq.skill, value, confidence)
+        trace.append({"n": len(state.asked), "skill": nq.skill, "difficulty": nq.difficulty, "score": value,
+                      "estimates": {s: e.mastery for s, e in model.skills.items()}})
+    return trace
+
+
+# ── metrics ───────────────────────────────────────────────────────────────────
+def weak_identified(estimates: dict[str, float], weak: frozenset[str]) -> bool:
+    """The weak skills are exactly the lowest estimates (ties broken against finding them)."""
+    if not weak:
+        return True
+    ranked = sorted(estimates, key=lambda s: (estimates[s], s not in weak))
+    cutoff = len(weak)
+    return set(ranked[:cutoff]) == set(weak) and (len(ranked) == cutoff or
+                                                  estimates[ranked[cutoff - 1]] < estimates[ranked[cutoff]])
+
+
+def questions_needed(trace: Sequence[dict], weak: frozenset[str]) -> int | None:
+    """First question count from which the weak skills are identified to the end; None if not at the end."""
+    needed = None
+    for row in trace:
+        if weak_identified(row["estimates"], weak):
+            needed = row["n"] if needed is None else needed
+        else:
+            needed = None
+    return needed
+
+
+def error_after(trace: Sequence[dict], cand: Candidate, n: int) -> float:
+    """Mean |estimate - ability| after n questions (the prior before the first; the last one after the end)."""
+    if n <= 0 or not trace:
+        est = {e.skill_id: e.mastery for e in SkillModel.from_priors([(s, 1.0) for s in cand.skills]).skills.values()}
+    else:
+        est = trace[min(n, len(trace)) - 1]["estimates"]
+    return float(np.mean([abs(est[s] - cand.ability[s]) for s in cand.skills]))
+
+
+def summarise_run(policy: str, cand: Candidate, trace: Sequence[dict], max_questions: int) -> dict[str, Any]:
+    needed = questions_needed(trace, cand.weak)
+    return {"run": cand.run, "policy": policy, "skills": " ".join(cand.skills), "weak": " ".join(sorted(cand.weak)),
+            "questions_asked": len(trace), "found": needed is not None, "questions_needed": needed,
+            "final_error": round(error_after(trace, cand, len(trace)), 4),
+            "curve": [round(error_after(trace, cand, n), 4) for n in range(max_questions + 1)]}
+
+
+def mean_ci(values: Sequence[float], n_boot: int = 2000, seed: int = 0) -> tuple[float | None, float | None, float | None]:
+    x = np.asarray([v for v in values if v is not None], dtype=float)
+    if len(x) == 0:
+        return None, None, None
+    if len(x) == 1:
+        return round(float(x[0]), 3), None, None
+    rng = np.random.default_rng(seed)
+    means = x[rng.integers(0, len(x), (n_boot, len(x)))].mean(axis=1)
+    return round(float(x.mean()), 3), round(float(np.quantile(means, 0.025)), 3), round(float(np.quantile(means, 0.975)), 3)
+
+
+def paired_diff_ci(a: Sequence[float], b: Sequence[float], n_boot: int = 2000, seed: int = 0):
+    """mean(a - b) over paired runs, with a bootstrap interval."""
+    return mean_ci([x - y for x, y in zip(a, b)], n_boot, seed)
+
+
+def _fmt(m: tuple) -> str:
+    mean, lo, hi = m
+    if mean is None:
+        return "—"
+    return f"{mean}" + (f" [{lo}, {hi}]" if lo is not None else "")
+
+
+def report(rows: Sequence[dict], max_questions: int, *, runs_wanted: int, answerer: str, judge: str,
+           out: Path, chart: bool = True) -> str:
+    policies = ["adaptive", "fixed"]
+    by = {p: sorted((r for r in rows if r["policy"] == p), key=lambda r: r["run"]) for p in policies}
+    done = min(len(by[p]) for p in policies)
+    lines = ["# RQ3: adaptive vs fixed questioning (simulated candidates)", "",
+             f"{done} runs per policy" + (f" (partial: {runs_wanted} wanted; rerun to resume)" if done < runs_wanted else "")
+             + f". Each candidate: 5 technical skills, 2 weak (ability {WEAK_RANGE[0]}-{WEAK_RANGE[1]}), the rest strong "
+             f"({STRONG_RANGE[0]}-{STRONG_RANGE[1]}); the same candidates for both policies. Answers by {answerer}, "
+             f"scored by the app's judge on {judge} (technical rubric, 1 sample). At most {max_questions} questions. "
+             "Brackets: 95% bootstrap intervals over runs.", "",
+             "| Policy | Questions asked | Weak skills found | Questions needed (when found) | Final estimate error | Error after 5 questions |",
+             "|---|---|---|---|---|---|"]
+    for p in policies:
+        rs = by[p]
+        lines.append(f"| {p} | {_fmt(mean_ci([r['questions_asked'] for r in rs]))} | "
+                     f"{_fmt(mean_ci([1.0 if r['found'] else 0.0 for r in rs]))} | "
+                     f"{_fmt(mean_ci([r['questions_needed'] for r in rs if r['found']]))} | "
+                     f"{_fmt(mean_ci([r['final_error'] for r in rs]))} | {_fmt(mean_ci([r['curve'][5] for r in rs]))} |")
+    paired = [(a, f) for a in by["adaptive"] for f in by["fixed"] if a["run"] == f["run"]]
+    if paired:
+        lines += ["", "Adaptive minus fixed, paired by candidate:", "",
+                  f"- final estimate error: {_fmt(paired_diff_ci([a['final_error'] for a, _ in paired], [f['final_error'] for _, f in paired]))}",
+                  f"- error after 5 questions (same number of questions): "
+                  f"{_fmt(paired_diff_ci([a['curve'][5] for a, _ in paired], [f['curve'][5] for _, f in paired]))}",
+                  f"- weak skills found (rate): {_fmt(paired_diff_ci([float(a['found']) for a, _ in paired], [float(f['found']) for _, f in paired]))}"]
+    lines += ["", "Chart: `eval/results/simulate.png` (estimate error after each question, mean and 95% interval)."]
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "simulate.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with (out / "simulate.csv").open("w", newline="", encoding="utf-8") as f:
+        cols = ["run", "policy", "skills", "weak", "questions_asked", "found", "questions_needed", "final_error"]
+        w = csv.writer(f)
+        w.writerow(cols + [f"error_after_{n}" for n in range(max_questions + 1)])
+        for p in policies:
+            for r in by[p]:
+                w.writerow([r[c] for c in cols] + r["curve"])
+    if chart and done:
+        line_chart(by, max_questions, out / "simulate.png")
+    return "\n".join(lines)
+
+
+def line_chart(by: dict[str, list[dict]], max_questions: int, path: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(7, 4.2), dpi=150)
+    xs = list(range(max_questions + 1))
+    for policy, colour in (("adaptive", "#2a6fdb"), ("fixed", "#d9822b")):
+        stats = [mean_ci([r["curve"][n] for r in by[policy]]) for n in xs]
+        mean = [s[0] for s in stats]
+        ax.plot(xs, mean, marker="o", color=colour, label=f"{policy} ({len(by[policy])} runs)")
+        if all(s[1] is not None for s in stats):
+            ax.fill_between(xs, [s[1] for s in stats], [s[2] for s in stats], color=colour, alpha=0.18)
+    ax.set_xlabel("Questions asked")
+    ax.set_ylabel("Mean |estimate - true ability|")
+    ax.set_title("Skill-estimate error during the interview (95% bootstrap interval)")
+    ax.set_xticks(xs)
+    ax.grid(alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+# ── the model calls ───────────────────────────────────────────────────────────
+ANSWER_SYSTEM = """You play a job candidate in a spoken technical interview for a {role} role.
+How well you really know {skill}: {level}
+Answer the question the way that candidate really would, out loud, in the first person. Stay in
+character: never mention levels, scores or that you are simulated, and do not let a better answer
+slip out. Reply with the answer only."""
+
+# Concrete descriptions: a language model told only "you are weak" still writes a competent
+# answer, so each level fixes the length, the specificity and the mistakes.
+LEVELS = (
+    (0.7, "well. Answer in 90-120 words: correct and specific, name the right techniques or tools and why, "
+          "give one concrete example from your own work with its result, and mention one trade-off."),
+    (0.4, "only the basics. Answer in 60-90 words: correct but general, name one standard technique without "
+          "explaining how it works, no trade-offs and no concrete example."),
+    (0.0, "hardly at all; you have no real experience with it. Answer in 30-60 words: stay vague, make at least "
+          "one clear technical mistake or misconception, name no technique or tool correctly, give no example, "
+          "and sound unsure."),
+)
+
+
+def level_text(ability: float) -> str:
+    return next(text for floor, text in LEVELS if ability >= floor)
+
+
+def answer_messages(cand: Candidate, skill_name: str, ability: float, question: str,
+                    role: str = "software engineer") -> list[dict[str, str]]:
+    return [{"role": "system", "content": ANSWER_SYSTEM.format(role=role, skill=skill_name, level=level_text(ability))},
+            {"role": "user", "content": question}]
+
+
+def model_calls(answerer: Any, judge: Any, names: dict[str, str]) -> tuple[AnswerFn, ScoreFn]:
+    from core.scoring.judge import score_answer
+    from core.scoring.rubrics import rubric_for
+
+    rubric = rubric_for("technical")
+
+    async def answer(cand: Candidate, skill: str, question: str) -> str:
+        res = await answerer.chat("chat", answer_messages(cand, names.get(skill, skill), cand.ability[skill], question),
+                                  temperature=0.7, max_tokens=400)
+        return res.text.strip()
+
+    async def score(skill: str, question: str, reply: str) -> tuple[float | None, float | None]:
+        ts = await score_answer(judge, rubric, question, reply, role_title="Software Engineer", samples=1)
+        if ts.status == "failed" or ts.overall is None:
+            return None, None
+        return ts.overall / 100.0, ts.confidence
+
+    return answer, score
+
+
+async def simulate(args) -> int:
+    from finetune.teacher import DailyLimitReached, teacher_client
+
+    bank = QuestionBank.load()
+    skills = load_skills()
+    categories = {s.id: s.category for s in skills}
+    names = {s.id: s.name for s in skills}
+    answerer = teacher_client(args.answerer)
+    judge = answerer if args.judge == args.answerer else teacher_client(args.judge)   # one budget per model
+    answer, score = model_calls(answerer, judge, names)
+    cands = make_candidates(args.runs, simulation_skills(bank, categories), seed=args.seed)
+    rows: list[dict] = []
+    stopped = None
+    for cand in cands:
+        try:
+            pair = []
+            for label, policy in (("adaptive", AdaptivePolicy(seed=cand.run)), ("fixed", FixedPolicy())):
+                trace = await run_interview(policy, cand, answer, score, bank, categories, names, args.max_questions)
+                pair.append(summarise_run(label, cand, trace, args.max_questions))
+            rows += pair                      # a run counts only when both policies finished it
+            print(f"run {cand.run + 1}/{len(cands)} done", file=sys.stderr, flush=True)
+        except DailyLimitReached as e:
+            stopped = str(e)
+            break
+    text = report(rows, args.max_questions, runs_wanted=args.runs, answerer=args.answerer, judge=args.judge,
+                  out=args.out, chart=not args.no_chart)
+    print(text)
+    if stopped:
+        print(f"\nStopped early: {stopped}. Run the same command again later; finished calls come from the cache.",
+              file=sys.stderr)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--runs", type=int, default=30, help="candidates (runs per policy)")
+    ap.add_argument("--max-questions", type=int, default=8)
+    ap.add_argument("--answerer", default="groq/openai/gpt-oss-20b")
+    ap.add_argument("--judge", default="groq/openai/gpt-oss-20b")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", type=Path, default=RESULTS)
+    ap.add_argument("--no-chart", action="store_true")
+    args = ap.parse_args(argv)
+    return asyncio.run(simulate(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

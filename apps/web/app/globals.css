@@ -175,3 +175,10 @@ th { color: var(--ink-muted); font-weight: 600; font-size: var(--t-13); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Report: title with the PDF download beside it */
+.report-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.report-head h1 { margin-bottom: 0; }
+.report-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.report-actions .error { margin: 0; }
+@media print { .report-actions { display: none; } }

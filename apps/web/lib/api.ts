@@ -231,6 +231,20 @@ async function tryRefresh(): Promise<boolean> {
 }
 
 async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+  const res = await send(path, init, retry);
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+/** A file from the API (signed in), with the name the server gave it. */
+async function download(path: string, fallbackName: string): Promise<{ blob: Blob; filename: string }> {
+  const res = await send(path);
+  const match = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
+  return { blob: await res.blob(), filename: match?.[1] ?? fallbackName };
+}
+
+/** Fetch with the access token; refresh it once on 401; throw ApiError on failure. */
+async function send(path: string, init: RequestInit = {}, retry = true): Promise<Response> {
   const headers = new Headers(init.headers);
   const token = typeof window !== "undefined" ? localStorage.getItem(ACCESS) : null;
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -242,7 +256,7 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
   } catch {
     throw new ApiError(0, "Cannot reach the server. Is the API running on " + API_URL + "?");
   }
-  if (res.status === 401 && retry && (await tryRefresh())) return request<T>(path, init, false);
+  if (res.status === 401 && retry && (await tryRefresh())) return send(path, init, false);
   if (res.status === 401) {
     signOut();
     if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) window.location.href = "/login";
@@ -255,8 +269,7 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
     } catch { /* not JSON */ }
     throw new ApiError(res.status, message);
   }
-  if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  return res;
 }
 
 const json = (body: unknown) => JSON.stringify(body);
@@ -313,6 +326,7 @@ export const api = {
   },
   endSession: (id: string) => request<{ status: string }>(`/sessions/${id}/end`, { method: "POST" }),
   report: (id: string) => request<Report>(`/sessions/${id}/report`),
+  reportPdf: (id: string) => download(`/sessions/${id}/report.pdf`, "interview-report.pdf"),
   progress: () => request<Progress>("/progress"),
 };
 

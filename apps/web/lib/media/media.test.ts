@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   audioConstraints, availableOr, DEFAULT_PREFS, loadPrefs, MIN_RECORDING_MS, pickAudioMimeType, PREFS_KEY,
   recordingProblem, savePrefs,
+  defaultMicName, headsetSuggestion,
 } from "./devices";
 import { darkCameraProblem, describeMediaError, insecureContextProblem, mutedMicProblem } from "./errors";
 
@@ -88,5 +89,34 @@ describe("device choices", () => {
   it("asks for an exact device only when one was chosen", () => {
     expect(audioConstraints("")).not.toHaveProperty("deviceId");
     expect(audioConstraints("abc")).toMatchObject({ deviceId: { exact: "abc" }, echoCancellation: true });
+  });
+});
+
+describe("headsetSuggestion", () => {
+  const mic = (deviceId: string, label: string) => ({ deviceId, kind: "audioinput", label });
+  const windowsHeadset = [
+    mic("default", "Default - Microphone Array (Realtek(R) Audio)"),
+    mic("communications", "Communications - External Microphone (Realtek(R) Audio)"),
+    mic("a1", "Microphone Array (Realtek(R) Audio)"),
+    mic("e1", "External Microphone (Realtek(R) Audio)"),
+  ];
+
+  it("suggests the headset when Windows' default is the built-in mic but calls use the headset", () => {
+    expect(headsetSuggestion(windowsHeadset, "")?.deviceId).toBe("e1");
+    expect(defaultMicName(windowsHeadset)).toBe("Microphone Array (Realtek(R) Audio)");
+  });
+
+  it("finds a headset or external mic by name when there is no communications device", () => {
+    const usb = [mic("default", "Default - Microphone Array (Intel)"), mic("a1", "Microphone Array (Intel)"),
+                 mic("u1", "Microphone (AB13X USB Audio)")];
+    expect(headsetSuggestion(usb, "")?.deviceId).toBe("u1");
+  });
+
+  it("stays quiet when the default already is the headset, or the user picked a mic", () => {
+    const fine = [mic("default", "Default - Headset Microphone (JBL GO 2)"), mic("h1", "Headset Microphone (JBL GO 2)"),
+                  mic("a1", "Microphone Array (Realtek(R) Audio)")];
+    expect(headsetSuggestion(fine, "")).toBeNull();
+    expect(headsetSuggestion(windowsHeadset, "a1")).toBeNull();      // an explicit choice is respected
+    expect(headsetSuggestion([mic("default", "Default - Microphone Array"), mic("a1", "Microphone Array")], "")).toBeNull();
   });
 });

@@ -55,6 +55,6 @@ app.add_middleware(
     # The web app is on another origin: let it read the file name of downloads (the report PDF).
     expose_headers=["Content-Disposition"],
 )
-for r in (system.router, auth.router, me.router, study.router, documents.router, sessions.router, live.router,
+for r in (system.router, auth.public, auth.router, me.router, study.router, documents.router, sessions.router, live.router,
           progress.router, practice.router):
     app.include_router(r)

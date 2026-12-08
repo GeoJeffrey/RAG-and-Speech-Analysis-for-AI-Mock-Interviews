@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     access_token_minutes: int = 30
     refresh_token_days: int = 14
     cors_origins: str = "http://localhost:3000"
+    # Google sign-in (docs/GOOGLE_SIGNIN.md): the OAuth client id of a "Web application" client.
+    # Empty: the Google button is hidden and POST /auth/google answers 404.
+    google_client_id: str = ""
 
     # Interview defaults
     default_questions: int = 8

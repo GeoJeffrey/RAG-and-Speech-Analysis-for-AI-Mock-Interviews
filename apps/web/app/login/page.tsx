@@ -1,6 +1,7 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import GoogleButton from "@/components/GoogleButton";
 import { api } from "@/lib/api";
 
 function LoginForm() {
@@ -13,6 +14,25 @@ function LoginForm() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Google sign-in is offered only when the server has a client id (GOOGLE_CLIENT_ID).
+  const [googleId, setGoogleId] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.authConfig().then((c) => setGoogleId(c.google_client_id)).catch(() => setGoogleId(null));
+  }, []);
+
+  async function withGoogle(credential: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await api.google(credential, mode === "register" && consent);
+      router.push(mode === "register" ? "/sessions/new" : "/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -68,6 +88,17 @@ function LoginForm() {
           </button>
         </div>
       </form>
+      {googleId && (
+        <div className="auth-alt">
+          <p className="or"><span>or</span></p>
+          {mode === "register" && !consent ? (
+            <p className="help">Tick the data notice above to continue with Google.</p>
+          ) : (
+            <GoogleButton clientId={googleId} text={mode === "register" ? "signup_with" : "signin_with"}
+                          onCredential={withGoogle} onError={setError} />
+          )}
+        </div>
+      )}
     </main>
   );
 }

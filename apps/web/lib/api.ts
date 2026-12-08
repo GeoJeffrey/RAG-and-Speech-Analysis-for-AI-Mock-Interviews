@@ -302,6 +302,11 @@ export const api = {
   async login(email: string, password: string) {
     saveTokens(await request("/auth/login", { method: "POST", body: json({ email, password }) }, false));
   },
+  /** Sign in or up with a Google ID token (Google Identity Services). */
+  async google(credential: string, consent: boolean) {
+    saveTokens(await request("/auth/google", { method: "POST", body: json({ credential, consent }) }, false));
+  },
+  authConfig: () => request<{ google_client_id: string | null }>("/auth/config", {}, false),
   me: () => request<Me>("/me"),
   study: () => request<StudyInfo>("/study"),
   giveConsent: (version: string) =>

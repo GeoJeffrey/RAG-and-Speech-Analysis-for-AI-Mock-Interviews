@@ -1,0 +1,28 @@
+# For machines without an NVIDIA GPU: runs Ollama on the CPU (slower; use small models).
+#   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up --build
+# Pulls the small models of the cpu profile instead of the defaults.
+services:
+  ollama:
+    deploy: !reset {}
+  ollama-pull:
+    environment:
+      - OLLAMA_HOST=ollama:11434
+      - CHAT_MODEL_TAG=qwen2.5:1.5b
+      - JUDGE_MODEL_TAG=qwen2.5:1.5b
+      - EMBED_MODEL_TAG=all-minilm
+  api:
+    environment:
+      LLM_CHAT_MODEL: ollama/qwen2.5:1.5b
+      LLM_QGEN_MODEL: ollama/qwen2.5:1.5b
+      LLM_JUDGE_MODEL: ollama/qwen2.5:1.5b
+      LLM_EMBED_MODEL: ollama/all-minilm
+      WHISPER_MODEL: base.en
+      WHISPER_DEVICE: cpu
+  worker:
+    environment:
+      LLM_CHAT_MODEL: ollama/qwen2.5:1.5b
+      LLM_QGEN_MODEL: ollama/qwen2.5:1.5b
+      LLM_JUDGE_MODEL: ollama/qwen2.5:1.5b
+      LLM_EMBED_MODEL: ollama/all-minilm
+      WHISPER_MODEL: base.en
+      WHISPER_DEVICE: cpu

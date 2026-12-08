@@ -127,3 +127,18 @@ replay of the same audio took 7 s to 38 s depending on free memory; see SPEECH_E
 - Resources: Windows performance counters (CPU and private memory per process, free memory)
   and `nvidia-smi` (GPU utilisation, memory, clock, temperature), sampled every second and
   matched to each answer by time.
+
+## Tips for a small GPU (6 GB)
+
+- Keep every role on one model while the live interview runs. When chat and judge use different
+  models that do not fit in VRAM together, Ollama unloads and reloads them each time the
+  background judge and the live turn alternate (one to two minutes per load on a laptop).
+  Set for example `LLM_JUDGE_MODEL` to the chat model, or put the judge on an API key.
+- Avoid reasoning-only builds for the `chat` and `qgen` roles: they write their reasoning
+  before every reply, which is far too slow for a live turn.
+- faster-whisper runs on the CPU with int8 while the chat model runs in Ollama, so the GPU stays
+  free for it. With the chat model on an API, it uses the GPU (float16) when one is found.
+  `WHISPER_DEVICE` and `WHISPER_COMPUTE` override this. Because answers are transcribed at
+  their pauses while you talk, the wait after you stop is roughly the time for the last
+  piece, not the whole answer (see [SPEECH_EVAL.md](SPEECH_EVAL.md)).
+- Laptops throttle the GPU on battery or when hot; latency then rises sharply.

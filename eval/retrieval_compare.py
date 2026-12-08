@@ -31,7 +31,8 @@ from typing import Sequence
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-os.environ.setdefault("HF_HOME", "D:/Tools/ft-cache/hf")
+if os.getenv("FT_CACHE_DIR"):   # optional: keep model downloads off a full system drive
+    os.environ.setdefault("HF_HOME", os.path.join(os.environ["FT_CACHE_DIR"], "hf"))
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
 from core.rag.retrieval import HybridIndex  # noqa: E402

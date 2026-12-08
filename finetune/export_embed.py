@@ -20,7 +20,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-LLAMA_CPP = Path(os.getenv("LLAMA_CPP_DIR", "D:/Tools/llama.cpp"))
+LLAMA_CPP = Path(os.getenv("LLAMA_CPP_DIR", "llama.cpp"))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
                     "--outtype", "f16", "--outfile", str(gguf)], check=True)
     mf = args.model / f"Modelfile.{args.name}"
     mf.write_text(f"FROM {gguf.resolve().as_posix()}\n", encoding="utf-8")
-    ollama = shutil.which("ollama") or "D:/Tools/Ollama/ollama.exe"
+    ollama = shutil.which("ollama") or "ollama"
     subprocess.run([ollama, "create", args.name, "-f", str(mf)], check=True)
     body = json.dumps({"model": args.name, "input": ["Built a REST API in FastAPI"]}).encode()
     data = json.loads(urllib.request.urlopen(urllib.request.Request(

@@ -21,7 +21,8 @@ import shutil
 from collections import defaultdict
 from pathlib import Path
 
-os.environ.setdefault("HF_HOME", "D:/Tools/ft-cache/hf")
+if os.getenv("FT_CACHE_DIR"):   # optional: keep model downloads off a full system drive
+    os.environ.setdefault("HF_HOME", os.path.join(os.environ["FT_CACHE_DIR"], "hf"))
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
 _LORA = re.compile(r"^base_model\.model\.(?P<module>.+)\.lora_(?P<ab>[AB])\.weight$")

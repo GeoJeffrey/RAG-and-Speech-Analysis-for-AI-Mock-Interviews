@@ -30,7 +30,7 @@ What it would take:
 ## Beyond the optional features
 
 The coding round, voice tone, Kubernetes, rate limiting, metrics and the load test are built
-(README, "Optional features"). What they still lack:
+(README, "Feature flags"). What they still lack:
 
 - **Scaling.** Run the load test against Postgres and several API replicas on Kubernetes,
   with a realistic model delay; scale workers on queue length (KEDA) rather than CPU; shared

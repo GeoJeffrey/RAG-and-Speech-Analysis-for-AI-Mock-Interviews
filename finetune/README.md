@@ -27,12 +27,12 @@ eval/judge_compare.py       step 3: compare judges on the human-rated answers
 ## 1. Training environment (once)
 
 Python 3.11 in its own environment (the app's environment is 3.14, which PyTorch and Unsloth
-do not support yet). Native Windows works: Unsloth runs with `triton-windows`. On the
-development laptop every cache is on D: (`HF_HOME`, `PIP_CACHE_DIR`, `UV_CACHE_DIR` and
-`TORCH_HOME` point at `D:\Tools\ft-cache`), because C: is nearly full.
+do not support yet). Native Windows works: Unsloth runs with `triton-windows`. Model
+downloads are several GB; to keep them off a full system drive, set `FT_CACHE_DIR` (the
+scripts then use `$FT_CACHE_DIR/hf` as `HF_HOME`) and point the uv cache there too.
 
 ```bash
-export UV_CACHE_DIR=D:/Tools/ft-cache/uv TMP=D:/Tools/ft-cache/tmp TEMP=D:/Tools/ft-cache/tmp HF_HOME=D:/Tools/ft-cache/hf
+export FT_CACHE_DIR=/path/with/space UV_CACHE_DIR=/path/with/space/uv   # optional
 uv venv -p 3.11 finetune/.venv
 uv pip install -p finetune/.venv/Scripts/python.exe unsloth triton-windows "bitsandbytes>=0.45" pyyaml pydantic python-dotenv httpx pytest
 # Unsloth pulls in a CPU-only PyTorch; replace it with the CUDA build of the same version:
@@ -40,10 +40,10 @@ uv pip install -p finetune/.venv/Scripts/python.exe "torch==2.14.1" torchvision 
     --index-url https://download.pytorch.org/whl/cu130 --reinstall-package torch --reinstall-package torchvision
 ```
 
-For the export: llama.cpp release b13045 or later in `D:\Tools\llama.cpp`, with the Windows
+For the export: llama.cpp release b13045 or later in `LLAMA_CPP_DIR` (default `./llama.cpp`), with the Windows
 CPU build in `bin\` (for `llama-quantize.exe`) and the source in `src\` (for the converter
 scripts), plus
-`uv pip install -p finetune/.venv/Scripts/python.exe -e D:/Tools/llama.cpp/src/gguf-py sentencepiece protobuf`.
+`uv pip install -p finetune/.venv/Scripts/python.exe -e $LLAMA_CPP_DIR/src/gguf-py sentencepiece protobuf`.
 
 Hugging Face's "xet" download protocol hung on the development network; the scripts set
 `HF_HUB_DISABLE_XET=1`, which uses plain HTTPS. If native Windows fails, the same commands
@@ -129,7 +129,7 @@ rejects Qwen2, and it no longer accepts LoRA adapters.
 python -m eval.judge_compare
 ```
 
-See `eval/judge_compare.py`. Results: `eval/results/judge_compare.md` and `.csv`.
+See `eval/judge_compare.py`. It writes `eval/results/judge_compare.md` and `.csv` when it runs (not run yet: it needs the human ratings).
 The app's judge role points at `ollama/interview-judge` only if it beats the base model.
 
 ## Measured on the development laptop

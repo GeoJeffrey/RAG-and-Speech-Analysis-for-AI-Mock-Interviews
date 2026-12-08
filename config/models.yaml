@@ -21,6 +21,7 @@ providers:
   groq:
     base_url: https://api.groq.com/openai/v1
     api_key_env: GROQ_API_KEY
+    backup_key_envs: [GROQ_API_KEY_2]   # used only by finetune/ when key 1 hits a daily limit
     json_mode: true
   openai:
     base_url: https://api.openai.com/v1

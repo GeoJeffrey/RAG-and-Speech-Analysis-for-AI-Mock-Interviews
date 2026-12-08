@@ -1,0 +1,56 @@
+{
+  "examples": 591,
+  "train": 496,
+  "validation": 95,
+  "by_kind": {
+    "ack": 240,
+    "qgen": 135,
+    "followup": 216
+  },
+  "panel": 86,
+  "rejections": {
+    "ack": {
+      "kept": 240,
+      "rejected": 60,
+      "rejection_rate": 0.2,
+      "reasons": {
+        "over 20 words": 55,
+        "no concrete detail from the answer": 2,
+        "praises": 3
+      }
+    },
+    "followup": {
+      "kept": 216,
+      "rejected": 50,
+      "rejection_rate": 0.188,
+      "reasons": {
+        "over 30 words": 50
+      }
+    },
+    "qgen": {
+      "kept": 135,
+      "rejected": 132,
+      "rejection_rate": 0.494,
+      "reasons": {
+        "ack no concrete detail from the answer": 120,
+        "not grounded in the resume or JD": 11,
+        "teacher gave no usable question": 1
+      }
+    }
+  },
+  "teachers": {
+    "qgen+followup": "groq/openai/gpt-oss-120b",
+    "ack+profiles": "groq/openai/gpt-oss-20b"
+  },
+  "key_slots": {
+    "1": 127,
+    "2": 232,
+    "3": 232
+  },
+  "held_out": [
+    "qa-automation-fresher",
+    "data-analyst-fresher"
+  ],
+  "stopped": "groq/openai/gpt-oss-120b: every key has reached its daily limit (tokens per day)",
+  "seconds": 12
+}

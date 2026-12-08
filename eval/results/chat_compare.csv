@@ -1,0 +1,161 @@
+attempts,grounded,label,profile,question,relevance,round,seconds,session,single_part,skill,words
+1,False,base,data-analyst-fresher,In your mango-detection project you used YOLOv8; how would you describe its key features that made it suitable for this task?,1,mixed,4.72,0,True,python,21
+,False,base,data-analyst-fresher,,,mixed,1.46,0,,communication,
+1,False,base,data-analyst-fresher,"In your mango-detection project, how did you choose between using YOLOv8 or another algorithm for better accuracy?",1,mixed,0.65,0,True,data_analysis,17
+1,False,base,data-analyst-fresher,What are the key features of SQL that make it suitable for data analysis tasks?,3,mixed,0.58,0,True,sql,15
+,False,base,qa-automation-fresher,,,technical,1.17,1,,python,
+1,False,base,qa-automation-fresher,"How do you use SQL to select records from multiple tables where one of the columns matches a specific value, while filtering out duplicates?",5,technical,0.66,1,True,sql,24
+1,False,base,qa-automation-fresher,"In your mango-detection project, you used YOLOv8 for object detection. How would you describe its design and trade-offs compared to other models?",1,technical,0.75,1,True,testing,22
+1,False,base,qa-automation-fresher,"Tell me about a situation where you had to effectively communicate complex technical concepts to stakeholders in your team, and how did you approach it?",3,technical,0.72,1,True,communication,25
+1,False,base,data-analyst-fresher,How did you apply your knowledge of SQL to extract meaningful insights from a large dataset?,5,hr,0.61,2,True,data_analysis,16
+1,False,base,data-analyst-fresher,In your mango-detection project you used YOLOv8; how would you explain to someone who doesn't know what it does?,1,hr,0.71,2,True,python,19
+1,False,base,data-analyst-fresher,"In your mango-detection project, how did you optimize a query that used to take 50 ms but now takes 5 seconds?",1,hr,0.69,2,True,sql,21
+1,False,base,data-analyst-fresher,"In your previous job, how did you effectively communicate complex data analysis results to stakeholders who were not familiar with statistical concepts?",3,hr,0.73,2,True,communication,22
+1,False,base,qa-automation-fresher,"In your previous project, how did you ensure clear communication with developers regarding bugs identified by automated tests?",5,stress,0.62,3,True,communication,18
+,False,base,qa-automation-fresher,,,stress,1.14,3,,python,
+2,False,base,qa-automation-fresher,What techniques do you use to optimize SQL queries for better performance in large datasets?,4,stress,1.17,3,True,sql,15
+1,False,base,qa-automation-fresher,"What are some key differences between writing automated tests using Selenium, Playwright, Python, and Java?",5,stress,0.61,3,True,testing,15
+2,False,base,data-analyst-fresher,How do you ensure your Python scripts are efficient and optimized for performance?,3,panel,1.06,4,True,python,13
+1,False,base,data-analyst-fresher,Can you give an example of how you effectively communicated complex data analysis results to stakeholders who were not familiar with technical jargon?,5,panel,0.69,4,True,communication,23
+1,True,base,data-analyst-fresher,"In your internship at a D2C brand, how did you optimize SQL queries to reduce response time?",5,panel,0.75,4,True,sql,17
+2,False,base,data-analyst-fresher,"In the past, how did you identify bottlenecks in data processing pipelines to improve efficiency?",3,panel,1.12,4,True,data_analysis,15
+,False,base,qa-automation-fresher,,,mixed,1.42,5,,communication,
+1,False,base,qa-automation-fresher,"In your automation projects, how did you utilize Selenium or Playwright to interact with web applications?",5,mixed,0.57,5,True,java,16
+1,False,base,qa-automation-fresher,"How did you optimize a complex SQL query that previously took hours to run, and what approach did you take to reduce execution time?",4,mixed,0.72,5,True,sql,24
+1,False,base,qa-automation-fresher,"In your automation projects, what was the most challenging issue you faced while integrating Selenium or Playwright with web applications, and how did you overcome it?",5,mixed,0.77,5,True,python,26
+1,False,base,data-analyst-fresher,How do you use SQL to retrieve data from multiple tables?,5,technical,0.55,6,True,sql,11
+1,False,base,data-analyst-fresher,"In your marketing dashboard project, how did you utilize Python to visualize data trends?",1,technical,0.56,6,True,python,14
+1,False,base,data-analyst-fresher,"In your mango-detection project, how did you use YOLOv8 to improve accuracy?",1,technical,0.62,6,True,data_analysis,12
+,False,base,data-analyst-fresher,,,technical,1.15,6,,communication,
+1,False,base,qa-automation-fresher,"In your previous project, how did you ensure that your automated tests were effective in identifying bugs?",5,hr,0.62,7,True,testing,17
+2,False,base,qa-automation-fresher,Can you describe a time when you had to explain a complex technical concept to non-technical stakeholders?,3,hr,1.2,7,True,communication,17
+1,False,base,qa-automation-fresher,How did you ensure data accuracy and consistency when writing automated SQL queries for your previous projects?,4,hr,0.48,7,True,sql,17
+1,False,base,qa-automation-fresher,"What are the main differences between synchronous and asynchronous methods in Java, and when would you prefer to use one over the other?",1,hr,0.63,7,True,java,23
+1,False,base,data-analyst-fresher,Can you tell me about a project where you had to clearly communicate complex data analysis results to stakeholders who were not technically inclined?,5,stress,0.68,8,True,communication,24
+1,False,base,data-analyst-fresher,"In your previous project involving data visualization for marketing insights, how did you apply Python to create interactive dashboards that effectively conveyed complex trends and patterns?",2,stress,0.71,8,True,python,26
+1,True,base,data-analyst-fresher,"In your internship at D2C brand, how did you use SQL to analyze and present data from weekly cohort retention reports?",5,stress,0.8,8,True,sql,21
+,False,base,data-analyst-fresher,,,stress,1.42,8,,data_analysis,
+2,True,base,qa-automation-fresher,"How do you ensure the accuracy of automated tests in your projects, and what steps have you taken to address any bugs or errors found during testing?",5,panel,1.55,9,True,testing,27
+,False,base,qa-automation-fresher,,,panel,1.21,9,,communication,
+1,False,base,qa-automation-fresher,How do you ensure that your Java code remains efficient and performs well under load?,1,panel,0.56,9,True,java,15
+1,False,base,qa-automation-fresher,"How do you ensure that your Python code remains efficient and performs well under load, especially in scenarios where performance might degrade due to factors like database calls or I/O operations?",3,panel,0.75,9,True,python,31
+1,False,base,data-analyst-fresher,What SQL query can you write to find the average age of customers who live within a 5-mile radius of the store?,5,mixed,0.7,10,True,sql,22
+1,False,base,data-analyst-fresher,"In your previous project involving data analysis, how did you utilize Python to handle large datasets?",3,mixed,0.6,10,True,python,16
+2,False,base,data-analyst-fresher,How do you ensure accuracy when performing data cleaning and preprocessing steps?,5,mixed,1.04,10,True,data_analysis,12
+2,False,base,data-analyst-fresher,Can you describe a time when you had to interpret and present data from your SQL queries in a way that was understandable for non-technical stakeholders?,5,mixed,1.61,10,True,communication,26
+1,False,base,qa-automation-fresher,What are some key differences between using Selenium for web automation versus Playwright in your experience?,4,technical,0.6,11,True,python,16
+1,False,base,qa-automation-fresher,"In your previous projects, how have you effectively communicated technical concepts to non-technical stakeholders?",4,technical,0.63,11,True,communication,14
+2,False,base,qa-automation-fresher,How do you ensure the performance of Java applications under high load conditions?,2,technical,1.07,11,True,java,13
+2,False,base,qa-automation-fresher,"In your previous projects, how have you ensured the accuracy of automated tests when dealing with time-sensitive or critical applications?",5,technical,1.22,11,True,testing,20
+1,False,base,data-analyst-fresher,"In one of your previous roles, how did you effectively communicate complex data analysis results to non-technical stakeholders?",5,hr,0.67,12,True,communication,18
+1,False,base,data-analyst-fresher,"In your previous job as a Data Analyst, how did you leverage Python to automate repetitive data processing tasks that allowed for faster report generation?",1,hr,0.67,12,True,python,25
+,False,base,data-analyst-fresher,,,hr,1.25,12,,data_analysis,
+1,False,base,data-analyst-fresher,"What SQL query can you use to retrieve all records where the 'order_date' falls between two specific dates, say January 1st and March 31st of any year?",3,hr,0.82,12,True,sql,27
+1,False,base,qa-automation-fresher,What are some key features of the Java programming language that make it suitable for QA automation?,3,stress,0.58,13,True,java,17
+,False,base,qa-automation-fresher,,,stress,1.28,13,,communication,
+2,False,base,qa-automation-fresher,"Can you explain the difference between a primary key and a foreign key in SQL, and provide an example of each?",5,stress,1.26,13,True,sql,21
+1,False,base,qa-automation-fresher,"In your college fest website project, what specific automated tests did you write using Selenium and pytest?",5,stress,0.62,13,True,testing,17
+1,False,base,data-analyst-fresher,How do you use SQL to join tables for data analysis?,5,panel,0.51,14,True,data_analysis,11
+1,False,base,data-analyst-fresher,"What SQL query could you use to filter out all records where the 'status' column has 'active' or 'inactive', while keeping the 'id' and 'name' columns?",3,panel,0.73,14,True,sql,26
+1,False,base,data-analyst-fresher,"In your mango-detection project, you used YOLOv8; how would you explain its performance trade-offs compared to other object detection models?",1,panel,0.74,14,True,python,20
+,False,base,data-analyst-fresher,,,panel,1.3,14,,communication,
+1,False,base,qa-automation-fresher,"In your project where you automated tests using Selenium, what were some of the key challenges you faced and how did you overcome them?",5,mixed,0.71,15,True,testing,24
+1,False,base,qa-automation-fresher,How would you write a SQL query to retrieve the average salary of employees who have been with the company for at least two years?,3,mixed,0.64,15,True,sql,25
+1,False,base,qa-automation-fresher,"In your previous project involving Python, what was a particularly complex task that required careful design to ensure efficient automation?",5,mixed,0.59,15,True,python,20
+1,False,base,qa-automation-fresher,"In your previous project involving Python, how did you ensure that all tests were running efficiently across multiple environments?",5,mixed,0.59,15,True,communication,19
+2,False,base,data-analyst-fresher,How do you ensure accuracy in your data analysis reports for stakeholders who may not understand technical jargon?,5,technical,1.09,16,True,communication,18
+1,False,base,data-analyst-fresher,How do you write complex SQL queries to extract specific data from multiple tables without using any joins?,3,technical,0.54,16,True,sql,18
+1,False,base,data-analyst-fresher,"In your mango-detection project, how did you choose between using YOLOv8 and other object detection models?",1,technical,0.56,16,True,data_analysis,16
+1,False,base,data-analyst-fresher,"What is the difference between string interpolation and f-string in Python, and which situation might require the use of f-strings?",3,technical,0.62,16,True,python,20
+2,False,base,qa-automation-fresher,"Describe a project where you had to collaborate closely with cross-functional teams, and how did you ensure effective communication to meet the project goals?",3,hr,1.18,17,True,communication,24
+2,False,base,qa-automation-fresher,"In your previous projects, what Python libraries or frameworks have you used for automating tests, and which ones did you find particularly useful?",5,hr,1.22,17,True,python,23
+1,False,base,qa-automation-fresher,"In your project, how did you ensure that all automated tests were running smoothly and efficiently to meet performance benchmarks?",5,hr,0.61,17,True,java,20
+1,False,base,qa-automation-fresher,How do you ensure that SQL queries are optimized for performance?,5,hr,0.49,17,True,sql,11
+1,False,base,data-analyst-fresher,"In your mango-detection project, you used YOLOv8; how would you describe its primary advantage over traditional image classification methods?",1,stress,0.68,18,True,python,19
+1,False,base,data-analyst-fresher,How do you use SQL to join tables that have overlapping but not identical column names?,5,stress,0.44,18,True,sql,16
+,False,base,data-analyst-fresher,,,stress,1.52,18,,communication,
+1,False,base,data-analyst-fresher,"In your mango-detection project, how did you decide which image classification method to use over traditional techniques?",1,stress,0.78,18,True,data_analysis,17
+1,False,base,qa-automation-fresher,What is the difference between 'final' and 'abstract' keywords in Java?,1,panel,0.53,19,True,java,11
+1,False,base,qa-automation-fresher,"In your SQL project, did you implement any advanced features like subqueries or joins?",5,panel,0.5,19,True,sql,14
+1,False,base,qa-automation-fresher,What are some trade-offs you had to make when transitioning from Selenium to Playwright for automating web applications?,3,panel,0.58,19,True,python,18
+2,False,base,qa-automation-fresher,Can you explain the difference between a 'test fixture' and a 'setup method' in test automation?,4,panel,1.07,19,True,testing,16
+1,False,tuned,data-analyst-fresher,Can you explain what a function is in Python and why it's important for data analysis?,3,mixed,3.25,0,True,python,16
+1,True,tuned,data-analyst-fresher,"When working with marketing dashboards, how did you ensure clear communication to non-technical stakeholders while using SQL queries?",5,mixed,0.66,0,True,communication,18
+1,True,tuned,data-analyst-fresher,"In your sales dashboard project, how did you decide which statistical model to use for predicting customer churn?",1,mixed,0.62,0,True,data_analysis,18
+1,True,tuned,data-analyst-fresher,Can you explain what a primary key is and why it's important for a relational database?,3,mixed,0.6,0,True,sql,16
+1,True,tuned,qa-automation-fresher,Can you explain what a class is in Python and why it's important for test automation?,5,technical,0.43,1,True,python,16
+1,True,tuned,qa-automation-fresher,Can you write a simple SQL query to select all users with salaries greater than 5000?,3,technical,0.5,1,True,sql,16
+1,True,tuned,qa-automation-fresher,"When designing a regression test for a feature, how would you decide which tests to keep and which to discard based on risk?",5,technical,0.58,1,True,testing,23
+1,True,tuned,qa-automation-fresher,Can you describe how clear communication helps you convey bug reports to developers during automated test execution?,5,technical,0.56,1,True,communication,17
+1,True,tuned,data-analyst-fresher,Can you explain what SQL is and how it's used for data analysis?,3,hr,0.49,2,True,data_analysis,13
+1,True,tuned,data-analyst-fresher,"In your marketing dashboards project, how did you implement a Python script to filter data based on user segments?",2,hr,0.62,2,True,python,19
+1,True,tuned,data-analyst-fresher,"When designing a new cohort retention report, how would you balance query speed and data accuracy?",5,hr,0.5,2,True,sql,16
+1,True,tuned,data-analyst-fresher,Can you describe how clear communication with non-technical stakeholders helped you solve a data-related problem in your previous role?,5,hr,0.64,2,True,communication,19
+1,True,tuned,qa-automation-fresher,"Can you describe how you communicate effectively with developers when reporting bugs, especially when the bug description is ambiguous?",5,stress,0.6,3,True,communication,19
+1,True,tuned,qa-automation-fresher,Can you describe a specific test automation script you wrote using Selenium that involved handling dynamic elements such as cookies or AJAX calls?,5,stress,0.61,3,True,python,23
+1,True,tuned,qa-automation-fresher,"When designing a new automated test for an SQL query, how would you balance coverage with performance and ensure it scales?",5,stress,0.54,3,True,sql,21
+1,True,tuned,qa-automation-fresher,"What are the core concepts of testing in Selenium, and how would you apply them to a new automated test?",5,stress,0.74,3,True,testing,20
+1,True,tuned,data-analyst-fresher,Can you explain what a function is in Python and why it’s important for data analysis?,3,panel,0.6,4,True,python,16
+1,True,tuned,data-analyst-fresher,"When presenting a dashboard to marketing stakeholders, how would you ensure they understand key business insights without overwhelming them with technical jargon?",5,panel,0.67,4,True,communication,22
+1,True,tuned,data-analyst-fresher,"In your Analytics intern internship, how did you design a SQL query to retrieve weekly cohort retention data and what trade-offs did you make?",5,panel,0.68,4,True,sql,24
+1,True,tuned,data-analyst-fresher,"What are the fundamental steps you take to prepare a data analysis project, starting from importing raw data?",4,panel,0.6,4,True,data_analysis,18
+1,True,tuned,qa-automation-fresher,Can you describe how clear communication helped you identify bugs during your test automation projects?,5,mixed,0.54,5,True,communication,15
+1,True,tuned,qa-automation-fresher,"Can you explain how you would write automated tests for a web service using Selenium, including setting up test data and handling edge cases?",5,mixed,0.6,5,True,java,24
+1,True,tuned,qa-automation-fresher,"In a CI pipeline, how would you design a SQL query to retrieve all failed test cases and their durations, while also scaling to handle thousands of tests?",5,mixed,0.69,5,True,sql,28
+1,True,tuned,qa-automation-fresher,Can you explain what a function scope variable is and why it’s important in Python?,3,mixed,0.53,5,True,python,15
+1,True,tuned,data-analyst-fresher,Can you explain what a primary key is in SQL and give an example of how it works?,5,technical,0.64,6,True,sql,18
+1,True,tuned,data-analyst-fresher,"In your previous role as a data analyst, how did you apply Python to build a predictive model for customer retention?",1,technical,0.73,6,True,python,21
+1,True,tuned,data-analyst-fresher,"When building a dashboard to show revenue trends, how would you design it to balance clarity and impact?",5,technical,0.66,6,True,data_analysis,18
+1,True,tuned,data-analyst-fresher,"Can you describe how clear communication with stakeholders, especially non-technical ones like marketers, helps in delivering insights?",5,technical,0.65,6,True,communication,17
+1,True,tuned,qa-automation-fresher,"In your Selenium + pytest test suite for a college fest website, what steps did you take to ensure each test was isolated and independent?",5,hr,0.82,7,True,testing,25
+1,True,tuned,qa-automation-fresher,"When collaborating with developers on bug reports, how did you ensure clear communication to help them fix the issue quickly?",5,hr,0.66,7,True,communication,20
+1,True,tuned,qa-automation-fresher,"How would you design a SQL query to retrieve the top 10 most expensive products, while also ensuring it scales well as more data comes in?",3,hr,0.64,7,True,sql,26
+1,True,tuned,qa-automation-fresher,Can you explain what a constructor is in Java and how it initializes an object?,2,hr,0.55,7,True,java,15
+1,True,tuned,data-analyst-fresher,Can you describe how you would clearly communicate a statistical analysis result to a non-technical marketing stakeholder?,5,stress,0.66,8,True,communication,17
+1,True,tuned,data-analyst-fresher,"In your previous marketing dashboard project, how did you apply Python to filter and visualize data?",2,stress,0.52,8,True,python,16
+1,True,tuned,data-analyst-fresher,"When designing a SQL report for weekly cohort retention, how would you choose between using a simple table join vs. a subquery to filter out inactive users?",5,stress,0.81,8,True,sql,27
+1,True,tuned,data-analyst-fresher,Can you explain what SQL is and how it differs from Excel for data analysis?,5,stress,0.62,8,True,data_analysis,15
+1,True,tuned,qa-automation-fresher,Can you explain what a Selenium WebDriver is and how it interacts with web elements?,5,panel,0.65,9,True,testing,15
+1,True,tuned,qa-automation-fresher,"Can you describe a specific incident where you had to explain a test automation technique, like pytest or Playwright, to a non-technical colleague?",5,panel,0.73,9,True,communication,23
+1,True,tuned,qa-automation-fresher,"When designing your automated tests for Selenium, how would you balance code readability and execution speed?",5,panel,0.55,9,True,java,16
+1,False,tuned,qa-automation-fresher,Can you explain what a class is in Python and why it’s useful for test automation?,5,panel,0.53,9,True,python,16
+1,True,tuned,data-analyst-fresher,Can you explain what a primary key is in SQL and why it's important?,4,mixed,0.64,10,True,sql,14
+1,False,tuned,data-analyst-fresher,"In your marketing dashboards project using Power BI, how did you implement a simple Python script to filter out outliers before visualizing?",4,mixed,0.58,10,True,python,22
+1,True,tuned,data-analyst-fresher,"When designing a data analysis for a marketing team, how would you balance accuracy and speed of results while keeping the dashboard simple?",5,mixed,0.7,10,True,data_analysis,23
+1,True,tuned,data-analyst-fresher,"Can you describe how clear communication with non-technical stakeholders, like marketing team members, would influence your dashboards and reports?",5,mixed,0.75,10,True,communication,19
+1,True,tuned,qa-automation-fresher,Can you explain what a class is in Python and why it’s important for test automation?,5,technical,0.55,11,True,python,16
+1,True,tuned,qa-automation-fresher,"When working on a feature with Selenium, how would you communicate the test steps to other team members so they could run them?",5,technical,0.68,11,True,communication,23
+1,True,tuned,qa-automation-fresher,"In your Playwright tests, how did you decide between using plain JavaScript vs Puppeteer for handling asynchronous tasks?",1,technical,0.59,11,True,java,18
+2,True,tuned,qa-automation-fresher,"How would you design a test suite to ensure all pages on the college fest website pass their Selenium tests, even if some edge cases are missing?",5,technical,1.6,11,True,testing,27
+1,True,tuned,data-analyst-fresher,Can you describe how you would communicate a statistical analysis result to a marketing team that doesn't have any formal training in statistics?,5,hr,0.74,12,True,communication,23
+1,True,tuned,data-analyst-fresher,Can you describe a specific business problem or data analysis challenge you tackled using Python that demonstrated its value to stakeholders?,5,hr,0.72,12,True,python,21
+1,True,tuned,data-analyst-fresher,"When building dashboards for marketing, how would you design a data pipeline that balances speed and accuracy while ensuring non-technical stakeholders can understand the insights?",5,hr,0.77,12,True,data_analysis,25
+1,True,tuned,data-analyst-fresher,Can you explain what a primary key is and give an example of how it could be used in a table?,4,hr,0.58,12,True,sql,21
+1,True,tuned,qa-automation-fresher,"Can you explain what a Java method body looks like, including its signature and implementation?",3,stress,0.53,13,True,java,15
+1,True,tuned,qa-automation-fresher,"When collaborating with developers on test automation issues, how do you clearly communicate bug details to them without causing confusion?",5,stress,0.65,13,True,communication,20
+1,True,tuned,qa-automation-fresher,"When designing a SQL query for a new test case, how would you decide between using a primary key vs an alternate index to improve performance?",5,stress,0.68,13,True,sql,26
+1,True,tuned,qa-automation-fresher,"In your Selenium + pytest test suite for a college fest website, how many automated tests did you write to cover all functionality?",5,stress,0.78,13,True,testing,23
+1,True,tuned,data-analyst-fresher,Can you explain what hypothesis testing is and when it's used in data analysis?,4,panel,0.73,14,True,data_analysis,14
+1,True,tuned,data-analyst-fresher,"How did you write the cohort retention report using weekly SQL queries, and what trade-offs did you make in data cleaning?",5,panel,0.68,14,True,sql,21
+1,True,tuned,data-analyst-fresher,"How did you design your initial Python script to handle missing data while building the marketing dashboards, weighing trade-offs between completeness vs. accuracy?",5,panel,0.66,14,True,python,23
+1,True,tuned,data-analyst-fresher,Can you describe how you communicate effectively with stakeholders who don’t have technical expertise?,5,panel,0.59,14,True,communication,14
+1,True,tuned,qa-automation-fresher,Can you explain what a test case is and why it's important in automated testing?,3,mixed,0.63,15,True,testing,15
+1,True,tuned,qa-automation-fresher,Can you explain how a primary key relates to data integrity in SQL?,5,mixed,0.56,15,True,sql,13
+1,False,tuned,qa-automation-fresher,"In your Playwright tests, how would you design a test to verify page load time with trade-offs between speed and robustness?",3,mixed,0.73,15,True,python,21
+1,True,tuned,qa-automation-fresher,Can you describe how effective communication can improve the quality of automated test reports?,5,mixed,0.58,15,True,communication,14
+1,True,tuned,data-analyst-fresher,Can you describe how you would clearly communicate your findings from SQL queries and Excel reports to marketing stakeholders?,5,technical,0.66,16,True,communication,19
+1,True,tuned,data-analyst-fresher,How would you write a simple SQL query to aggregate weekly cohort retention rates by product category?,5,technical,0.59,16,True,sql,17
+1,True,tuned,data-analyst-fresher,"In your Mumbai train delay analysis, how did you decide between using a linear regression model versus an ARIMA model for forecasting?",5,technical,0.72,16,True,data_analysis,22
+1,True,tuned,data-analyst-fresher,Can you explain what a Python loop is and why it’s important for data processing?,3,technical,0.53,16,True,python,15
+1,True,tuned,qa-automation-fresher,Can you describe how you communicate effectively during a code review or bug report?,3,hr,0.57,17,True,communication,14
+1,True,tuned,qa-automation-fresher,"In your automation test scripts for Selenium WebDriver, how did you structure your tests to ensure high coverage while keeping them readable?",5,hr,0.62,17,True,python,22
+1,True,tuned,qa-automation-fresher,"When designing a new test suite for your Playwright tests, how would you decide between using a stateful vs. a stateless approach to handle asynchronous interactions?",3,hr,0.69,17,True,java,26
+1,True,tuned,qa-automation-fresher,Can you explain what a primary key is and how it works in a relational database?,2,hr,0.54,17,True,sql,16
+2,True,tuned,data-analyst-fresher,What is Python’s built-in function for checking if an object is iterable?,3,stress,1.33,18,True,python,12
+1,True,tuned,data-analyst-fresher,Can you explain how to use a subquery within a WHERE clause for filtering data?,5,stress,0.69,18,True,sql,15
+1,True,tuned,data-analyst-fresher,"In your dashboards, how would you design clear communication with stakeholders who are not data analysts but need to understand key metrics and trends?",5,stress,0.68,18,True,communication,24
+1,True,tuned,data-analyst-fresher,"In your Power BI sales dashboard for the family textile shop, how would you use SQL to filter monthly revenue by product?",5,stress,0.75,18,True,data_analysis,22
+1,True,tuned,qa-automation-fresher,"Can you explain what a constructor is in Java, including its purpose and when it should be used?",3,panel,0.54,19,True,java,18
+1,True,tuned,qa-automation-fresher,"In your Playwright tests, how did you ensure data consistency when updating records?",1,panel,0.54,19,True,sql,13
+1,True,tuned,qa-automation-fresher,In your CI pipeline automation scripts you used pytest to run tests; what design decisions did you make for handling failures?,5,panel,0.61,19,True,python,21
+1,True,tuned,qa-automation-fresher,"In your Selenium + pytest test suite for a college fest website, how did you design the test cases to ensure they would fail if any feature was broken?",5,panel,0.82,19,True,testing,29

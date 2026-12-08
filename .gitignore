@@ -44,3 +44,8 @@ apps/web/public/mediapipe/
 eval/speech/
 eval/rating_sheets/
 eval/ratings/
+
+# Fine-tuning: teacher cache and model outputs stay local
+finetune/cache/
+finetune/out/
+unsloth_compiled_cache/

@@ -1,0 +1,153 @@
+# Fictional resumes and job descriptions for building training data. No real
+# people. Each profile gives the teacher a role, a level, resume lines and job
+# lines to write grounded questions from, and gives the judge its job context.
+profiles:
+  - id: backend-fresher
+    role: Backend Engineer
+    level: fresher
+    resume: |
+      # Ananya Rao
+      B.Tech Computer Science, 2025, VIT Vellore. CGPA 8.4.
+      ## Skills
+      Python, FastAPI, PostgreSQL, Docker, Git, REST APIs, pytest
+      ## Projects
+      Hostel complaint tracker: FastAPI + PostgreSQL REST API used by 600 students; added JWT login.
+      Price alert bot: Python scraper with a cron job and Telegram alerts; cached pages in Redis.
+      ## Internship
+      Backend intern, Zeta Pay (3 months): wrote pytest tests for the refunds service, raised coverage from 52% to 78%.
+    jd: |
+      Backend Engineer (0-1 years)
+      Requirements: Python, REST APIs, SQL databases, Git, unit testing with pytest.
+      You will build and maintain microservices for payments and write clean, tested code.
+      Nice to have: Docker, caching, AWS.
+      Good communication and teamwork.
+
+  - id: frontend-junior
+    role: Frontend Developer
+    level: junior
+    resume: |
+      # Rohit Menon
+      Frontend developer, 1.5 years at a Kochi agency.
+      ## Skills
+      JavaScript, TypeScript, React, Next.js, HTML, CSS, Tailwind, Jest, Git
+      ## Experience
+      Rebuilt a travel booking site in Next.js; cut page load from 4.1 s to 1.6 s with image optimisation and code splitting.
+      Built a shared React component library with TypeScript and Storybook, used by 4 client projects.
+      Wrote Jest tests for the checkout flow.
+    jd: |
+      Frontend Developer (1-3 years)
+      Must have: React, TypeScript, HTML, CSS, testing with Jest.
+      Build accessible, fast pages for an e-commerce platform; work with designers and backend engineers.
+      Preferred: Next.js, performance tuning.
+
+  - id: data-analyst-fresher
+    role: Data Analyst
+    level: fresher
+    resume: |
+      # Fatima Sheikh
+      B.Sc Statistics, 2025, St. Xavier's College Mumbai.
+      ## Skills
+      SQL, Python, pandas, Excel, Power BI, statistics
+      ## Projects
+      Sales dashboard in Power BI for a family textile shop: monthly revenue, top products, slow stock.
+      Analysed 2 years of Mumbai local train delay data in pandas; found delays peak on Monday mornings.
+      ## Internship
+      Analytics intern at a D2C brand: wrote SQL queries for weekly cohort retention reports.
+    jd: |
+      Junior Data Analyst
+      Requirements: strong SQL, Excel, Python for data analysis, basic statistics.
+      Build dashboards and answer business questions for the marketing team.
+      Clear communication with non-technical stakeholders.
+
+  - id: ml-engineer-junior
+    role: Machine Learning Engineer
+    level: junior
+    resume: |
+      # Karthik Subramanian
+      ML engineer, 1 year at a Chennai health-tech startup.
+      ## Skills
+      Python, PyTorch, scikit-learn, Docker, FastAPI, SQL, Git
+      ## Experience
+      Trained a chest X-ray classifier (DenseNet) to 0.91 AUC; served it with FastAPI in Docker.
+      Built a data pipeline that cleans and labels 20k images a week.
+      ## Projects
+      Mango ripeness detector with YOLOv8 on a Raspberry Pi drone (final-year project).
+    jd: |
+      Machine Learning Engineer (1-2 years)
+      Requirements: Python, PyTorch or TensorFlow, model evaluation, deploying models as APIs.
+      Experience with Docker and cloud computing (AWS or GCP) preferred.
+      You will own models from data to production and explain results to doctors.
+
+  - id: devops-junior
+    role: DevOps Engineer
+    level: junior
+    resume: |
+      # Priyanka Das
+      DevOps engineer, 2 years at a Kolkata IT services company.
+      ## Skills
+      Linux, Docker, Kubernetes, Terraform, GitHub Actions, AWS, Python, Bash
+      ## Experience
+      Moved 12 services from VMs to Kubernetes on AWS EKS; set up Helm charts and autoscaling.
+      Wrote Terraform for VPCs, RDS and S3; cut environment setup from 2 days to 40 minutes.
+      Built GitHub Actions pipelines with tests, image scanning and blue-green deploys.
+    jd: |
+      DevOps Engineer (2-4 years)
+      Must have: Docker, Kubernetes, CI/CD, Terraform, AWS.
+      On-call for production incidents; improve reliability and monitoring.
+      Security awareness (IAM, secrets) is a plus.
+
+  - id: java-backend-fresher
+    role: Java Developer
+    level: fresher
+    resume: |
+      # Arjun Patel
+      B.E. Information Technology, 2025, LD College of Engineering, Ahmedabad.
+      ## Skills
+      Java, Spring Boot, MySQL, data structures and algorithms, Git, JUnit
+      ## Projects
+      Library management system: Spring Boot REST API with MySQL and JUnit tests.
+      Solved 400+ problems on LeetCode; ranked in the top 15% of a CodeChef contest.
+      ## Achievements
+      Led a team of 4 at a college hackathon; built a bus-pass booking app in 24 hours.
+    jd: |
+      Associate Software Engineer - Java
+      Requirements: Java, object-oriented design, Spring Boot, SQL, data structures and algorithms.
+      Join a team building banking back-office systems. Training provided.
+      Nice to have: microservices, unit testing with JUnit.
+
+  - id: fullstack-junior
+    role: Full Stack Developer
+    level: junior
+    resume: |
+      # Sneha Kulkarni
+      Full stack developer, 1 year at a Pune SaaS startup.
+      ## Skills
+      JavaScript, Node.js, Express, React, MongoDB, PostgreSQL, Docker, Git
+      ## Experience
+      Built the billing module (Node.js, Express, PostgreSQL) for 300 business customers; handled GST invoices.
+      Added WebSocket notifications in React; fixed a memory leak that crashed the server every 2 days.
+      Mentored 2 interns on code reviews.
+    jd: |
+      Full Stack Developer (1-3 years)
+      Must have: JavaScript, Node.js, React, SQL or MongoDB, REST APIs.
+      Work across the stack on a B2B product; talk to customers to understand problems.
+      Preferred: system design basics, Docker, testing.
+
+  - id: qa-automation-fresher
+    role: QA Automation Engineer
+    level: fresher
+    resume: |
+      # Vikram Singh
+      B.Tech Electronics, 2025, Amity University Noida.
+      ## Skills
+      Python, Selenium, pytest, SQL, Git, Postman, Linux
+      ## Projects
+      Selenium + pytest test suite for a college fest website: 85 tests, runs nightly in GitHub Actions.
+      API tests in Postman and pytest for a weather app; found 6 bugs in date handling.
+      ## Internship
+      QA intern at an ed-tech company: wrote test cases and regression checklists.
+    jd: |
+      QA Automation Engineer (0-2 years)
+      Requirements: test automation with Selenium or Playwright, Python or Java, API testing, SQL.
+      Write and maintain automated tests in CI; report bugs clearly to developers.
+      Good communication and attention to detail.

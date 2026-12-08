@@ -67,6 +67,30 @@ python -m eval.run_eval --gold eval/ratings/wed1.csv --samples 3 --label wed1
 (and, on the fine-tuning branch, `python -m eval.judge_compare`, which reads every file in
 `eval/ratings/`.)
 
+## 5. Rate question relevance (RQ1)
+
+A second, shorter sheet: the questions themselves, not the answers. It mixes the app's
+questions (generated and bank) with the questions both interviewer models wrote in the
+fine-tuning comparison (`interview-chat` and `interview-chat-base`, 20 held-out sessions),
+in a different random order for each rater, with nothing that says where a question came
+from.
+
+```bash
+python -m eval.question_relevance export --blind --round rq1 --raters r1 r2 r3     --include-compare eval/results/chat_compare.csv
+```
+
+Each rater scores `relevance_1to5` and `specificity_1to5` for every row (1 = generic or
+off-target, 5 = clearly about this role and candidate). Keep `rq1_key.csv` away from the
+raters. Then:
+
+```bash
+python -m eval.question_relevance report --key eval/rating_sheets/rq1/rq1_key.csv     eval/rating_sheets/rq1/rq1_r1.csv eval/rating_sheets/rq1/rq1_r2.csv eval/rating_sheets/rq1/rq1_r3.csv
+```
+
+It reports relevance and specificity per source with 95% intervals and the switch decision
+for `ollama/interview-chat` (higher human relevance than `interview-chat-base`, with the
+interval of the difference above 0).
+
 ## Privacy
 
 Sheets, keys and ratings contain participants' answers, so `eval/rating_sheets/` and

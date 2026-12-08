@@ -78,3 +78,66 @@ def test_export_collects_main_questions_with_source_and_grounding(api, tmp_path)
         [("Q1?", "generated", "Python, FastAPI"), ("Q3?", "fallback", "")]
     assert exported[0]["role"] == "Backend Engineer" and exported[0]["retrieval_mode"] == "none"
     assert exported[0]["relevance_1to5"] == "" and exported[0]["rater_id"] == ""
+
+
+# ── blind RQ1 sheets with both interviewer models mixed in ────────────────────
+def _compare_csv(path):
+    rows = [
+        {"label": "base", "session": "0", "profile": "qa-automation-fresher", "skill": "sql", "question": "Base Q1?"},
+        {"label": "base", "session": "0", "profile": "qa-automation-fresher", "skill": "python", "question": ""},
+        {"label": "tuned", "session": "0", "profile": "qa-automation-fresher", "skill": "sql", "question": "Tuned Q1?"},
+        {"label": "tuned", "session": "1", "profile": "data-analyst-fresher", "skill": "excel", "question": "Tuned Q2?"},
+    ]
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    return path
+
+
+def test_compare_questions_become_rq1_rows_without_failures(tmp_path):
+    rows = qr.compare_rows(_compare_csv(tmp_path / "c.csv"), roles={"qa-automation-fresher": "QA Engineer"})
+    assert [r["source"] for r in rows] == [qr.BASE, qr.TUNED, qr.TUNED]   # the empty question is left out
+    assert rows[0]["role"] == "QA Engineer" and rows[2]["role"] == "data-analyst-fresher"
+    assert len({qr.blind_item_id(r) for r in rows}) == 3
+
+
+def test_blind_sheets_hide_the_source_and_mix_the_items(tmp_path):
+    app_rows = [{"session_id": "s1", "turn_id": i, "role": "QA", "retrieval_mode": "hybrid", "skill": "sql",
+                 "difficulty": 2, "question": f"App Q{i}?", "source": "generated" if i % 2 else "bank",
+                 "grounding": "resume: SQL"} for i in range(10)]
+    rows = app_rows + qr.compare_rows(_compare_csv(tmp_path / "c.csv"), roles={})
+    sheets, key = qr.blind_sheets(rows, ["r1", "r2"])
+    assert len(key) == 13 and {k["source"] for k in key} == {"generated", "bank", qr.TUNED, qr.BASE}
+    for sheet in sheets.values():
+        assert len(sheet) == 13
+        assert set(sheet[0]) == set(qr.BLIND_COLUMNS)          # no source, retrieval mode or grounding
+        assert not any("model:" in str(v) or "resume:" in str(v) for row in sheet for v in row.values())
+    assert [r["item_id"] for r in sheets["r1"]] != [r["item_id"] for r in sheets["r2"]]   # rater-specific order
+    assert [r["item_id"] for r in sheets["r1"]] != [k["item_id"] for k in key]            # not in source order
+
+
+def test_report_joins_blind_ratings_with_the_key(tmp_path):
+    rows = qr.compare_rows(_compare_csv(tmp_path / "c.csv"), roles={})
+    sheets, key = qr.blind_sheets(rows, ["r1"])
+    qr.write_rows(key, tmp_path / "key.csv", qr.KEY_COLUMNS)
+    for r in sheets["r1"]:
+        r["relevance_1to5"] = "5" if r["question"].startswith("Tuned") else "2"
+    qr.write_rows(sheets["r1"], tmp_path / "r1.csv", qr.BLIND_COLUMNS, for_excel=True)
+    joined = qr.join_key(qr.read_ratings([tmp_path / "r1.csv"]), tmp_path / "key.csv")
+    s = qr.summarise(joined)
+    assert s["by_source"][qr.TUNED]["relevance_1to5"]["mean"] == 5.0
+    assert s["by_source"][qr.BASE]["relevance_1to5"]["mean"] == 2.0
+
+
+def test_interviewer_switch_needs_the_interval_above_zero():
+    def q(source, rel):
+        return {"source": source, "relevance_1to5": rel}
+
+    clear = [q(qr.TUNED, v) for v in (4, 5, 4, 5, 5, 4)] + [q(qr.BASE, v) for v in (2, 3, 2, 3, 2, 3)]
+    d = qr.interviewer_decision(clear)
+    assert d["diff"] > 0 and d["ci_low"] > 0 and d["switch"]
+    noisy = [q(qr.TUNED, v) for v in (5, 1, 5, 1, 4)] + [q(qr.BASE, v) for v in (4, 2, 3, 3, 3)]
+    d = qr.interviewer_decision(noisy)
+    assert d["diff"] > 0 and d["ci_low"] <= 0 and not d["switch"]   # higher, but not clearly
+    assert qr.interviewer_decision([q(qr.TUNED, 5)]) is None          # no base ratings yet

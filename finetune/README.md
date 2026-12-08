@@ -194,9 +194,16 @@ python -m eval.chat_compare                 # 20 held-out sessions, base vs fine
   `finetune/data/chat/stats.json` has the rejection rate per kind and reason.
 - **Comparison** (`eval/chat_compare.py`): question length, single-part rate, grounding
   rate, relevance 1-5 rated by gpt-oss-120b, agreement with the teacher's follow-up
-  decisions, first-token time and tokens/s. The app switches `chat` and `qgen` to
-  `ollama/interview-chat` only if relevance and single-part rate are both higher and the
-  first token is at most 20% slower.
+  decisions, first-token time and tokens/s. This automatic comparison is a screen: it
+  needs relevance and single-part rate both higher and the first token at most 20% slower.
+- **Switch rule (final, human-rated).** Both models' questions from the 20 held-out
+  sessions go into the blind RQ1 rating sheets, mixed with the app's questions, so raters
+  do not know which model (or the bank) wrote a question
+  (`python -m eval.question_relevance export --blind --round rq1 --include-compare
+  eval/results/chat_compare.csv`; see `docs/RATING.md`). The app switches `chat` and `qgen`
+  to `ollama/interview-chat` **only if its mean human RQ1 relevance is higher than
+  `interview-chat-base`'s and the 95% bootstrap interval of the difference is above 0**
+  (`python -m eval.question_relevance report --key ...` prints the decision).
 
 ### Training run (8 December 2026)
 
@@ -238,6 +245,10 @@ better at writing grounded, relevant questions and never fails, while its follow
 decisions agree slightly less often with the teacher; the rule was fixed in advance, so
 `chat` and `qgen` stay on their current models. Full table: `eval/results/chat_compare.md`,
 per-question rows in `.csv`.
+
+The final decision is the human one above: the 80 + 69 questions are in the blind RQ1
+sheets, and `interview-chat` is switched on only if human relevance is higher with the 95%
+interval of the difference above 0. Until those ratings are in, it stays off.
 
 ## The embedding model
 

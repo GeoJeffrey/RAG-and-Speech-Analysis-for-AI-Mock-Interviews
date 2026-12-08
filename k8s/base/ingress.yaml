@@ -1,0 +1,20 @@
+# ingress-nginx (installed by kind-up.ps1). *.localhost resolves to this machine in browsers.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: interview
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 20m          # document and audio uploads
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"    # live interview WebSocket
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: app.localhost
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: web, port: {number: 3000}}}}
+    - host: api.localhost
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: api, port: {number: 8000}}}}

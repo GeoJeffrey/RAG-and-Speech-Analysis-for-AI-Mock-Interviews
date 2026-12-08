@@ -115,6 +115,10 @@ Each is switched on with one environment variable and changes nothing while it i
   half a CPU, 5 s, read-only, non-root) or, without Docker, a limited local process (the page
   says so). Then the interviewer model reviews approach, complexity and edge cases and asks
   one follow-up; the coding score is stored on its own, apart from the interview scores.
+- **Kubernetes** (`k8s/`, `docs/KUBERNETES.md`). Manifests for the API, workers, web,
+  Postgres with pgvector, Redis, an ingress and autoscalers (API and workers, 1-5 pods on
+  CPU). `k8s\kind-up.ps1` runs it all on a local kind cluster; CI deploys it to kind on every
+  change to the manifests.
 - **Voice tone** (`VOICE_EMOTION=1`, `docs/VOICE_EMOTION.md`). A small speech-emotion model
   (wav2vec2-base, ONNX, CPU only) estimates each spoken answer's strongest emotion and a
   calm / nervous / confident indicator in the background. The report shows it as an

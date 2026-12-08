@@ -310,6 +310,9 @@ def test_report_pdf_download(client):
             assert r.headers["content-type"] == "application/pdf"
             assert r.headers["content-disposition"].startswith('attachment; filename="interview-report-')
             assert r.content[:5] == b"%PDF-" and len(r.content) > 2000
+            # The web app is on another origin: the browser shows it the file name only if CORS exposes it.
+            cors = await c.get(f"/sessions/{sid}/report.pdf", headers={**a, "Origin": "http://localhost:3000"})
+            assert "content-disposition" in cors.headers.get("access-control-expose-headers", "").lower()
             assert (await c.get(f"/sessions/{sid}/report.pdf", headers=b)).status_code == 404
             assert (await c.get(f"/sessions/{sid}/report.pdf")).status_code == 401
 

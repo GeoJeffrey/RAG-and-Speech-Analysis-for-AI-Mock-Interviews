@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +9,7 @@ from ..models import Document, InterviewSession, Turn, User
 from ..schemas import MeOut, MeUpdate
 from ..security import current_user
 from ..services.storage import storage
+from ..settings import get_settings
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -50,6 +51,9 @@ async def export_my_data(user: User = Depends(current_user), db: AsyncSession = 
 @router.delete("/data", status_code=204)
 async def delete_my_data(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)) -> Response:
     """Delete the account, every row that belongs to it (cascade) and all stored files."""
+    demo = get_settings().demo_email
+    if demo and user.email == demo.lower():
+        raise HTTPException(403, "The shared demo account cannot be deleted. Create your own account to try this.")
     storage.delete_prefix(str(user.id))
     await db.delete(user)
     await db.commit()

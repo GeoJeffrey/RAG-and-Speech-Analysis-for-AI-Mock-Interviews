@@ -1,0 +1,185 @@
+# The public demo's example interview (apps/api/seed_demo.py). A fictional candidate,
+# written by hand: no real person's resume or answers. Scores are what the rubric judge
+# would plausibly give; evidence quotes are copied exactly from the answers.
+user:
+  name: Demo Candidate
+  target_role: Backend Engineer
+  level: fresher
+
+role_title: Backend Engineer
+round_type: technical
+
+resume: |
+  # Demo Candidate
+  ## Education
+  B.Tech in Computer Science, 2026. CGPA 8.1.
+  ## Skills
+  Python, FastAPI, PostgreSQL, Redis, Docker, Git, React
+  ## Projects
+  - Campus canteen ordering app: built a REST API in FastAPI with PostgreSQL for 1,200 students; added
+    Redis caching for the menu endpoint, cutting the median response time from 180 ms to 40 ms.
+  - Exam timetable generator in Python that schedules 40 courses without clashes using backtracking.
+  ## Experience
+  Backend intern, local logistics start-up (3 months): wrote endpoints for delivery tracking and
+  unit tests with pytest; fixed a slow query on the orders table by adding an index.
+
+jd: |
+  # Backend Engineer (fresher)
+  ## Requirements
+  - Python and a web framework such as FastAPI or Django
+  - SQL and relational databases (PostgreSQL)
+  - REST API design
+  - Basic system design: caching, queues, scaling
+  - Clear communication with the team
+  ## Nice to have
+  - Docker, cloud (AWS)
+
+turns:
+  - skill: communication
+    question_type: behavioural
+    difficulty: 1
+    source: generated
+    grounding: "Campus canteen ordering app"
+    grounding_source: resume
+    question: "Let's start with your canteen ordering app. Walk me through what it does and what your part in it was."
+    answer: >-
+      So the canteen app lets students order food from their phones and pick it up without waiting in the
+      queue. I built the backend, the REST API in FastAPI with PostgreSQL, and a friend did the React front
+      end. Around 1,200 students used it in the second semester. My main part was the ordering flow and the
+      menu endpoint, and later I added Redis caching because the menu was being loaded on every page.
+    feedback: "Clear and well ordered; say one sentence about the impact for the canteen staff as well."
+    model_answer_hint: "A strong answer states the problem, your role versus the team's, one number for impact and one decision you are proud of."
+    scores:
+      relevance: [5, "I built the backend, the REST API in FastAPI with PostgreSQL", "Answers exactly what was asked."]
+      structure: [4, "lets students order food from their phones", "Problem, role and result in order."]
+      specificity: [4, "Around 1,200 students used it in the second semester", "Gives a concrete usage number."]
+      ownership: [4, "My main part was the ordering flow and the menu endpoint", "Separates own work from the team's."]
+      reflection: [3, "", "Little on what was learned or would be done differently."]
+    signals: {wpm: 142, filler_rate_pct: 2.1, fillers: {so: 1}, pause_count: 3, long_pause_count: 0, eye_contact_pct: 68, posture_score: 81, fidget_index: 22}
+    latency: {turn_ms: 2400, first_say_ms: 900}
+
+  - skill: python
+    question_type: technical
+    difficulty: 2
+    source: generated
+    grounding: "Exam timetable generator in Python"
+    grounding_source: resume
+    question: "Your timetable generator uses backtracking. How did you keep it fast enough for 40 courses?"
+    answer: >-
+      Backtracking can blow up, so I ordered the courses by how many clashes they have, the most constrained
+      first, so dead ends show up early. I also kept a set of used slots per student group, so checking a
+      clash is a constant time lookup instead of scanning the whole timetable. With those two changes it
+      finished in under two seconds for 40 courses. I did not try a proper constraint solver, which would
+      probably scale better.
+    feedback: "Good reasoning about ordering and data structures; name the heuristic and the worst case."
+    model_answer_hint: "Mention the most-constrained-variable heuristic by name, the exponential worst case, pruning, and when a SAT or CP solver is the better tool."
+    scores:
+      relevance: [5, "I ordered the courses by how many clashes they have", "Directly about performance."]
+      correctness: [4, "checking a clash is a constant time lookup", "Correct use of sets for constant-time checks."]
+      depth: [4, "so dead ends show up early", "Explains why the ordering helps."]
+      application: [4, "it finished in under two seconds for 40 courses", "Ties it to the real result."]
+      clarity: [4, "", "Easy to follow."]
+    signals: {wpm: 151, filler_rate_pct: 1.3, fillers: {}, pause_count: 4, long_pause_count: 1, eye_contact_pct: 63, posture_score: 79, fidget_index: 25}
+    latency: {turn_ms: 2700, first_say_ms: 1000}
+
+  - skill: sql
+    question_type: technical
+    difficulty: 2
+    source: generated
+    grounding: "fixed a slow query on the orders table by adding an index"
+    grounding_source: resume
+    question: "You fixed a slow query on the orders table with an index. How did you find the problem and choose the index?"
+    answer: >-
+      The delivery tracking page was slow, so I looked at the logs and saw one query taking almost two
+      seconds. I ran it with EXPLAIN and it was doing a sequential scan on orders, filtering by driver id and
+      status. I added an index on driver id and the page went down to about 50 milliseconds. I think the
+      index could also include status, but I was not sure about the order of the columns.
+    feedback: "You used EXPLAIN well; work out the composite index column order instead of leaving it open."
+    model_answer_hint: "Use EXPLAIN ANALYZE, then a composite index on (driver_id, status) with the equality and most selective column first, and check the write cost."
+    scores:
+      relevance: [5, "I ran it with EXPLAIN", "On the question."]
+      correctness: [4, "it was doing a sequential scan on orders", "Correct diagnosis."]
+      depth: [3, "I was not sure about the order of the columns", "Stops short of composite-index reasoning."]
+      application: [4, "the page went down to about 50 milliseconds", "Measured the effect."]
+      clarity: [4, "", "Clear sequence of steps."]
+    signals: {wpm: 138, filler_rate_pct: 3.4, fillers: {um: 2, so: 1}, pause_count: 5, long_pause_count: 1, eye_contact_pct: 59, posture_score: 77, fidget_index: 31}
+    latency: {turn_ms: 2600, first_say_ms: 950}
+
+  - skill: system_design
+    question_type: technical
+    difficulty: 2
+    source: generated
+    grounding: "Basic system design: caching, queues, scaling"
+    grounding_source: jd
+    question: "Suppose the canteen app had to serve every college in the city. What would you change first?"
+    answer: >-
+      Um, I think I would add more servers and maybe a load balancer. The database would also need to be
+      bigger. And, uh, maybe use a queue for the orders. I have not really worked on something that big so I
+      am not sure what breaks first.
+    feedback: "Start from the bottleneck: estimate the load, then decide what breaks first and why."
+    model_answer_hint: "Estimate requests per second, keep the API stateless behind a load balancer, add read replicas or caching for the menu, queue order processing, and partition data by college."
+    scores:
+      relevance: [4, "I would add more servers and maybe a load balancer", "Relevant but generic."]
+      correctness: [3, "use a queue for the orders", "Reasonable ideas, not justified."]
+      depth: [2, "I am not sure what breaks first", "No estimate or trade-offs."]
+      application: [2, "", "Not tied back to the app's real load."]
+      clarity: [3, "", "Short and hesitant."]
+    signals: {wpm: 118, filler_rate_pct: 7.9, fillers: {um: 2, uh: 1}, pause_count: 7, long_pause_count: 3, eye_contact_pct: 41, posture_score: 72, fidget_index: 48}
+    latency: {turn_ms: 2900, first_say_ms: 1100}
+
+  - skill: system_design
+    question_type: technical
+    difficulty: 2
+    followup: true
+    source: generated
+    question: "If you had to pick one thing to measure before changing anything, what would it be?"
+    answer: >-
+      Probably the requests per second at lunch time and how long the database takes per order, because
+      lunch is the peak. If the database is the slow part, more API servers will not help.
+    feedback: "Good instinct to measure the peak and the database first."
+    model_answer_hint: "Peak requests per second, p95 latency per endpoint and database time per request, then the error rate."
+    scores:
+      relevance: [5, "the requests per second at lunch time", "Answers the follow-up directly."]
+      correctness: [4, "more API servers will not help", "Right about the bottleneck."]
+      depth: [3, "because lunch is the peak", "Some reasoning, could name p95."]
+      application: [4, "how long the database takes per order", "Grounded in the app."]
+      clarity: [4, "", "Concise."]
+    signals: {wpm: 136, filler_rate_pct: 1.9, fillers: {}, pause_count: 2, long_pause_count: 0, eye_contact_pct: 57, posture_score: 76, fidget_index: 30}
+    latency: {turn_ms: 2200, first_say_ms: 850}
+
+  - skill: backend
+    question_type: technical
+    difficulty: 2
+    source: generated
+    grounding: "REST API design"
+    grounding_source: jd
+    question: "In the ordering API, how did you stop a student from being charged twice if they tapped Order twice?"
+    answer: >-
+      We did not have payments in the app, students paid at the counter, so a double tap just created two
+      orders. I fixed that later by disabling the button after the first tap. On the server I did not add
+      anything.
+    feedback: "The client fix helps, but the server must also be safe: look up idempotency keys."
+    model_answer_hint: "An idempotency key sent with the request and stored with the result, a unique constraint, and returning the first result on a retry."
+    scores:
+      relevance: [4, "a double tap just created two orders", "Addresses the scenario honestly."]
+      correctness: [2, "disabling the button after the first tap", "A client-only fix; a retry or a second tab still creates a duplicate."]
+      depth: [1, "On the server I did not add anything", "No server-side idempotency at all."]
+      application: [3, "students paid at the counter", "Explains the context."]
+      clarity: [4, "", "Clear."]
+    signals: {wpm: 129, filler_rate_pct: 2.8, fillers: {so: 1}, pause_count: 3, long_pause_count: 1, eye_contact_pct: 52, posture_score: 74, fidget_index: 35}
+    latency: {turn_ms: 2500, first_say_ms: 920}
+
+report:
+  summary: >-
+    You explained your own projects clearly and with real numbers, especially the canteen app and the
+    timetable generator. The weaker answers were about scale and reliability: the system design answer
+    did not start from an estimate of the load, and the double-order question showed that server-side
+    idempotency is new to you.
+  strengths:
+    - "Concrete results from your own work (1,200 users, 180 ms to 40 ms, under two seconds)"
+    - "Used EXPLAIN to find a sequential scan before adding an index"
+    - "Good instinct in the follow-up to measure the peak and the database first"
+  practice_next:
+    - {skill: "System design", why: "The scaling answer listed ideas without an estimate or a bottleneck.", how: "Practise one design a day: estimate requests per second first, then name what breaks first."}
+    - {skill: "Backend", why: "Server-side idempotency was missing for repeated requests.", how: "Add an idempotency key to a POST endpoint in a small FastAPI app and test a double submit."}
+    - {skill: "SQL", why: "Composite index column order was left open.", how: "Index a two-column filter both ways and compare the EXPLAIN ANALYZE output."}

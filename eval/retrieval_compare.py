@@ -9,9 +9,14 @@ test_extra.jsonl: generated profiles kept out of training). The corpus is every
 evidence line of all those profiles together, so each query has many
 distractors. For each model: recall@5 and MRR, dense vectors only and hybrid
 with BM25 (the app's reciprocal-rank fusion, core/rag/retrieval.py), on both
-query sets. Writes eval/results/retrieval_compare.md and .csv.
+query sets, each with a 95% bootstrap confidence interval (queries resampled
+with replacement, 2,000 times), and the fine-tuned minus base difference with a
+paired bootstrap interval (both models scored on the same resampled queries).
+Writes eval/results/retrieval_compare.md and .csv.
 
-The fine-tuned model is switched on in the app only if its recall@5 is higher.
+Decision: the fine-tuned model is switched on in the app only if it wins on both
+query sets: higher recall@5 and higher MRR with hybrid retrieval (as in the app)
+on the held-out sample profiles and on the held-out generated profiles.
 """
 from __future__ import annotations
 
@@ -65,6 +70,43 @@ def rank_metrics(ranked: Sequence[Sequence[str]], positives: Sequence[str], k: i
     return {"recall@5": round(hits / n, 3), "mrr": round(rr / n, 3), "queries": len(positives)}
 
 
+def per_query(ranked: Sequence[Sequence[str]], positives: Sequence[str], k: int = 5) -> dict[str, list[float]]:
+    """Per-query hit@k (0/1) and reciprocal rank, for the bootstrap."""
+    hits = [1.0 if pos in r[:k] else 0.0 for r, pos in zip(ranked, positives)]
+    rr = [1.0 / (list(r).index(pos) + 1) if pos in r else 0.0 for r, pos in zip(ranked, positives)]
+    return {"recall@5": hits, "mrr": rr}
+
+
+def bootstrap_ci(values: Sequence[float], other: Sequence[float] | None = None, n: int = 2000,
+                 seed: int = 0, level: float = 0.95) -> tuple[float, float]:
+    """Percentile bootstrap interval of the mean of `values`, or, given `other` (paired,
+    same queries), of mean(values) - mean(other)."""
+    import random
+
+    if not values:
+        return (0.0, 0.0)
+    rng = random.Random(seed)
+    m = len(values)
+    stats = []
+    for _ in range(n):
+        idx = [rng.randrange(m) for _ in range(m)]
+        mean = sum(values[i] for i in idx) / m
+        if other is not None:
+            mean -= sum(other[i] for i in idx) / m
+        stats.append(mean)
+    stats.sort()
+    lo, hi = stats[int((1 - level) / 2 * n)], stats[min(n - 1, int((1 + level) / 2 * n))]
+    return (round(lo, 3), round(hi, 3))
+
+
+def wins_on_both(results: dict, base: str, tuned: str, mode: str = "hybrid") -> tuple[bool, str]:
+    """Tuned wins only if recall@5 and MRR are both higher on every query set."""
+    sets = sorted({key.split("/")[0] for key in results[base]} & {key.split("/")[0] for key in results[tuned]})
+    lost = [f"{metric} on {qset}" for qset in sets for metric in ("recall@5", "mrr")
+            if results[tuned][f"{qset}/{mode}"][metric] <= results[base][f"{qset}/{mode}"][metric]]
+    return (not lost and bool(sets)), ("wins on " + " and ".join(sets) if not lost else "not higher: " + ", ".join(lost))
+
+
 def evaluate(model_path: str, corpus: list[str], sets: dict[str, list[dict]]) -> dict[str, dict[str, float]]:
     from sentence_transformers import SentenceTransformer
 
@@ -79,7 +121,8 @@ def evaluate(model_path: str, corpus: list[str], sets: dict[str, list[dict]]) ->
         for mode in ("vector", "hybrid"):
             ranked = [[h.key for h in index.search(p["query"], v, k=50, mode=mode, candidates=50)]
                       for p, v in zip(pairs, qv)]
-            out[f"{name}/{mode}"] = rank_metrics(ranked, [p["positive"] for p in pairs])
+            positives = [p["positive"] for p in pairs]
+            out[f"{name}/{mode}"] = {**rank_metrics(ranked, positives), "_per_query": per_query(ranked, positives)}
     return out
 
 
@@ -97,23 +140,38 @@ def main(argv: list[str] | None = None) -> int:
         results[label] = evaluate(path, corpus, sets)
     lines = ["# Retrieval comparison", "",
              f"Corpus: {len(corpus)} resume lines from the held-out profiles. Queries: "
-             + ", ".join(f"{k} {len(v)}" for k, v in sets.items()) + ". Vector = dense only; hybrid = with BM25 (RRF).",
+             + ", ".join(f"{k} {len(v)}" for k, v in sets.items()) + ". Vector = dense only; hybrid = with BM25 (RRF). "
+             "Brackets: 95% bootstrap interval over queries (2,000 resamples).",
              "", "| Model | Query set | Retrieval | recall@5 | MRR |", "|---|---|---|---|---|"]
-    rows = [["model", "query_set", "retrieval", "recall_at_5", "mrr", "queries"]]
+    rows = [["model", "query_set", "retrieval", "recall_at_5", "recall_ci_low", "recall_ci_high",
+             "mrr", "mrr_ci_low", "mrr_ci_high", "queries"]]
     for label, res in results.items():
         for key, m in res.items():
             qset, mode = key.split("/")
-            lines.append(f"| {label} | {qset} | {mode} | {m['recall@5']} | {m['mrr']} |")
-            rows.append([label, qset, mode, m["recall@5"], m["mrr"], m["queries"]])
+            rci = bootstrap_ci(m["_per_query"]["recall@5"])
+            mci = bootstrap_ci(m["_per_query"]["mrr"])
+            lines.append(f"| {label} | {qset} | {mode} | {m['recall@5']} [{rci[0]}, {rci[1]}] | "
+                         f"{m['mrr']} [{mci[0]}, {mci[1]}] |")
+            rows.append([label, qset, mode, m["recall@5"], *rci, m["mrr"], *mci, m["queries"]])
     labels = list(results)
     if len(labels) == 2:
         a, b = labels
-        key = "held-out profiles/hybrid"
-        if key in results[a] and key in results[b]:
-            better = results[b][key]["recall@5"] > results[a][key]["recall@5"]
-            lines += ["", f"Decision (recall@5, held-out profiles, hybrid as in the app): "
-                          f"{b} {results[b][key]['recall@5']} vs {a} {results[a][key]['recall@5']} -> "
-                          + (f"switch to {b}" if better else f"keep {a}")]
+        lines += ["", f"Difference {b} - {a} (paired bootstrap, same resampled queries):", "",
+                  "| Query set | Retrieval | recall@5 | MRR |", "|---|---|---|---|"]
+        for key in results[a]:
+            if key not in results[b]:
+                continue
+            qset, mode = key.split("/")
+            pa, pb = results[a][key]["_per_query"], results[b][key]["_per_query"]
+            cells = []
+            for metric in ("recall@5", "mrr"):
+                diff = round(results[b][key][metric] - results[a][key][metric], 3)
+                lo, hi = bootstrap_ci(pb[metric], pa[metric])
+                cells.append(f"{diff:+} [{lo:+}, {hi:+}]")
+            lines.append(f"| {qset} | {mode} | {cells[0]} | {cells[1]} |")
+        ok, why = wins_on_both(results, a, b)
+        lines += ["", f"Decision (hybrid, as in the app; recall@5 and MRR must both be higher on both query sets): "
+                      + (f"switch to {b}" if ok else f"keep {a}") + f" ({why})."]
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "retrieval_compare.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     with (args.out / "retrieval_compare.csv").open("w", newline="", encoding="utf-8") as f:

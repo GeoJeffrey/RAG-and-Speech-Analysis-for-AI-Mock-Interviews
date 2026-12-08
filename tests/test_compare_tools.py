@@ -29,3 +29,28 @@ def test_recall_and_mrr():
     ranked = [["a", "b", "c"], ["x", "y", "z", "w", "v", "target"], ["q"]]
     m = rank_metrics(ranked, ["a", "target", "missing"])
     assert m == {"recall@5": round(1 / 3, 3), "mrr": round((1 + 1 / 6) / 3, 3), "queries": 3}
+
+
+def test_bootstrap_interval_and_paired_difference():
+    from eval.retrieval_compare import bootstrap_ci, per_query
+
+    pq = per_query([["a", "b"], ["x", "c"], ["z"]], ["a", "c", "q"])
+    assert pq["recall@5"] == [1.0, 1.0, 0.0] and pq["mrr"] == [1.0, 0.5, 0.0]
+    lo, hi = bootstrap_ci([1.0] * 10)
+    assert lo == hi == 1.0
+    lo, hi = bootstrap_ci([0.0, 1.0] * 50)
+    assert 0.35 < lo < 0.5 < hi < 0.65
+    lo, hi = bootstrap_ci([1.0] * 20, [0.0] * 20)          # paired difference
+    assert lo == hi == 1.0
+
+
+def test_embedding_switch_needs_wins_on_both_sets():
+    from eval.retrieval_compare import wins_on_both
+
+    def res(r1, m1, r2, m2):
+        return {"profiles/hybrid": {"recall@5": r1, "mrr": m1}, "generated/hybrid": {"recall@5": r2, "mrr": m2}}
+
+    base = res(0.8, 0.6, 0.7, 0.6)
+    assert wins_on_both({"b": base, "t": res(0.9, 0.7, 0.8, 0.7)}, "b", "t")[0]
+    ok, why = wins_on_both({"b": base, "t": res(0.6, 0.6, 0.8, 0.7)}, "b", "t")
+    assert not ok and "recall@5 on profiles" in why

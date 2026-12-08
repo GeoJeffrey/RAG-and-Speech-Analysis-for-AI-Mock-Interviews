@@ -198,6 +198,47 @@ python -m eval.chat_compare                 # 20 held-out sessions, base vs fine
   `ollama/interview-chat` only if relevance and single-part rate are both higher and the
   first token is at most 20% slower.
 
+### Training run (8 December 2026)
+
+| | |
+|---|---|
+| Data | 591 examples (496 train, 95 validation, split by profile): 135 questions, 216 follow-up decisions, 240 acknowledgements; 86 in a panel persona's voice. Teachers: gpt-oss-120b (questions, follow-ups), gpt-oss-20b (profiles, acknowledgements). The build stopped below the ~800 target when every key reached gpt-oss-120b's daily limit |
+| Filter rejection rate | questions 49%, follow-ups 19%, acknowledgements 20% (`finetune/data/chat/stats.json`) |
+| Training | Qwen2.5-1.5B-Instruct, QLoRA r=16, 2 epochs, 124 steps, 41 minutes (the laptop was on battery for the first 20, which capped the GPU at 20 W); train loss 1.19 at the start, 0.727 averaged over the run, about 0.53 at the end; validation loss 0.805 after epoch 1, 0.792 after epoch 2 |
+| Peak GPU memory | 2.46 GB |
+| Export | GGUF Q4_K_M, 0.99 GB, registered as `ollama/interview-chat`; the untrained base as `ollama/interview-chat-base` |
+
+Validation loss barely moved in the second epoch while train loss kept falling, so a third
+epoch would mostly memorise.
+
+### Comparison (8 December 2026): the app keeps its current interviewer
+
+20 held-out sessions on the 2 held-out sample profiles, up to 4 questions each, through the
+app's own question path. **Relevance was rated by gpt-oss-20b, not the planned gpt-oss-120b**:
+every key had reached gpt-oss-120b's daily limit, and the comparison had to run before the
+day's interviews. Follow-up agreement is measured against the same gpt-oss-20b. Both models
+were unloaded from Ollama afterwards.
+
+| | base (`interview-chat-base`) | fine-tuned (`interview-chat`) |
+|---|---|---|
+| questions written (of 80) | 69 | 80 |
+| question-writer failures (app falls back to the question bank) | 11 | 0 |
+| mean words per question | 19.0 | 19.2 |
+| single-part rate | 1.00 | 1.00 |
+| grounded in the resume or JD | 4.3% | 95% |
+| mean relevance 1-5 (gpt-oss-20b) | 3.49 | 4.21 |
+| follow-up agreement with the teacher (60 answers) | 71.7% | 68.3% |
+| first-token time | 0.379 s | 0.350 s |
+| tokens per second | 80.2 | 70.8 |
+| GPU memory | 1.27 GB | 1.27 GB |
+
+Decision by the rule: **not switched**. Relevance is higher and latency is within 20%, but
+the single-part rate is 1.00 for both, so it is not higher. The fine-tuned model is clearly
+better at writing grounded, relevant questions and never fails, while its follow-up
+decisions agree slightly less often with the teacher; the rule was fixed in advance, so
+`chat` and `qgen` stay on their current models. Full table: `eval/results/chat_compare.md`,
+per-question rows in `.csv`.
+
 ## The embedding model
 
 ```bash
@@ -221,6 +262,38 @@ python apps/api/reindex_embeddings.py                        # after switching L
 - **Serving:** llama.cpp converts it to GGUF and Ollama serves it as `ollama/interview-embed`
   through the same `/v1/embeddings` call.
 - **Comparison** (`eval/retrieval_compare.py`): recall@5 and MRR, dense only and hybrid with
-  BM25, base vs fine-tuned. Switched only if recall@5 improves.
+  BM25, base vs fine-tuned, on both held-out query sets, with 95% bootstrap intervals (2,000
+  resamples of the queries) and a paired bootstrap interval for the difference. The 2 sample
+  profiles give only 16 queries, so the 289 queries from held-out generated profiles are
+  reported too. Switched only if the fine-tuned model wins on both sets: higher recall@5 and
+  higher MRR with hybrid retrieval, as the app searches.
+
+### Result (8 December 2026): the app keeps the base model
+
+| | |
+|---|---|
+| Data | 1,308 training pairs from 84 profiles (teacher gpt-oss-20b); held out: 16 pairs from the 2 sample profiles, 289 from 20 generated profiles |
+| Training | all-MiniLM-L6-v2, MultipleNegativesRankingLoss with the hard negative, 3 epochs, batch 32, 123 steps, 10 seconds; final train loss 0.876 |
+| Peak GPU memory | 0.98 GB |
+| Export | GGUF F16, registered as `ollama/interview-embed` (not switched on) |
+
+Hybrid retrieval (as in the app), corpus of 140 resume lines; brackets are 95% bootstrap intervals:
+
+| Query set | Model | recall@5 | MRR |
+|---|---|---|---|
+| sample profiles (16) | base | 0.812 [0.625, 1.0] | 0.649 [0.443, 0.839] |
+| sample profiles (16) | fine-tuned | 0.625 [0.375, 0.875] | 0.627 [0.409, 0.829] |
+| generated profiles (289) | base | 0.727 [0.671, 0.779] | 0.612 [0.564, 0.661] |
+| generated profiles (289) | fine-tuned | 0.747 [0.696, 0.796] | 0.630 [0.586, 0.679] |
+
+Fine-tuned minus base (paired bootstrap): on the sample profiles recall@5 -0.187
+[-0.375, 0.0] and MRR -0.022 [-0.090, +0.041]; on the generated profiles recall@5 +0.020
+[+0.003, +0.042] and MRR +0.018 [-0.001, +0.037]. Dense-only retrieval on the generated
+profiles gains more (recall@5 +0.055 [+0.028, +0.087]), but BM25 already finds much of it.
+
+The fine-tuned model is slightly better on profiles that look like its training data and
+worse on the two hand-written sample profiles; with only 16 queries that loss is uncertain,
+but the rule needs a win on both sets, so the app keeps `all-minilm` and no re-index is
+needed. Full tables: `eval/results/retrieval_compare.md` and `.csv`.
 
 Whisper is not fine-tuned: see `docs/FUTURE_WORK.md`.

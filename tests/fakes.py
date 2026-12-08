@@ -97,6 +97,11 @@ def fake_model(url: str, body: dict) -> dict:
                    "model_answer_hint": "Use an example.", "feedback": "Solid."}
     elif "You write interview questions" in system:   # qgen; the original prompt is the first user message
         content = fake_qgen(body["messages"][1]["content"])
+    elif "reviewing a candidate's solution" in system:   # coding round review (core/coding/review.py)
+        content = {"approach": "A direct approach.", "time_complexity": "O(n), one pass.",
+                   "space_complexity": "O(n) for the lookup.", "edge_cases": ["Empty input"],
+                   "follow_up": "How would you handle a very large input that does not fit in memory?",
+                   "scores": {"approach": 3, "complexity": 3, "clarity": 4}}
     elif "coach" in system:
         content = {"summary": "Good session.", "strengths": ["Clear examples"],
                    "practice_next": [{"skill": "SQL", "why": "Lowest score", "how": "Practise joins"}]}

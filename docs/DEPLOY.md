@@ -12,9 +12,13 @@ report. Everything needed is in the repository:
 | `apps/api/seed_demo.py` | Creates the demo account and its example interview (`--reset` recreates it) |
 | `data/demo/example_interview.yaml` | The example interview: a fictional candidate, written by hand |
 
-**Status (8 December 2026): not deployed.** Both free hosts need an account: Render needs a
-sign-up, and Fly.io needs a sign-up and a payment card. Neither was created for you. The
-steps below are what remains, about 20 minutes on Render.
+**Status (8 December 2026): not deployed; you create the Render account and deploy.** The
+Blueprint was re-checked against the final `master` (with the coding round, voice tone,
+rate limiting, metrics and Kubernetes merged): `tests/test_render_demo.py` checks that Groq
+serves every chat role, no secret value is in `render.yaml`, the demo account is seeded on
+every start, and the optional features stay off. The browser test `apps/web/e2e/demo.spec.ts`
+seeds the demo account with the same script and signs in to its dashboard, report and PDF.
+The steps below take about 20 minutes on Render. For the live demo, see `docs/DEMO_SCRIPT.md`.
 
 ## What runs where
 
@@ -42,6 +46,20 @@ steps below are what remains, about 20 minutes on Render.
 Free-tier limits to know (check Render's current terms): free web services sleep after about
 15 minutes without traffic and take a minute to wake; free Postgres databases expire after a
 limited period and must then be recreated or upgraded.
+
+## Optional features on the demo
+
+All stay off (they are unset in `render.yaml`, and unset means off):
+
+- **Coding round** (`CODING_ROUND`): Render has no Docker inside a service, so code would run
+  in the local-process fallback, which is not a security boundary for anonymous visitors.
+- **Voice tone** (`VOICE_EMOTION`): the model file alone is about 380 MB, too much beside
+  Whisper on a free instance with 512 MB of memory.
+- **Rate limiter and metrics** (`RATE_LIMIT_REDIS`, `METRICS_ENABLED`): the per-endpoint
+  limits are already on; `/metrics` has no login, so it should not be public.
+
+Their database tables (migrations `0012_coding_attempts` and `0013_turn_emotions`) are still
+created by `alembic upgrade head` on start; they stay empty and change nothing.
 
 ## Render, step by step
 

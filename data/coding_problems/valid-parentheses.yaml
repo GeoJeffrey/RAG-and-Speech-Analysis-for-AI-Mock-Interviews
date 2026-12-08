@@ -1,0 +1,54 @@
+id: valid-parentheses
+title: Valid Brackets
+difficulty: easy
+topic: stack
+minutes: 15
+function: {python: is_valid, javascript: isValid}
+statement: |
+  Given a string `s` of the characters `()[]{}`, return `true` if every bracket is closed by the same
+  type of bracket in the right order, otherwise `false`. The empty string is valid.
+starter:
+  python: |
+    def is_valid(s):
+        # Write your solution here
+        pass
+  javascript: |
+    function isValid(s) {
+      // Write your solution here
+    }
+compare: exact
+examples:
+- args: ['()[]{}']
+  expected: true
+  explanation: each pair closes in order
+- args: ['(]']
+  expected: false
+  explanation: a ( is closed by ]
+tests:
+- args: ['']
+  expected: true
+- args: ['([{}])']
+  expected: true
+- args: [((]
+  expected: false
+- args: [))]
+  expected: false
+- args: ['([)]']
+  expected: false
+- args: ['{[]}()']
+  expected: true
+- args: [(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((())))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))]
+  expected: true
+- args: [']']
+  expected: false
+reference_python: |
+  def is_valid(s):
+      pairs = {")": "(", "]": "[", "}": "{"}
+      stack = []
+      for ch in s:
+          if ch in pairs:
+              if not stack or stack.pop() != pairs[ch]:
+                  return False
+          else:
+              stack.append(ch)
+      return not stack

@@ -105,6 +105,17 @@ Candidate answer ──► transcribe (faster-whisper, word timestamps)
   file storage, data export and delete-everything endpoints. Video analysis is designed to
   run in the browser so only numbers leave the device.
 
+## Optional features (off by default)
+
+Each is switched on with one environment variable and changes nothing while it is off.
+
+- **Coding round** (`CODING_ROUND=1`, `docs/CODING_ROUND.md`). One problem (15 in
+  `data/coding_problems`: 5 easy, 7 medium, 3 hard) in a CodeMirror editor, Python or
+  JavaScript, with a timer. Code runs in a throwaway Docker container (no network, 128 MB,
+  half a CPU, 5 s, read-only, non-root) or, without Docker, a limited local process (the page
+  says so). Then the interviewer model reviews approach, complexity and edge cases and asks
+  one follow-up; the coding score is stored on its own, apart from the interview scores.
+
 ## Repository layout
 
 ```text
@@ -262,6 +273,7 @@ python -m eval.question_relevance report eval/gold/questions_r1.csv eval/gold/qu
 | POST | `/sessions/{id}/end` | End early and build the report |
 | GET | `/sessions`, `/sessions/{id}`, `/sessions/{id}/report` | History, state, full report |
 | GET | `/progress` | Per-skill trends and next-session recommendation |
+| GET, POST | `/coding/...` | Coding round, when `CODING_ROUND=1` (docs/CODING_ROUND.md) |
 | GET | `/health`, `/models`, `/models/usage` | Health; which model serves each role; your tokens and cost so far |
 
 ## Roadmap
@@ -279,6 +291,7 @@ python -m eval.question_relevance report eval/gold/questions_r1.csv eval/gold/qu
 - [ ] In-browser eye contact (MediaPipe)
 - [x] Grow the question bank to 300+ questions (319: behavioural and situational, backend, frontend/full-stack, data, DevOps/SRE, ML and system design, each with a rubric hint)
 - [ ] Gold set of human-rated answers; experiments; user study
+- [x] Coding round behind `CODING_ROUND=1` (sandboxed tests, AI review, separate coding score)
 - [ ] Load test (k6) and observability (Langfuse, Prometheus)
 
 ## License

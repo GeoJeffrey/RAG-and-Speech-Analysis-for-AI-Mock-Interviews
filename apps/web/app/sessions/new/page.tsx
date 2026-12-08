@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
 import { useRequireAuth } from "@/components/Nav";
 import { api, ApiError, DocumentInfo, RoundType, skillLabel } from "@/lib/api";
+import { coding, CodingConfig, Problem } from "@/lib/coding";
 
 const ROUNDS: { value: RoundType; label: string; hint: string }[] = [
   { value: "mixed", label: "Mixed", hint: "Technical and behavioural questions, like most first rounds." },
@@ -104,7 +105,9 @@ export default function NewSession() {
   const [resumeId, setResumeId] = useState("");
   const [jdId, setJdId] = useState("");
   const [role, setRole] = useState("");
-  const [round, setRound] = useState<RoundType>("mixed");
+  const [round, setRound] = useState<RoundType | "coding">("mixed");
+  const [codingCfg, setCodingCfg] = useState<CodingConfig | null>(null);   // null: the coding round is switched off
+  const [difficulty, setDifficulty] = useState<Problem["difficulty"]>("easy");
   const [count, setCount] = useState(6);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -121,6 +124,11 @@ export default function NewSession() {
     if (!ready) return;
     api.study().then((s) => { if (s.enabled && !s.consented) toConsent(); }).catch(() => undefined);
   }, [ready, toConsent]);
+
+  useEffect(() => {
+    if (!ready) return;
+    coding.config().then(setCodingCfg);
+  }, [ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -147,6 +155,16 @@ export default function NewSession() {
   async function start() {
     setBusy(true);
     setError("");
+    if (round === "coding") {
+      try {
+        const a = await coding.start(difficulty);
+        router.push(`/coding/${a.id}`);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Could not start the coding round.");
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const s = await api.startSession({ resume_id: resumeId, jd_id: jdId, role_title: role, round_type: round, max_questions: count });
       router.push(`/sessions/${s.session_id}/join`);
@@ -189,6 +207,11 @@ export default function NewSession() {
           <div className="form-actions">
             <button className="btn btn-primary" onClick={() => setStep(2)} disabled={!bothReady}>Continue</button>
             {!bothReady && <span className="help">Add your resume and the job description to continue.</span>}
+            {codingCfg && (
+              <button className="btn btn-quiet" onClick={() => { setRound("coding"); setStep(2); }}>
+                Or practise a coding problem (no documents needed)
+              </button>
+            )}
           </div>
         </>
       ) : (
@@ -208,12 +231,28 @@ export default function NewSession() {
                   <span><strong>{r.label}</strong><span>{r.hint}</span></span>
                 </label>
               ))}
+              {codingCfg && (
+                <label className="round-option">
+                  <input type="radio" name="round" value="coding" checked={round === "coding"} onChange={() => setRound("coding")} />
+                  <span><strong>Coding</strong><span>One problem in Python or JavaScript: run it on tests, then get feedback.</span></span>
+                </label>
+              )}
             </div>
           </fieldset>
+          {round === "coding" && (
+            <>
+              <label htmlFor="difficulty">Difficulty</label>
+              <select id="difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value as Problem["difficulty"])}>
+                <option value="easy">Easy, about 15 minutes</option>
+                <option value="medium">Medium, about 25 minutes</option>
+                <option value="hard">Hard, about 40 minutes</option>
+              </select>
+            </>
+          )}
           {error && <p className="error">{error}</p>}
           <div className="form-actions">
-            <button className="btn btn-primary" disabled={!bothReady || busy} onClick={start}>
-              {busy ? "Preparing your interview…" : "Start interview"}
+            <button className="btn btn-primary" disabled={(round !== "coding" && !bothReady) || busy} onClick={start}>
+              {busy ? "Preparing your interview…" : round === "coding" ? "Start coding round" : "Start interview"}
             </button>
             <button className="btn btn-quiet" onClick={() => setStep(1)}>Back to documents</button>
           </div>

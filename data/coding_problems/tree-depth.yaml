@@ -1,0 +1,61 @@
+id: tree-depth
+title: Depth of a Tree
+difficulty: medium
+topic: trees
+minutes: 25
+function: {python: max_depth, javascript: maxDepth}
+statement: |
+  A binary tree is given in level order as a list, with `null` (`None` in Python) for a missing child,
+  as on LeetCode: `[3, 9, 20, null, null, 15, 7]` is a root 3 with children 9 and 20, and 20 has
+  children 15 and 7. Return the number of nodes on the longest path from the root down to a leaf.
+starter:
+  python: |
+    def max_depth(tree):
+        # Write your solution here
+        pass
+  javascript: |
+    function maxDepth(tree) {
+      // Write your solution here
+    }
+compare: exact
+examples:
+- args:
+  - [3, 9, 20, null, null, 15, 7]
+  expected: 3
+- args:
+  - [1, null, 2]
+  expected: 2
+tests:
+- args:
+  - []
+  expected: 0
+- args:
+  - [1]
+  expected: 1
+- args:
+  - [1, 2, 3, 4, 5, 6, 7]
+  expected: 3
+- args:
+  - [1, 2, null, 3, null, 4, null, 5]
+  expected: 5
+- args:
+  - [1, null, 2, null, 3, null, 4]
+  expected: 4
+- args:
+  - [0, 1, 2, null, null, 3]
+  expected: 3
+reference_python: |
+  def max_depth(tree):
+      if not tree or tree[0] is None:
+          return 0
+      depth, level, i = 0, 1, 1   # nodes on the current level, next list index
+      while level:
+          depth += 1
+          nxt = 0
+          for _ in range(level):
+              for _ in range(2):
+                  if i < len(tree) and tree[i] is not None:
+                      nxt += 1
+                  i += 1
+          level = nxt
+      return depth

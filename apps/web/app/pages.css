@@ -135,3 +135,19 @@
 .due-label { font-size: var(--t-13); color: var(--ink-muted); white-space: nowrap; }
 .due-label.due { color: var(--signal-strong); font-weight: 700; }
 @media (max-width: 560px) { .plan-items li { grid-template-columns: 1fr auto; } .plan-items li > div { grid-column: 1 / -1; } }
+
+/* ── coding round (CODING_ROUND=1) ─────────────────────────────────────── */
+.coding-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s5); margin-top: var(--s5); }
+@media (max-width: 860px) { .coding-grid { grid-template-columns: 1fr; } }
+.coding .statement { white-space: pre-wrap; }
+.coding pre { white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Consolas, monospace; margin: var(--s2) 0 0; }
+.code-editor { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin-top: var(--s3); overflow: hidden; }
+.code-final { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); }
+.timer { display: inline-flex; gap: var(--s1); align-items: center; font-variant-numeric: tabular-nums; font-weight: 700; }
+.timer svg { width: 18px; height: 18px; }
+.timer.over { color: var(--coral-strong); }
+.cases { list-style: none; padding: 0; margin: 0; }
+.case { border-left: 3px solid var(--signal); padding: var(--s2) var(--s3); margin-top: var(--s2); }
+.case.fail { border-left-color: var(--coral); }
+.review dt { font-weight: 700; margin-top: var(--s3); }
+.review dd { margin: var(--s1) 0 0; }

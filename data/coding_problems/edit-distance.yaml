@@ -1,0 +1,49 @@
+id: edit-distance
+title: Edit Distance
+difficulty: hard
+topic: dynamic programming
+minutes: 40
+function: {python: min_distance, javascript: minDistance}
+statement: |
+  Return the fewest single-character edits (insert, delete or replace) that turn `word1` into `word2`.
+starter:
+  python: |
+    def min_distance(word1, word2):
+        # Write your solution here
+        pass
+  javascript: |
+    function minDistance(word1, word2) {
+      // Write your solution here
+    }
+compare: exact
+examples:
+- args: [horse, ros]
+  expected: 3
+  explanation: horse -> rorse -> rose -> ros
+- args: [intention, execution]
+  expected: 5
+tests:
+- args: ['', '']
+  expected: 0
+- args: ['', abc]
+  expected: 3
+- args: [abc, '']
+  expected: 3
+- args: [same, same]
+  expected: 0
+- args: [kitten, sitting]
+  expected: 3
+- args: [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+    bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]
+  expected: 300
+- args: [sunday, saturday]
+  expected: 3
+reference_python: |
+  def min_distance(word1, word2):
+      prev = list(range(len(word2) + 1))
+      for i, a in enumerate(word1, 1):
+          cur = [i] + [0] * len(word2)
+          for j, b in enumerate(word2, 1):
+              cur[j] = prev[j - 1] if a == b else 1 + min(prev[j - 1], prev[j], cur[j - 1])
+          prev = cur
+      return prev[-1]

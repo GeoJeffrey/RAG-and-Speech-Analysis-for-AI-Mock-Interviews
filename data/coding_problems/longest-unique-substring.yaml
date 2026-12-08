@@ -1,0 +1,49 @@
+id: longest-unique-substring
+title: Longest Substring Without Repeats
+difficulty: medium
+topic: strings
+minutes: 25
+function: {python: length_of_longest, javascript: lengthOfLongest}
+statement: |
+  Given a string `s`, return the length of the longest substring (contiguous) with no repeated characters.
+starter:
+  python: |
+    def length_of_longest(s):
+        # Write your solution here
+        pass
+  javascript: |
+    function lengthOfLongest(s) {
+      // Write your solution here
+    }
+compare: exact
+examples:
+- args: [abcabcbb]
+  expected: 3
+  explanation: '"abc"'
+- args: [bbbbb]
+  expected: 1
+  explanation: '"b"'
+tests:
+- args: ['']
+  expected: 0
+- args: [pwwkew]
+  expected: 3
+- args: [' ']
+  expected: 1
+- args: [dvdf]
+  expected: 3
+- args: [abba]
+  expected: 2
+- args: [abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz]
+  expected: 26
+- args: [tmmzuxt]
+  expected: 5
+reference_python: |
+  def length_of_longest(s):
+      last, start, best = {}, 0, 0
+      for i, ch in enumerate(s):
+          if ch in last and last[ch] >= start:
+              start = last[ch] + 1
+          last[ch] = i
+          best = max(best, i - start + 1)
+      return best

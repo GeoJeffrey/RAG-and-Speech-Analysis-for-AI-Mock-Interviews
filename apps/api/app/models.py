@@ -253,3 +253,28 @@ class PracticeItem(Base):
     last_session_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sessions.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CodingAttempt(Base):
+    """One coding-round problem (CODING_ROUND=1; core/coding). Kept apart from interview sessions,
+    turns and scores, so the coding score never mixes into the answer-judge or research tables."""
+    __tablename__ = "coding_attempts"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    problem_id: Mapped[str] = mapped_column(String(80))
+    language: Mapped[str] = mapped_column(String(20), default="python")
+    code: Mapped[str | None] = mapped_column(Text)
+    # open -> reviewing -> reviewed | review_failed
+    status: Mapped[str] = mapped_column(String(20), default="open")
+    sandbox: Mapped[str | None] = mapped_column(String(20))           # docker | subprocess
+    run_status: Mapped[str | None] = mapped_column(String(20))        # ok | compile_error | timeout | memory_limit | error
+    tests_passed: Mapped[int | None] = mapped_column(Integer)
+    tests_total: Mapped[int | None] = mapped_column(Integer)
+    results: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    review: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    scores: Mapped[dict[str, Any] | None] = mapped_column(JSON)       # data/coding_rubric.yaml, 1-5 each
+    review_prompt_version: Mapped[str | None] = mapped_column(String(50))
+    review_model: Mapped[str | None] = mapped_column(String(120))
+    elapsed_s: Mapped[int | None] = mapped_column(Integer)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

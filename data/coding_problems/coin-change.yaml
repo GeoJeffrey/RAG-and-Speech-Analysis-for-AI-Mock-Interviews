@@ -1,0 +1,64 @@
+id: coin-change
+title: Fewest Coins
+difficulty: medium
+topic: dynamic programming
+minutes: 25
+function: {python: coin_change, javascript: coinChange}
+statement: |
+  Given coin values `coins` (unlimited of each) and an `amount`, return the fewest coins that make
+  exactly `amount`, or -1 if it cannot be made.
+starter:
+  python: |
+    def coin_change(coins, amount):
+        # Write your solution here
+        pass
+  javascript: |
+    function coinChange(coins, amount) {
+      // Write your solution here
+    }
+compare: exact
+examples:
+- args:
+  - [1, 2, 5]
+  - 11
+  expected: 3
+  explanation: 5 + 5 + 1
+- args:
+  - [2]
+  - 3
+  expected: -1
+  explanation: 3 cannot be made from 2s
+tests:
+- args:
+  - [1]
+  - 0
+  expected: 0
+- args:
+  - [1]
+  - 2
+  expected: 2
+- args:
+  - [186, 419, 83, 408]
+  - 6249
+  expected: 20
+- args:
+  - [2, 5, 10, 1]
+  - 27
+  expected: 4
+- args:
+  - [3, 7]
+  - 5
+  expected: -1
+- args:
+  - [1, 3, 4]
+  - 6
+  expected: 2
+reference_python: |
+  def coin_change(coins, amount):
+      INF = amount + 1
+      best = [0] + [INF] * amount
+      for a in range(1, amount + 1):
+          for c in coins:
+              if c <= a and best[a - c] + 1 < best[a]:
+                  best[a] = best[a - c] + 1
+      return best[amount] if best[amount] <= amount else -1

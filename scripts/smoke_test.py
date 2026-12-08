@@ -46,7 +46,7 @@ def main() -> int:
     ap.add_argument("--web", default="http://localhost:3000")
     ap.add_argument("--no-web", action="store_true")
     args = ap.parse_args()
-    api = httpx.Client(base_url=args.api, timeout=60)
+    api = httpx.Client(base_url=args.api, timeout=180)   # local models can be slow on first use
 
     step("health")
     assert api.get("/health").json().get("status") == "ok"

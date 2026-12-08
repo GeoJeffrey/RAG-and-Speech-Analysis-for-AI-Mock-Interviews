@@ -211,6 +211,18 @@ def models_needed(env: dict[str, str]) -> dict[str, str]:
     return needed
 
 
+def warm_up(env: dict[str, str], tag: str, embed: bool) -> bool:
+    path, body = (("/api/embed", {"model": tag, "input": "warm up"}) if embed else
+                  ("/api/generate", {"model": tag, "prompt": "Say OK.", "stream": False, "options": {"num_predict": 2}}))
+    request = urllib.request.Request(ollama_url(env) + path, data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=300) as r:
+            return r.status == 200
+    except (urllib.error.URLError, OSError):
+        return False
+
+
 def gpu() -> str | None:
     smi = shutil.which("nvidia-smi")
     if not smi:
@@ -348,6 +360,13 @@ def setup(args: argparse.Namespace) -> int:
                 ok(f"{tag} already pulled")
             else:
                 run([which("ollama"), "pull", tag])
+        # Load each model once: the first load after a download can take over a minute, longer
+        # than the app's per-call timeout, so it happens here rather than in the first interview.
+        for tag, embed in sorted({(tag, role == "embed") for role, tag in needed.items()}):
+            if warm_up(env, tag, embed=embed):
+                ok(f"{tag} loads")
+            else:
+                warn(f"{tag} did not answer a test request", "run scripts/doctor; check `ollama ps` and the Ollama log")
 
     say("\nDatabase")
     run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=API_DIR)

@@ -28,6 +28,9 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   await page.getByLabel("Email").fill(`e2e-${Date.now()}@example.com`);
   await page.getByLabel("Password").fill("password123");
   await page.getByRole("checkbox").check();
+  // No GOOGLE_CLIENT_ID on the test server: only email sign-up is offered.
+  await expect(page.getByText("Tick the data notice above to continue with Google.")).toHaveCount(0);
+  await expect(page.getByTestId("google-button")).toHaveCount(0);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/sessions\/new$/);
 

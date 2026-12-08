@@ -439,6 +439,9 @@ export default function CallRoom() {
               <span className={`self-status ${media.camProblem ? "warn" : ""}`} data-testid="camera-status">{cameraOn ? camStatus : ""}</span>
               <span className="self-label">{media.micOn ? null : <MicOff aria-label="Microphone off" />}You</span>
             </div>
+            {media.audioTrack?.label && (
+              <p className="mic-name" data-testid="mic-name" title={media.audioTrack.label}>Mic: {media.audioTrack.label}</p>
+            )}
           </div>
         </section>
 
@@ -493,7 +496,7 @@ export default function CallRoom() {
           <button className={`round ${media.micOn ? "" : "off"}`} onClick={() => media.setMicOn(!media.micOn)}
                   aria-pressed={media.micOn} aria-keyshortcuts="M"
                   aria-label={media.micOn ? "Turn microphone off" : "Turn microphone on"}
-                  data-tip={`${media.micOn ? "Mute" : "Unmute"} (M)`}>
+                  data-tip={`${media.micOn ? "Mute" : "Unmute"} (M)${media.audioTrack?.label ? ` · ${media.audioTrack.label}` : ""}`}>
             {media.micOn ? <Mic /> : <MicOff />}
           </button>
           <button className={`round ${media.prefs.camOn ? "" : "off"}`} onClick={() => void media.setCamOn(!media.prefs.camOn)}

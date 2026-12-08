@@ -5,7 +5,9 @@
  * Pure logic, fed with microphone RMS levels (0..1) every few milliseconds:
  * - the noise floor is learned while nobody is talking (calibrate),
  * - levels are averaged over a short window (~150 ms) to ignore clicks,
- * - speech must stay above the threshold for ~300 ms to trigger.
+ * - speech must stay above the threshold for ~600 ms to trigger (a laugh, a
+ *   chair or someone talking nearby is usually shorter),
+ * - nothing triggers in the first ~1.5 s after the interviewer starts speaking.
  * Echo from laptop speakers can also cross the threshold, which is why the
  * room recommends headphones and lets you switch barge-in off.
  */
@@ -16,6 +18,7 @@ export interface VadOptions {
   minThreshold?: number;    // ... but never below this
   maxThreshold?: number;    // ... or above this
   calibrationMs?: number;   // background heard before barge-in can trigger
+  graceMs?: number;         // ignored at the start of each interviewer turn (after reset)
 }
 
 export class VoiceActivity {
@@ -25,6 +28,8 @@ export class VoiceActivity {
   private readonly minThreshold: number;
   private readonly maxThreshold: number;
   private readonly calibrationMs: number;
+  private readonly graceMs: number;
+  private sinceResetMs = 0;
   private noise = 0;
   private heardMs = 0;
   private samples: { rms: number; dt: number }[] = [];
@@ -32,11 +37,12 @@ export class VoiceActivity {
 
   constructor(opts: VadOptions = {}) {
     this.windowMs = opts.windowMs ?? 150;
-    this.triggerMs = opts.triggerMs ?? 300;
+    this.triggerMs = opts.triggerMs ?? 600;
     this.factor = opts.factor ?? 3;
     this.minThreshold = opts.minThreshold ?? 0.02;
     this.maxThreshold = opts.maxThreshold ?? 0.25;
     this.calibrationMs = opts.calibrationMs ?? 1000;
+    this.graceMs = opts.graceMs ?? 1500;
   }
 
   /** Learn the background level (call while neither side is speaking). */
@@ -58,6 +64,8 @@ export class VoiceActivity {
    * once speech has been sustained for triggerMs (then resets). */
   step(rms: number, dtMs: number): boolean {
     if (!this.ready) return false;
+    this.sinceResetMs += dtMs;
+    if (this.sinceResetMs <= this.graceMs) return false;   // the interviewer has only just started
     this.samples.push({ rms, dt: dtMs });
     let span = this.samples.reduce((t, s) => t + s.dt, 0);
     while (this.samples.length > 1 && span - this.samples[0].dt >= this.windowMs) {
@@ -76,6 +84,7 @@ export class VoiceActivity {
   reset() {
     this.samples = [];
     this.aboveMs = 0;
+    this.sinceResetMs = 0;
   }
 }
 

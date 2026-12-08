@@ -110,11 +110,20 @@ export default function JoinInterview() {
               <label htmlFor="mic">Microphone</label>
               <select id="mic" value={media.prefs.micId} onChange={(e) => media.updatePrefs({ micId: e.target.value })}
                       data-testid="mic-select">
-                <option value="">System default</option>
+                <option value="">{media.defaultMic ? `System default (${media.defaultMic})` : "System default"}</option>
                 {media.devices.mics.filter((d) => d.deviceId !== "default").map((d) => (
                   <option key={d.deviceId} value={d.deviceId}>{d.label || "Microphone"}</option>
                 ))}
               </select>
+              {media.headset && (
+                <p className="device-hint" data-testid="headset-hint" role="status">
+                  {media.headset.label} is connected, but the system default is {media.defaultMic || "another microphone"}.{" "}
+                  <button type="button" className="link-button" data-testid="use-headset"
+                          onClick={() => media.updatePrefs({ micId: media.headset!.deviceId })}>
+                    Use {media.headset.label.replace(/\s*\(.*\)\s*$/, "")}
+                  </button>
+                </p>
+              )}
             </div>
             <div className="device">
               <label htmlFor="cam">Camera</label>

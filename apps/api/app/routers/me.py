@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_db
-from ..models import Document, InterviewSession, Turn, User
+from ..models import CodingAttempt, Document, InterviewSession, Turn, User
 from ..schemas import MeOut, MeUpdate
 from ..security import current_user
 from ..services.storage import storage
@@ -38,6 +38,7 @@ async def export_my_data(user: User = Depends(current_user), db: AsyncSession = 
     docs = (await db.execute(select(Document).where(Document.user_id == user.id))).scalars().all()
     sessions = (await db.execute(select(InterviewSession).where(InterviewSession.user_id == user.id))).scalars().all()
     turns = (await db.execute(select(Turn).where(Turn.session_id.in_([s.id for s in sessions])))).scalars().all() if sessions else []
+    coding = (await db.execute(select(CodingAttempt).where(CodingAttempt.user_id == user.id))).scalars().all()
     return {
         "profile": _out(user).model_dump(mode="json"),
         "documents": [{"id": str(d.id), "kind": d.kind, "filename": d.filename, "text": d.markdown} for d in docs],
@@ -45,6 +46,9 @@ async def export_my_data(user: User = Depends(current_user), db: AsyncSession = 
                       "started_at": s.started_at.isoformat()} for s in sessions],
         "answers": [{"session_id": str(t.session_id), "question": t.question_text, "answer": t.answer_text,
                      "overall": t.overall} for t in turns],
+        "coding_attempts": [{"problem_id": c.problem_id, "language": c.language, "code": c.code,
+                             "tests_passed": c.tests_passed, "tests_total": c.tests_total, "review": c.review,
+                             "scores": c.scores} for c in coding],
     }
 
 

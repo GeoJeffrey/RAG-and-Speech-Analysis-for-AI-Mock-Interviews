@@ -56,17 +56,11 @@ metrics (request latency per route, model-call latency and tokens per role and p
 queue length, failed scorings) with a Grafana dashboard would show where time goes under
 load and set alerts, for example when the judge's p95 passes the time a candidate will wait.
 
-## A coding round
+## A coding round (built)
 
-Interviews today are spoken: technical questions are answered out loud and scored with the
-technical rubric. A coding round would add a code editor to the call room (Monaco), a small
-set of problems per skill and difficulty with hidden tests, and a sandbox that runs the
-candidate's code safely, for example in a short-lived container with no network, a CPU and
-memory limit and a time limit (or a hosted judge such as Judge0). Scoring would combine the
-tests passed with a rubric the judge applies to the code and to the candidate's spoken
-explanation (approach, complexity, edge cases), and the skill model would treat a solved
-problem as strong evidence for that skill. The interviewer could ask follow-ups about the
-code ("what happens with an empty list?") the way it does for spoken answers.
+Built behind `CODING_ROUND=1`: see `docs/CODING_ROUND.md`. Still open: feed a solved problem
+into the skill model as evidence for that skill, and review the candidate's spoken
+explanation of the code as well as the code.
 
 ## Emotion from voice
 

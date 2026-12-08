@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     study_factors: str = "question_source,retrieval_mode"
     audio_retention_days: int = 30
 
+    # Coding round (core/coding, docs/CODING_ROUND.md): off by default. CODING_SANDBOX=auto|docker|subprocess
+    # is read by core/coding/sandbox.py.
+    coding_round: bool = False
+    coding_runs_per_minute: int = 20
+
     # Rate limits (per user, per minute) for endpoints that call models
     llm_rate_per_minute: int = 30
     auth_rate_per_minute: int = 10

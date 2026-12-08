@@ -250,7 +250,7 @@ async function tryRefresh(): Promise<boolean> {
   return true;
 }
 
-async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   const res = await send(path, init, retry);
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

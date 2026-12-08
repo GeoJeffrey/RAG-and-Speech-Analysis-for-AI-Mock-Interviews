@@ -1,0 +1,7 @@
+# Shell scripts must keep LF line endings, even in a Windows checkout (Git Bash, WSL, Docker).
+*.sh text eol=lf
+# PowerShell is happy either way; keep CRLF for Windows editors.
+*.ps1 text eol=crlf
+*.pdf binary
+*.png binary
+*.wav binary

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "AI Mock Interview: an adaptive, retrieval-grounded mock interviewer with rubric scoring and speech analytics"
+type: software
+authors:
+  - family-names: Jeffrey
+    given-names: Geo
+version: 1.0.0
+date-released: 2026-12-08
+license: MIT
+repository-code: "https://github.com/GeoJeffrey/RAG-and-Speech-Analysis-for-AI-Mock-Interviews"
+keywords:
+  - mock interview
+  - large language models
+  - retrieval-augmented generation
+  - automated scoring
+  - speech analysis

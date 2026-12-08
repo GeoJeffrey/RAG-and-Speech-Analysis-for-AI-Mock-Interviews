@@ -75,8 +75,10 @@ def docker_available() -> bool:
     if not shutil.which("docker"):
         return False
     try:
-        return subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"], capture_output=True,
-                              timeout=10).returncode == 0
+        # The sandbox images are Linux images: a daemon in Windows-containers mode cannot run them.
+        info = subprocess.run(["docker", "info", "--format", "{{.OSType}}"], capture_output=True, text=True,
+                              timeout=10)
+        return info.returncode == 0 and info.stdout.strip() == "linux"
     except (OSError, subprocess.SubprocessError):
         return False
 

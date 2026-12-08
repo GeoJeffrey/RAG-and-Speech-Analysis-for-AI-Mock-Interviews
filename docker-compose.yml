@@ -1,8 +1,8 @@
 # One command runs everything locally:  docker compose up --build
 # First run also pulls the local models into the ollama volume (a few GB).
 #
-# GPU: the ollama service requests the NVIDIA GPU. On a machine without one,
-# delete the `deploy:` block under ollama and models will run on the CPU (slower).
+# GPU: the ollama service requests the NVIDIA GPU. Without one, add the CPU override:
+#   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up --build
 
 services:
   db:
@@ -38,7 +38,8 @@ services:
     depends_on: [ollama]
     volumes: [ollama:/root/.ollama]
     environment: [OLLAMA_HOST=ollama:11434]
-    entrypoint: ["sh", "-c", "sleep 5 && ollama pull ${CHAT_MODEL_TAG:-qwen3.5:4b} && ollama pull ${JUDGE_MODEL_TAG:-qwen3.5:9b} && ollama pull ${EMBED_MODEL_TAG:-nomic-embed-text}"]
+    # $$ defers the expansion to the container, so docker-compose.cpu.yml can change the tags.
+    entrypoint: ["sh", "-c", "sleep 5 && ollama pull $${CHAT_MODEL_TAG:-qwen3.5:4b} && ollama pull $${JUDGE_MODEL_TAG:-qwen3.5:9b} && ollama pull $${EMBED_MODEL_TAG:-nomic-embed-text}"]
     restart: "no"
 
   api:

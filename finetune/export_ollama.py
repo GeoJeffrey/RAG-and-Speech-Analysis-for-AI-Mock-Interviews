@@ -18,7 +18,7 @@
 3. `ollama create` registers the model with a ChatML template (the format used
    in training), a 4,096-token context and the app's judge temperature.
 
-Needs llama.cpp (release b13045 or later) in D:\Tools\llama.cpp (bin\ and src\),
+Needs llama.cpp (release b13045 or later) in LLAMA_CPP_DIR (bin\ and src\; default ./llama.cpp),
 or set LLAMA_CPP_DIR; and `pip install -e <llama.cpp>/src/gguf-py` in the
 training environment. Ollama's own --quantize cannot do this for Qwen2 models.
 """
@@ -31,10 +31,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-os.environ.setdefault("HF_HOME", "D:/Tools/ft-cache/hf")
+if os.getenv("FT_CACHE_DIR"):   # optional: keep model downloads off a full system drive
+    os.environ.setdefault("HF_HOME", os.path.join(os.environ["FT_CACHE_DIR"], "hf"))
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")       # the xet download protocol hangs on this network
 
-LLAMA_CPP = Path(os.getenv("LLAMA_CPP_DIR", "D:/Tools/llama.cpp"))
+LLAMA_CPP = Path(os.getenv("LLAMA_CPP_DIR", "llama.cpp"))
 BASES = {"qwen2.5-3b": "unsloth/Qwen2.5-3B-Instruct", "qwen2.5-1.5b": "unsloth/Qwen2.5-1.5B-Instruct",
          "qwen3-4b": "unsloth/Qwen3-4B-Instruct-2507"}
 
@@ -62,7 +63,7 @@ def modelfile(base_gguf: Path, adapter_gguf: Path | None, num_ctx: int, temperat
 
 
 def ollama() -> str:
-    return shutil.which("ollama") or "D:/Tools/Ollama/ollama.exe"
+    return shutil.which("ollama") or "ollama"
 
 
 def run(cmd: list[str]) -> None:

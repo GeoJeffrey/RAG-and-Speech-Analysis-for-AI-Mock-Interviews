@@ -52,3 +52,6 @@ unsloth_compiled_cache/
 
 # Voice emotion model (VOICE_EMOTION=1; downloaded on first use)
 models/
+
+# Local scripts (scripts/start): logs and process ids
+.run/

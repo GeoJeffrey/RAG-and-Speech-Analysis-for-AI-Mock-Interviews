@@ -295,3 +295,28 @@ def test_auth_rules(client):
             assert (await c.post("/auth/refresh", json={"refresh_token": ok.json()["access_token"]})).status_code == 401
 
     asyncio.run(flow())
+
+
+def test_report_pdf_download(client):
+    """GET /sessions/{id}/report.pdf: the finished report as a PDF, only for its owner;
+    409 while the interview is still running."""
+    async def flow():
+        async with client() as c:
+            a = await _register(c, "pdf@example.com")
+            b = await _register(c, "other-pdf@example.com")
+            sid, _, report = await _run_interview(c, a, role_title="Backend Engineer")
+            r = await c.get(f"/sessions/{sid}/report.pdf", headers=a)
+            assert r.status_code == 200, r.text
+            assert r.headers["content-type"] == "application/pdf"
+            assert r.headers["content-disposition"].startswith('attachment; filename="interview-report-')
+            assert r.content[:5] == b"%PDF-" and len(r.content) > 2000
+            assert (await c.get(f"/sessions/{sid}/report.pdf", headers=b)).status_code == 404
+            assert (await c.get(f"/sessions/{sid}/report.pdf")).status_code == 401
+
+            resume = (await c.post("/documents/text", headers=a, json={"kind": "resume", "text": RESUME})).json()
+            jd = (await c.post("/documents/text", headers=a, json={"kind": "jd", "text": JD})).json()
+            running = (await c.post("/sessions", headers=a, json={"resume_id": resume["id"], "jd_id": jd["id"],
+                                                                  "max_questions": 3})).json()["session_id"]
+            assert (await c.get(f"/sessions/{running}/report.pdf", headers=a)).status_code == 409
+
+    asyncio.run(flow())

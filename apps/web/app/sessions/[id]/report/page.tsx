@@ -22,6 +22,39 @@ function fillerTip(pct: number | null): string {
   return pct < 3 ? "Few filler words." : "Pause silently instead of saying “um” or “like”.";
 }
 
+/** Ask the API for the PDF and save it (the API needs the sign-in token, so a plain link will not do). */
+function DownloadPdf({ id }: { id: string }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const save = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const { blob, filename } = await api.reportPdf(id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not make the PDF.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="report-actions">
+      <button type="button" className="btn" data-testid="download-pdf" onClick={save} disabled={busy}>
+        {busy ? "Preparing PDF…" : "Download PDF"}
+      </button>
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
 function QuestionSection({ t, n }: { t: ReportTurn; n: number }) {
   const fillers = Object.entries(t.signals?.fillers ?? {});
   const s = t.signals;
@@ -122,7 +155,10 @@ export default function ReportPage() {
 
   return (
     <main className="page report">
-      <h1>Interview report</h1>
+      <div className="report-head">
+        <h1>Interview report</h1>
+        <DownloadPdf id={id} />
+      </div>
       <div className="score">
         <span className="figure" data-testid="overall-score">{fmt(r.overall)}</span>
         <span>out of 100</span>

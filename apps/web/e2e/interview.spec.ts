@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 const RESUME = `# Asha Kumar
@@ -91,6 +92,13 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   await expect(page.getByRole("heading", { name: "Interview report" })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("overall-score")).toHaveText("75");   // fake judge: every criterion 4/5
   await expect(page.getByRole("heading", { name: "Practise next" })).toBeVisible();
+  // The same report as a PDF, made on the server.
+  const pdf = page.waitForEvent("download");
+  await page.getByTestId("download-pdf").click();
+  const file = await pdf;
+  expect(file.suggestedFilename()).toMatch(/^interview-report-\d{4}-\d{2}-\d{2}\.pdf$/);
+  const bytes = await readFile((await file.path())!);
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
   // Questions are written for this resume and JD; the report shows what each was based on.
   await expect(page.getByTestId("grounding").first()).toHaveText(/^Based on (your resume|the job description): “.+”$/);
   await expect(page.getByTestId("asked-by").first()).toContainText("Arjun");

@@ -6,7 +6,7 @@ import time
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +21,7 @@ from ..security import current_user, llm_rate_limit
 from ..services import interview, study
 from ..services import tracing
 from ..services.llm import get_llm
+from ..services.report_pdf import build_report_pdf
 from ..services.speech import DIDNT_CATCH, heard_nothing, session_hotwords, transcribe_answer
 from ..services.storage import storage
 from .documents import owned_document
@@ -179,6 +180,26 @@ async def get_session(session_id: uuid.UUID, user: User = Depends(current_user),
 async def get_report(session_id: uuid.UUID, user: User = Depends(current_user),
                      db: AsyncSession = Depends(get_db)) -> dict:
     session = await owned_session(db, user, session_id)
+    return await report_payload(db, session)
+
+
+@router.get("/{session_id}/report.pdf")
+async def get_report_pdf(session_id: uuid.UUID, user: User = Depends(current_user),
+                         db: AsyncSession = Depends(get_db)) -> Response:
+    """The same report as a PDF (same payload, same wording and charts as the web page)."""
+    session = await owned_session(db, user, session_id)
+    payload = await report_payload(db, session)
+    if payload["status"] != "completed" or not payload["report"]:
+        raise HTTPException(409, "The report is not ready yet.")
+    content = build_report_pdf(payload, role=session.role_title,
+                               started_at=session.started_at.isoformat() if session.started_at else None,
+                               skill_names=interview.skill_names())
+    day = session.started_at.strftime("%Y-%m-%d") if session.started_at else "session"
+    return Response(content, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="interview-report-{day}.pdf"'})
+
+
+async def report_payload(db: AsyncSession, session: InterviewSession) -> dict:
     turns = (await db.execute(select(Turn).where(Turn.session_id == session.id, Turn.answered_at.is_not(None))
                               .order_by(Turn.seq))).scalars().all()
     ids = [t.id for t in turns]

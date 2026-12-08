@@ -66,8 +66,11 @@ def test_ack_type_and_examples_helpers():
     assert pick_type("situational", "behavioural") == "situational"
     assert pick_type("technical", "behavioural") == "behavioural"   # the policy decides the family
     assert pick_type("nonsense", "technical") == "technical"
-    examples = bank_examples(QuestionBank.load().questions, "sql", 3)
-    assert len(examples) == 2 and "50 ms" in examples[0]   # the difficulty-3 SQL question comes first
+    bank = QuestionBank.load().questions
+    examples = bank_examples(bank, "sql", 3)
+    hard_sql = {q.text for q in bank if q.skill == "sql" and q.difficulty == 3}
+    assert len(examples) == 2 and set(examples) <= hard_sql   # the closest difficulty comes first
+    assert bank_examples(bank, "sql", 3) == examples           # and the choice is stable
 
 
 def test_prompt_lists_asked_questions_context_and_examples():

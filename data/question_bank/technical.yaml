@@ -1,104 +1,105 @@
 # Technical questions. `skill` ids come from data/skills.yaml.
-# Seed set: grow this to 300+ (see README, "Question bank") before the experiments.
+# The original seed set (eval/simulate.py is pinned to this file and behavioural.yaml);
+# the role-family files next to it grow the bank past 300.
 questions:
-  - {id: py-1, skill: python, type: technical, difficulty: 1, text: "What is the difference between a list and a tuple in Python, and when would you use each?"}
-  - {id: py-2, skill: python, type: technical, difficulty: 2, text: "Explain how Python's generators work and give a case where you would use one."}
-  - {id: py-3, skill: python, type: technical, difficulty: 3, text: "How does the Global Interpreter Lock affect multithreaded Python code, and how would you work around it for CPU-heavy work?"}
+  - {id: py-1, skill: python, type: technical, difficulty: 1, text: "What is the difference between a list and a tuple in Python, and when would you use each?", rubric_hint: "Lists are mutable, tuples immutable and hashable; use cases such as fixed records and dict keys."}
+  - {id: py-2, skill: python, type: technical, difficulty: 2, text: "Explain how Python's generators work and give a case where you would use one.", rubric_hint: "yield produces values lazily, state is kept between calls; large files or streams as the use case."}
+  - {id: py-3, skill: python, type: technical, difficulty: 3, text: "How does the Global Interpreter Lock affect multithreaded Python code, and how would you work around it for CPU-heavy work?", rubric_hint: "Only one thread runs Python bytecode at a time; use multiprocessing or native code for CPU-bound work."}
 
-  - {id: java-1, skill: java, type: technical, difficulty: 1, text: "What is the difference between an interface and an abstract class in Java?"}
-  - {id: java-2, skill: java, type: technical, difficulty: 2, text: "How does garbage collection work in the JVM at a high level?"}
-  - {id: java-3, skill: java, type: technical, difficulty: 3, text: "How would you find and fix a memory leak in a long-running Java service?"}
+  - {id: java-1, skill: java, type: technical, difficulty: 1, text: "What is the difference between an interface and an abstract class in Java?", rubric_hint: "Abstract classes can hold state and constructors; interfaces define contracts, multiple inheritance of type."}
+  - {id: java-2, skill: java, type: technical, difficulty: 2, text: "How does garbage collection work in the JVM at a high level?", rubric_hint: "Reachability from roots, generations, minor and major collections, pauses."}
+  - {id: java-3, skill: java, type: technical, difficulty: 3, text: "How would you find and fix a memory leak in a long-running Java service?", rubric_hint: "Heap dumps and profilers, growing collections and caches, listeners, fixing and verifying."}
 
-  - {id: js-1, skill: javascript, type: technical, difficulty: 1, text: "What is the difference between let, const and var in JavaScript?"}
-  - {id: js-2, skill: javascript, type: technical, difficulty: 2, text: "Explain the JavaScript event loop and how promises are scheduled."}
-  - {id: js-3, skill: javascript, type: technical, difficulty: 3, text: "How would you debug a page that becomes slow after being open for an hour?"}
+  - {id: js-1, skill: javascript, type: technical, difficulty: 1, text: "What is the difference between let, const and var in JavaScript?", rubric_hint: "Block vs function scope, reassignment, hoisting and the temporal dead zone."}
+  - {id: js-2, skill: javascript, type: technical, difficulty: 2, text: "Explain the JavaScript event loop and how promises are scheduled.", rubric_hint: "Call stack, task and microtask queues; promise callbacks run before timers."}
+  - {id: js-3, skill: javascript, type: technical, difficulty: 3, text: "How would you debug a page that becomes slow after being open for an hour?", rubric_hint: "Performance and memory profiling, leaks from listeners or timers, long tasks."}
 
-  - {id: ts-1, skill: typescript, type: technical, difficulty: 1, text: "What does TypeScript add on top of JavaScript, and what does it not protect you from at runtime?"}
-  - {id: ts-2, skill: typescript, type: technical, difficulty: 2, text: "Explain generics in TypeScript with an example from your own code."}
+  - {id: ts-1, skill: typescript, type: technical, difficulty: 1, text: "What does TypeScript add on top of JavaScript, and what does it not protect you from at runtime?", rubric_hint: "Static types and tooling; types are erased, so runtime data still needs validation."}
+  - {id: ts-2, skill: typescript, type: technical, difficulty: 2, text: "Explain generics in TypeScript with an example from your own code.", rubric_hint: "Reusable typed functions or components with type parameters, constraints, a real example."}
 
-  - {id: cpp-1, skill: cpp, type: technical, difficulty: 1, text: "What is the difference between a pointer and a reference in C++?"}
-  - {id: cpp-2, skill: cpp, type: technical, difficulty: 2, text: "What is RAII and why does it matter in C++?"}
-  - {id: cpp-3, skill: cpp, type: technical, difficulty: 3, text: "Explain move semantics and when a move constructor is called."}
+  - {id: cpp-1, skill: cpp, type: technical, difficulty: 1, text: "What is the difference between a pointer and a reference in C++?", rubric_hint: "References cannot be null or reseated; pointers can; syntax and use cases."}
+  - {id: cpp-2, skill: cpp, type: technical, difficulty: 2, text: "What is RAII and why does it matter in C++?", rubric_hint: "Resources tied to object lifetime and released in destructors; exception safety, smart pointers."}
+  - {id: cpp-3, skill: cpp, type: technical, difficulty: 3, text: "Explain move semantics and when a move constructor is called.", rubric_hint: "Transfers resources from temporaries; rvalue references, std::move, when copies are avoided."}
 
-  - {id: sql-1, skill: sql, type: technical, difficulty: 1, text: "What is the difference between an INNER JOIN and a LEFT JOIN?"}
-  - {id: sql-2, skill: sql, type: technical, difficulty: 2, text: "How would you find the second highest salary in each department?"}
-  - {id: sql-3, skill: sql, type: technical, difficulty: 3, text: "A query that used to take 50 ms now takes 5 seconds. How do you investigate?"}
+  - {id: sql-1, skill: sql, type: technical, difficulty: 1, text: "What is the difference between an INNER JOIN and a LEFT JOIN?", rubric_hint: "Inner keeps matching rows only, left keeps all left rows with NULLs for missing matches."}
+  - {id: sql-2, skill: sql, type: technical, difficulty: 2, text: "How would you find the second highest salary in each department?", rubric_hint: "Window function such as DENSE_RANK partitioned by department, or a correlated subquery; ties."}
+  - {id: sql-3, skill: sql, type: technical, difficulty: 3, text: "A query that used to take 50 ms now takes 5 seconds. How do you investigate?", rubric_hint: "Query plan, missing or unused indexes, data growth, statistics, locks, recent changes."}
 
-  - {id: dsa-1, skill: dsa, type: technical, difficulty: 1, text: "When would you use a hash map instead of an array, and what are the trade-offs?"}
-  - {id: dsa-2, skill: dsa, type: technical, difficulty: 2, text: "How would you detect a cycle in a linked list? What is the time and space complexity?"}
-  - {id: dsa-3, skill: dsa, type: technical, difficulty: 3, text: "Design a data structure that supports insert, delete and get-random in constant time."}
+  - {id: dsa-1, skill: dsa, type: technical, difficulty: 1, text: "When would you use a hash map instead of an array, and what are the trade-offs?", rubric_hint: "Average O(1) lookup by key vs index access and ordering; memory use, hashing, collisions."}
+  - {id: dsa-2, skill: dsa, type: technical, difficulty: 2, text: "How would you detect a cycle in a linked list? What is the time and space complexity?", rubric_hint: "Floyd's fast and slow pointers, O(n) time and O(1) space; the hash-set alternative."}
+  - {id: dsa-3, skill: dsa, type: technical, difficulty: 3, text: "Design a data structure that supports insert, delete and get-random in constant time.", rubric_hint: "Array plus hash map of index; swap with the last element on delete."}
 
-  - {id: oop-1, skill: oop, type: technical, difficulty: 1, text: "Explain encapsulation, inheritance and polymorphism with a short example."}
-  - {id: oop-2, skill: oop, type: technical, difficulty: 2, text: "When would you prefer composition over inheritance? Give an example."}
-  - {id: oop-3, skill: oop, type: technical, difficulty: 3, text: "Pick a design pattern you have used in a real project. What problem did it solve and what did it cost?"}
+  - {id: oop-1, skill: oop, type: technical, difficulty: 1, text: "Explain encapsulation, inheritance and polymorphism with a short example.", rubric_hint: "Each concept explained with a short concrete example, and why it helps."}
+  - {id: oop-2, skill: oop, type: technical, difficulty: 2, text: "When would you prefer composition over inheritance? Give an example.", rubric_hint: "Has-a vs is-a, flexibility and avoiding fragile hierarchies, a concrete example."}
+  - {id: oop-3, skill: oop, type: technical, difficulty: 3, text: "Pick a design pattern you have used in a real project. What problem did it solve and what did it cost?", rubric_hint: "The real problem, how the pattern solved it, and the complexity it added."}
 
-  - {id: os-1, skill: os, type: technical, difficulty: 1, text: "What is the difference between a process and a thread?"}
-  - {id: os-2, skill: os, type: technical, difficulty: 2, text: "What is a deadlock, and how can you prevent one?"}
-  - {id: os-3, skill: os, type: technical, difficulty: 3, text: "Explain how virtual memory and paging work, and what happens on a page fault."}
+  - {id: os-1, skill: os, type: technical, difficulty: 1, text: "What is the difference between a process and a thread?", rubric_hint: "Processes have separate memory, threads share it; cost of creation and communication."}
+  - {id: os-2, skill: os, type: technical, difficulty: 2, text: "What is a deadlock, and how can you prevent one?", rubric_hint: "The four conditions, prevention by lock ordering, timeouts, detection."}
+  - {id: os-3, skill: os, type: technical, difficulty: 3, text: "Explain how virtual memory and paging work, and what happens on a page fault.", rubric_hint: "Virtual address spaces mapped to physical pages, page tables, TLB, page fault handling and swapping."}
 
-  - {id: net-1, skill: networking, type: technical, difficulty: 1, text: "What happens when you type a URL into a browser and press enter?"}
-  - {id: net-2, skill: networking, type: technical, difficulty: 2, text: "Compare TCP and UDP. When would you choose UDP?"}
-  - {id: net-3, skill: networking, type: technical, difficulty: 3, text: "How does TLS establish a secure connection, step by step?"}
+  - {id: net-1, skill: networking, type: technical, difficulty: 1, text: "What happens when you type a URL into a browser and press enter?", rubric_hint: "DNS, TCP and TLS handshakes, HTTP request, server response, rendering."}
+  - {id: net-2, skill: networking, type: technical, difficulty: 2, text: "Compare TCP and UDP. When would you choose UDP?", rubric_hint: "Reliability, ordering and congestion control vs low overhead; video calls or games for UDP."}
+  - {id: net-3, skill: networking, type: technical, difficulty: 3, text: "How does TLS establish a secure connection, step by step?", rubric_hint: "Hello messages, certificate check, key exchange, session keys, encrypted traffic."}
 
-  - {id: db-1, skill: dbms, type: technical, difficulty: 1, text: "What is a primary key and why do tables need one?"}
-  - {id: db-2, skill: dbms, type: technical, difficulty: 2, text: "How does an index speed up a query, and when can an index make things slower?"}
-  - {id: db-3, skill: dbms, type: technical, difficulty: 3, text: "Explain transaction isolation levels and a bug each one prevents."}
+  - {id: db-1, skill: dbms, type: technical, difficulty: 1, text: "What is a primary key and why do tables need one?", rubric_hint: "Unique identifier for each row, used by indexes and foreign keys; natural vs surrogate keys."}
+  - {id: db-2, skill: dbms, type: technical, difficulty: 2, text: "How does an index speed up a query, and when can an index make things slower?", rubric_hint: "B-tree lookups instead of full scans; slower writes, more storage, low-selectivity columns."}
+  - {id: db-3, skill: dbms, type: technical, difficulty: 3, text: "Explain transaction isolation levels and a bug each one prevents.", rubric_hint: "Dirty reads, non-repeatable reads and phantoms, and which level prevents which."}
 
-  - {id: be-1, skill: backend, type: technical, difficulty: 1, text: "What makes an API RESTful? Give an example of a good endpoint design."}
-  - {id: be-2, skill: backend, type: technical, difficulty: 2, text: "How would you add authentication to an API, and where would you store the tokens?"}
-  - {id: be-3, skill: backend, type: technical, difficulty: 3, text: "An endpoint gets 100 times more traffic overnight. What breaks first and what do you change?"}
+  - {id: be-1, skill: backend, type: technical, difficulty: 1, text: "What makes an API RESTful? Give an example of a good endpoint design.", rubric_hint: "Resources as nouns, HTTP methods, status codes, statelessness; a well-named endpoint example."}
+  - {id: be-2, skill: backend, type: technical, difficulty: 2, text: "How would you add authentication to an API, and where would you store the tokens?", rubric_hint: "Sessions or tokens, hashing passwords, secure storage such as httpOnly cookies, expiry and refresh."}
+  - {id: be-3, skill: backend, type: technical, difficulty: 3, text: "An endpoint gets 100 times more traffic overnight. What breaks first and what do you change?", rubric_hint: "Database and connection limits first; caching, scaling out stateless servers, queues, rate limits."}
 
-  - {id: fe-1, skill: frontend, type: technical, difficulty: 1, text: "What is the virtual DOM in React and why does React use it?"}
-  - {id: fe-2, skill: frontend, type: technical, difficulty: 2, text: "When would you use useEffect, and what are common mistakes with it?"}
-  - {id: fe-3, skill: frontend, type: technical, difficulty: 3, text: "How would you make a slow React page with a large list fast again?"}
+  - {id: fe-1, skill: frontend, type: technical, difficulty: 1, text: "What is the virtual DOM in React and why does React use it?", rubric_hint: "An in-memory tree diffed on change so only real DOM updates are applied; why that is fast enough."}
+  - {id: fe-2, skill: frontend, type: technical, difficulty: 2, text: "When would you use useEffect, and what are common mistakes with it?", rubric_hint: "Side effects after render, dependency arrays, cleanup, missing dependencies and loops."}
+  - {id: fe-3, skill: frontend, type: technical, difficulty: 3, text: "How would you make a slow React page with a large list fast again?", rubric_hint: "Profile first; virtualise the list, memoise, avoid unnecessary re-renders, split work."}
 
-  - {id: sd-1, skill: system_design, type: technical, difficulty: 1, text: "What is caching, and where would you put a cache in a typical web app?"}
-  - {id: sd-2, skill: system_design, type: technical, difficulty: 2, text: "Design a URL shortener. Walk me through the main components."}
-  - {id: sd-3, skill: system_design, type: technical, difficulty: 3, text: "Design a system that sends personalised notifications to 10 million users a day."}
+  - {id: sd-1, skill: system_design, type: technical, difficulty: 1, text: "What is caching, and where would you put a cache in a typical web app?", rubric_hint: "Storing results to avoid repeated work; browser, CDN, app and database caches; invalidation."}
+  - {id: sd-2, skill: system_design, type: technical, difficulty: 2, text: "Design a URL shortener. Walk me through the main components.", rubric_hint: "Key generation, storage, redirects, caching hot links, scale and analytics."}
+  - {id: sd-3, skill: system_design, type: technical, difficulty: 3, text: "Design a system that sends personalised notifications to 10 million users a day.", rubric_hint: "Queues, batching, user preferences, rate limits per channel, retries, scheduling by time zone."}
 
-  - {id: cloud-1, skill: cloud, type: technical, difficulty: 1, text: "What is the difference between IaaS, PaaS and SaaS? Give an example of each."}
-  - {id: cloud-2, skill: cloud, type: technical, difficulty: 2, text: "How would you deploy a web app on AWS so it survives one server failing?"}
-  - {id: cloud-3, skill: cloud, type: technical, difficulty: 3, text: "Your cloud bill doubled this month. How do you find out why and bring it down?"}
+  - {id: cloud-1, skill: cloud, type: technical, difficulty: 1, text: "What is the difference between IaaS, PaaS and SaaS? Give an example of each.", rubric_hint: "Who manages what, with an example of each (virtual machines, app platforms, email services)."}
+  - {id: cloud-2, skill: cloud, type: technical, difficulty: 2, text: "How would you deploy a web app on AWS so it survives one server failing?", rubric_hint: "Multiple instances across zones behind a load balancer, health checks, managed database with failover."}
+  - {id: cloud-3, skill: cloud, type: technical, difficulty: 3, text: "Your cloud bill doubled this month. How do you find out why and bring it down?", rubric_hint: "Cost explorer by service and tag, idle and oversized resources, data transfer, reservations, budgets."}
 
-  - {id: devops-1, skill: devops, type: technical, difficulty: 1, text: "What problem does Docker solve? What is the difference between an image and a container?"}
-  - {id: devops-2, skill: devops, type: technical, difficulty: 2, text: "Describe a CI/CD pipeline you have built or would build. What runs at each stage?"}
-  - {id: devops-3, skill: devops, type: technical, difficulty: 3, text: "How would you roll out a risky change to production with no downtime and a fast rollback?"}
+  - {id: devops-1, skill: devops, type: technical, difficulty: 1, text: "What problem does Docker solve? What is the difference between an image and a container?", rubric_hint: "Consistent environments; an image is the template, a container a running instance."}
+  - {id: devops-2, skill: devops, type: technical, difficulty: 2, text: "Describe a CI/CD pipeline you have built or would build. What runs at each stage?", rubric_hint: "Build, test, scan, artefact, deploy to staging, approval, deploy to production, with feedback."}
+  - {id: devops-3, skill: devops, type: technical, difficulty: 3, text: "How would you roll out a risky change to production with no downtime and a fast rollback?", rubric_hint: "Canary or blue-green, feature flags, health metrics, automatic rollback, backward-compatible migrations."}
 
-  - {id: test-1, skill: testing, type: technical, difficulty: 1, text: "What is the difference between unit tests and integration tests?"}
-  - {id: test-2, skill: testing, type: technical, difficulty: 2, text: "How do you test code that calls an external API?"}
-  - {id: test-3, skill: testing, type: technical, difficulty: 3, text: "Your test suite is slow and flaky. How do you fix it without losing coverage?"}
+  - {id: test-1, skill: testing, type: technical, difficulty: 1, text: "What is the difference between unit tests and integration tests?", rubric_hint: "Isolated small units vs components working together; speed and what each catches."}
+  - {id: test-2, skill: testing, type: technical, difficulty: 2, text: "How do you test code that calls an external API?", rubric_hint: "Mocks or fakes at the boundary, contract tests, recorded responses, a few real integration tests."}
+  - {id: test-3, skill: testing, type: technical, difficulty: 3, text: "Your test suite is slow and flaky. How do you fix it without losing coverage?", rubric_hint: "Measure the slowest and flakiest tests, fix the causes such as timing and shared state, parallelise."}
 
-  - {id: git-1, skill: git, type: technical, difficulty: 1, text: "What is the difference between git merge and git rebase?"}
-  - {id: git-2, skill: git, type: technical, difficulty: 2, text: "You committed a secret to a public repo. What do you do?"}
+  - {id: git-1, skill: git, type: technical, difficulty: 1, text: "What is the difference between git merge and git rebase?", rubric_hint: "Merge keeps history with a merge commit, rebase rewrites commits onto the new base; shared branches."}
+  - {id: git-2, skill: git, type: technical, difficulty: 2, text: "You committed a secret to a public repo. What do you do?", rubric_hint: "Revoke and rotate the secret immediately, then clean history; assume it was copied."}
 
-  - {id: sec-1, skill: security, type: technical, difficulty: 1, text: "What is SQL injection and how do you prevent it?"}
-  - {id: sec-2, skill: security, type: technical, difficulty: 2, text: "How should passwords be stored, and why is plain hashing not enough?"}
-  - {id: sec-3, skill: security, type: technical, difficulty: 3, text: "How would you find out whether users of an app can see each other's data?"}
+  - {id: sec-1, skill: security, type: technical, difficulty: 1, text: "What is SQL injection and how do you prevent it?", rubric_hint: "Untrusted input executed as SQL; parameterised queries, least-privilege database users."}
+  - {id: sec-2, skill: security, type: technical, difficulty: 2, text: "How should passwords be stored, and why is plain hashing not enough?", rubric_hint: "Slow salted hashes such as bcrypt or Argon2; fast hashes are cracked with GPUs and rainbow tables."}
+  - {id: sec-3, skill: security, type: technical, difficulty: 3, text: "How would you find out whether users of an app can see each other's data?", rubric_hint: "Test access control on every endpoint with two accounts, check object ownership, automated tests."}
 
-  - {id: ml-1, skill: ml, type: technical, difficulty: 1, text: "What is overfitting and how do you detect it?"}
-  - {id: ml-2, skill: ml, type: technical, difficulty: 2, text: "Your classifier has 98% accuracy but the business says it is useless. What might be going on?"}
-  - {id: ml-3, skill: ml, type: technical, difficulty: 3, text: "How would you design an evaluation for a model whose errors have very different costs?"}
+  - {id: ml-1, skill: ml, type: technical, difficulty: 1, text: "What is overfitting and how do you detect it?", rubric_hint: "The model fits noise; the gap between training and validation performance, learning curves."}
+  - {id: ml-2, skill: ml, type: technical, difficulty: 2, text: "Your classifier has 98% accuracy but the business says it is useless. What might be going on?", rubric_hint: "Class imbalance, the wrong metric, the cost of errors, leakage; precision, recall and business value."}
+  - {id: ml-3, skill: ml, type: technical, difficulty: 3, text: "How would you design an evaluation for a model whose errors have very different costs?", rubric_hint: "Cost-weighted metrics, thresholds tuned to cost, confusion matrix with costs, stakeholder input."}
 
-  - {id: dl-1, skill: dl, type: technical, difficulty: 1, text: "What does an activation function do in a neural network?"}
-  - {id: dl-2, skill: dl, type: technical, difficulty: 2, text: "Explain how a convolutional layer works and why it suits images."}
-  - {id: dl-3, skill: dl, type: technical, difficulty: 3, text: "Explain self-attention in transformers. Why did it replace RNNs for most language tasks?"}
+  - {id: dl-1, skill: dl, type: technical, difficulty: 1, text: "What does an activation function do in a neural network?", rubric_hint: "Adds non-linearity so the network can model complex functions; ReLU, sigmoid, vanishing gradients."}
+  - {id: dl-2, skill: dl, type: technical, difficulty: 2, text: "Explain how a convolutional layer works and why it suits images.", rubric_hint: "Shared filters slide over the image, local patterns, fewer parameters, translation equivariance."}
+  - {id: dl-3, skill: dl, type: technical, difficulty: 3, text: "Explain self-attention in transformers. Why did it replace RNNs for most language tasks?", rubric_hint: "Each token attends to all others with learned weights; parallel training, long-range context."}
 
-  - {id: nlp-1, skill: nlp, type: technical, difficulty: 1, text: "What is tokenisation, and why does it matter for language models?"}
-  - {id: nlp-2, skill: nlp, type: technical, difficulty: 2, text: "How would you build a classifier for customer support tickets?"}
+  - {id: nlp-1, skill: nlp, type: technical, difficulty: 1, text: "What is tokenisation, and why does it matter for language models?", rubric_hint: "Splitting text into units such as subwords; vocabulary size, unknown words, cost in tokens."}
+  - {id: nlp-2, skill: nlp, type: technical, difficulty: 2, text: "How would you build a classifier for customer support tickets?", rubric_hint: "Labelled data, baseline with TF-IDF or embeddings, fine-tuned model, evaluation per class."}
 
-  - {id: cv-1, skill: cv, type: technical, difficulty: 1, text: "What is the difference between image classification, object detection and segmentation?"}
-  - {id: cv-2, skill: cv, type: technical, difficulty: 2, text: "How does a detector like YOLO produce bounding boxes, and what is non-max suppression?"}
-  - {id: cv-3, skill: cv, type: technical, difficulty: 3, text: "Your detector works in simulation but fails on real camera images. How do you close the gap?"}
+  - {id: cv-1, skill: cv, type: technical, difficulty: 1, text: "What is the difference between image classification, object detection and segmentation?", rubric_hint: "One label per image vs boxes vs per-pixel masks, with use cases."}
+  - {id: cv-2, skill: cv, type: technical, difficulty: 2, text: "How does a detector like YOLO produce bounding boxes, and what is non-max suppression?", rubric_hint: "Grid predictions of boxes, class scores and confidence; NMS removes overlapping duplicates."}
+  - {id: cv-3, skill: cv, type: technical, difficulty: 3, text: "Your detector works in simulation but fails on real camera images. How do you close the gap?", rubric_hint: "Domain gap; real data, augmentation, domain randomisation, fine-tuning, evaluation on real images."}
 
-  - {id: llm-1, skill: llm, type: technical, difficulty: 1, text: "What is retrieval-augmented generation and what problem does it solve?"}
-  - {id: llm-2, skill: llm, type: technical, difficulty: 2, text: "How would you evaluate whether an LLM application is giving good answers?"}
-  - {id: llm-3, skill: llm, type: technical, difficulty: 3, text: "When would you fine-tune a model instead of using RAG or better prompts? What are the risks?"}
+  - {id: llm-1, skill: llm, type: technical, difficulty: 1, text: "What is retrieval-augmented generation and what problem does it solve?", rubric_hint: "Retrieves relevant documents and adds them to the prompt; fresher, grounded and citable answers."}
+  - {id: llm-2, skill: llm, type: technical, difficulty: 2, text: "How would you evaluate whether an LLM application is giving good answers?", rubric_hint: "Test sets, human or LLM-as-judge ratings, groundedness checks, user feedback, regression tests."}
+  - {id: llm-3, skill: llm, type: technical, difficulty: 3, text: "When would you fine-tune a model instead of using RAG or better prompts? What are the risks?", rubric_hint: "Fine-tune for style or format and narrow tasks; RAG for knowledge; cost, data, forgetting, evaluation."}
 
-  - {id: da-1, skill: data_analysis, type: technical, difficulty: 1, text: "How would you handle missing values in a dataset?"}
-  - {id: da-2, skill: data_analysis, type: technical, difficulty: 2, text: "A metric dropped 20% last week. How do you find out why?"}
+  - {id: da-1, skill: data_analysis, type: technical, difficulty: 1, text: "How would you handle missing values in a dataset?", rubric_hint: "Understand why values are missing; drop, impute or flag, and the effect on the analysis."}
+  - {id: da-2, skill: data_analysis, type: technical, difficulty: 2, text: "A metric dropped 20% last week. How do you find out why?", rubric_hint: "Check data quality first, segment by dimension, check releases and external events, find the driver."}
 
-  - {id: mlops-1, skill: mlops, type: technical, difficulty: 2, text: "How would you deploy a trained model and know when it starts performing worse?"}
-  - {id: mlops-2, skill: mlops, type: technical, difficulty: 3, text: "Design a pipeline that retrains and safely releases a model every week."}
+  - {id: mlops-1, skill: mlops, type: technical, difficulty: 2, text: "How would you deploy a trained model and know when it starts performing worse?", rubric_hint: "Serving behind an API, logging inputs and predictions, monitoring metrics and drift, alerts."}
+  - {id: mlops-2, skill: mlops, type: technical, difficulty: 3, text: "Design a pipeline that retrains and safely releases a model every week.", rubric_hint: "Data validation, training, evaluation against the current model, staged rollout, rollback."}
 
-  - {id: go-1, skill: go, type: technical, difficulty: 2, text: "How do goroutines and channels work, and how are they different from threads?"}
-  - {id: cs-1, skill: csharp, type: technical, difficulty: 2, text: "Explain async and await in C# and a common mistake people make with them."}
+  - {id: go-1, skill: go, type: technical, difficulty: 2, text: "How do goroutines and channels work, and how are they different from threads?", rubric_hint: "Lightweight goroutines scheduled by the runtime, channels for communication, compared with OS threads."}
+  - {id: cs-1, skill: csharp, type: technical, difficulty: 2, text: "Explain async and await in C# and a common mistake people make with them.", rubric_hint: "Non-blocking waits on tasks; async void, .Result deadlocks, ConfigureAwait."}

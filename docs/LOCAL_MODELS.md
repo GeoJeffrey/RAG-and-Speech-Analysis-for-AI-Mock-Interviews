@@ -26,6 +26,11 @@ the local `.env` puts every language-model job on `qwen2.5:1.5b`. One model for 
 means Ollama never swaps models in and out of the 6 GB GPU. `qwen3:4b` is on disk but unused:
 it writes its reasoning before every reply, which is too slow for a live turn.
 
+The `all-minilm` embedding model returns 384 dimensions, while `config/models.yaml` (and the
+Postgres vector column) expect 768; the development laptop sets 384 in a local, untracked
+copy of the model config (`MODELS_CONFIG`). The setup profiles (`scripts/setup --profile
+cpu|gpu6`) use `nomic-embed-text` instead, which matches the default 768 dimensions.
+
 ## 2. Language-model calls
 
 49 calls in the interview, all successful, cost $0.00.

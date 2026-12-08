@@ -46,13 +46,14 @@ PROFILES: dict[str, dict[str, str]] = {
     # No GPU: the smallest tested model for every language job, small Whisper models on the CPU.
     "cpu": {
         "LLM_CHAT_MODEL": "ollama/qwen2.5:1.5b", "LLM_QGEN_MODEL": "ollama/qwen2.5:1.5b",
-        "LLM_JUDGE_MODEL": "ollama/qwen2.5:1.5b", "LLM_EMBED_MODEL": "ollama/all-minilm",
+        "LLM_JUDGE_MODEL": "ollama/qwen2.5:1.5b", "LLM_EMBED_MODEL": "ollama/nomic-embed-text",
         "WHISPER_MODEL": "base.en", "WHISPER_PARTIAL_MODEL": "tiny.en", "WHISPER_DEVICE": "cpu",
     },
-    # A 6 GB NVIDIA laptop GPU: the setup measured in docs/LOCAL_MODELS.md.
+    # A 6 GB NVIDIA laptop GPU: the language model measured in docs/LOCAL_MODELS.md. Embeddings use
+    # nomic-embed-text, whose 768 dimensions match config/models.yaml and the database column.
     "gpu6": {
         "LLM_CHAT_MODEL": "ollama/qwen2.5:1.5b", "LLM_QGEN_MODEL": "ollama/qwen2.5:1.5b",
-        "LLM_JUDGE_MODEL": "ollama/qwen2.5:1.5b", "LLM_EMBED_MODEL": "ollama/all-minilm",
+        "LLM_JUDGE_MODEL": "ollama/qwen2.5:1.5b", "LLM_EMBED_MODEL": "ollama/nomic-embed-text",
     },
     # No Ollama: Groq for every language job (GROQ_API_KEY in .env); retrieval falls back to
     # keyword search because Groq has no embedding model (as on the hosted demo).

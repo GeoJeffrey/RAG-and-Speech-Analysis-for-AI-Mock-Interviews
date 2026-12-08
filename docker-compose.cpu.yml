@@ -9,13 +9,13 @@ services:
       - OLLAMA_HOST=ollama:11434
       - CHAT_MODEL_TAG=qwen2.5:1.5b
       - JUDGE_MODEL_TAG=qwen2.5:1.5b
-      - EMBED_MODEL_TAG=all-minilm
+      - EMBED_MODEL_TAG=nomic-embed-text
   api:
     environment:
       LLM_CHAT_MODEL: ollama/qwen2.5:1.5b
       LLM_QGEN_MODEL: ollama/qwen2.5:1.5b
       LLM_JUDGE_MODEL: ollama/qwen2.5:1.5b
-      LLM_EMBED_MODEL: ollama/all-minilm
+      LLM_EMBED_MODEL: ollama/nomic-embed-text
       WHISPER_MODEL: base.en
       WHISPER_DEVICE: cpu
   worker:
@@ -23,6 +23,6 @@ services:
       LLM_CHAT_MODEL: ollama/qwen2.5:1.5b
       LLM_QGEN_MODEL: ollama/qwen2.5:1.5b
       LLM_JUDGE_MODEL: ollama/qwen2.5:1.5b
-      LLM_EMBED_MODEL: ollama/all-minilm
+      LLM_EMBED_MODEL: ollama/nomic-embed-text
       WHISPER_MODEL: base.en
       WHISPER_DEVICE: cpu

@@ -75,8 +75,8 @@ else `cpu`. A profile writes model choices into `.env` only; `config/models.yaml
 
 | Profile | For | Models | Needs |
 |---|---|---|---|
-| `cpu` | any computer without an NVIDIA GPU | `qwen2.5:1.5b` for every language job, `all-minilm` for search, Whisper `base.en` | 8 GB RAM or more; about 1 GB for the models; replies are slower than on a GPU (not measured) |
-| `gpu6` | a 6 GB NVIDIA laptop GPU | the same models on the GPU, Whisper `small` on the CPU | the setup measured in [docs/LOCAL_MODELS.md](docs/LOCAL_MODELS.md): RTX 3060 6 GB, 16 GB RAM |
+| `cpu` | any computer without an NVIDIA GPU | `qwen2.5:1.5b` for every language job, `nomic-embed-text` for search, Whisper `base.en` | 8 GB RAM or more; about 1.3 GB for the models; replies are slower than on a GPU (not measured) |
+| `gpu6` | a 6 GB NVIDIA laptop GPU | the same models on the GPU, Whisper `small` on the CPU | an RTX 3060 6 GB with 16 GB RAM, as measured in [docs/LOCAL_MODELS.md](docs/LOCAL_MODELS.md) |
 | `api` | no Ollama at all | Groq `gpt-oss-20b` (interviewer) and `gpt-oss-120b` (scoring); keyword search instead of embeddings | `GROQ_API_KEY` in `.env` and internet access |
 
 Without a profile, `config/models.yaml` asks for `qwen3.5:4b` and `qwen3.5:9b`, which need

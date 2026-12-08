@@ -108,7 +108,9 @@ def matches(got: Any, expected: Any, compare: str = "exact") -> bool:
 def _docker_cmd(language: str, mount: Path, name: str) -> list[str]:
     inner = {"python": ["python", "-I", "/sandbox/harness"],
              "javascript": ["node", f"--max-old-space-size={MEMORY_MB - 32}", "/sandbox/harness"]}[language]
-    return ["docker", "run", "--rm", "-i", "--name", name,
+    # --init: tini is PID 1. Without it `timeout` would be PID 1, and the kernel ignores a SIGKILL
+    # sent to PID 1 from inside its own container, so an infinite loop would outlive the 5 s.
+    return ["docker", "run", "--rm", "-i", "--init", "--name", name,
             "--network", "none", "--memory", f"{MEMORY_MB}m", "--memory-swap", f"{MEMORY_MB}m",
             "--cpus", "0.5", "--pids-limit", "64", "--read-only", "--tmpfs", "/tmp:rw,size=16m,noexec",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "65534:65534",

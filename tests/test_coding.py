@@ -142,7 +142,7 @@ def test_expected_outputs_never_enter_the_sandbox(monkeypatch):
 
 def test_docker_command_has_every_limit():
     cmd = " ".join(sandbox._docker_cmd("python", Path("/tmp/x"), "c1"))
-    for flag in ("--network none", "--memory 128m", "--memory-swap 128m", "--cpus", "--pids-limit", "--read-only",
+    for flag in ("--init", "--network none", "--memory 128m", "--memory-swap 128m", "--cpus", "--pids-limit", "--read-only",
                  "--cap-drop ALL", "no-new-privileges", "--user 65534:65534", ":/sandbox:ro", "timeout -s KILL 5"):
         assert flag in cmd
 

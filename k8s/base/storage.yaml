@@ -1,0 +1,10 @@
+# Private files (uploaded documents, answer recordings), shared by the API and the workers.
+# ReadWriteOnce is enough on a single-node cluster (kind), where every pod runs on the same node.
+# On a multi-node cluster use a ReadWriteMany class (NFS, EFS, Azure Files) or object storage.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: storage
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}

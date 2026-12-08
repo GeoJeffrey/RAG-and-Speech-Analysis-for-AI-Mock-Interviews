@@ -27,20 +27,11 @@ What it would take:
    to the final transcript with `eval/speech_wer.py` on held-out speakers.
 3. Switch only if word error rate drops without slowing the final transcript.
 
-## Kubernetes with autoscaling
+## Kubernetes with autoscaling (built)
 
-The app runs today as one Docker Compose stack (`docker-compose.yml`: Postgres with pgvector,
-Redis, Ollama, the API, the arq worker and the web app), which is enough for a laptop or one
-server. Kubernetes would let each part scale on its own: the API and the web app are
-stateless and could run as Deployments behind an Ingress, scaled by a HorizontalPodAutoscaler
-on CPU or request rate; the arq worker, which scores answers and builds reports, could scale
-on the length of its Redis queue with KEDA, since scoring is where load builds up after a
-busy hour of interviews. Postgres would move to a managed service (or a StatefulSet with
-backups), uploads from the local `STORAGE_DIR` to object storage, and local models to a GPU
-node pool with Ollama or vLLM, scaled separately from the cheap CPU pods. Before that is worth
-doing, the two pieces of in-process state have to go: the rate limiter (next section) and the
-live session's in-memory audio buffer, which would need sticky WebSocket routing or a shared
-store.
+Built for a local kind cluster: see `docs/KUBERNETES.md` (manifests in `k8s/`, autoscalers
+for the API and workers on CPU, deployed for real in CI). Still open: scaling workers on queue
+length (KEDA), shared storage for a multi-node cluster, and a managed database.
 
 ## Redis rate limiting, load tests with k6, Prometheus and Grafana
 

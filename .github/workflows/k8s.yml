@@ -1,0 +1,90 @@
+name: Kubernetes
+
+# Deploys the whole app to a real kind cluster on the runner: builds both images, installs
+# ingress-nginx and metrics-server, applies k8s/base, waits for every rollout and calls the
+# API and the web app through the ingress. Runs when the manifests or images change.
+on:
+  push:
+    paths: ["k8s/**", "apps/api/Dockerfile", "apps/web/Dockerfile", ".dockerignore", ".github/workflows/k8s.yml"]
+  pull_request:
+    paths: ["k8s/**", "apps/api/Dockerfile", "apps/web/Dockerfile", ".dockerignore", ".github/workflows/k8s.yml"]
+  workflow_dispatch:
+
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate the manifests (kubeconform, strict)
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          kubectl kustomize k8s/base > rendered.yaml
+          ./kubeconform -strict -summary -kubernetes-version 1.31.0 rendered.yaml k8s/secret.template.yaml
+
+      - name: Create the kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: interview
+          config: k8s/kind-config.yaml
+
+      - name: Build and load the images
+        run: |
+          docker build -f apps/api/Dockerfile -t interview-api:local .
+          docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_API_URL=http://api.localhost -t interview-web:local .
+          kind load docker-image interview-api:local interview-web:local --name interview
+
+      - name: Server-side dry run
+        run: |
+          kubectl apply -f k8s/base/namespace.yaml
+          kubectl apply --dry-run=server -k k8s/base
+
+      - name: Install ingress-nginx and metrics-server
+        run: |
+          kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.12.1/deploy/static/provider/kind/deploy.yaml
+          kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.7.2/components.yaml
+          kubectl -n kube-system patch deployment metrics-server --type=json \
+            -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+          kubectl wait -n ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=300s
+
+      - name: Secret (random values; no model key needed to start)
+        run: |
+          PG=$(openssl rand -hex 16)
+          kubectl -n interview create secret generic interview-secrets \
+            --from-literal=JWT_SECRET=$(openssl rand -hex 32) \
+            --from-literal=POSTGRES_PASSWORD=$PG \
+            --from-literal=DATABASE_URL=postgresql+asyncpg://interview:$PG@postgres:5432/interview \
+            --from-literal=GROQ_API_KEY=not-set-in-ci
+
+      - name: Deploy and wait
+        run: |
+          kubectl apply -k k8s/base
+          for d in statefulset/postgres deployment/redis deployment/api deployment/worker deployment/web; do
+            kubectl -n interview rollout status $d --timeout=600s
+          done
+
+      - name: Call the app through the ingress
+        run: |
+          for i in $(seq 1 30); do curl -fsS -H "Host: api.localhost" http://127.0.0.1/health && break; sleep 3; done
+          curl -fsS -H "Host: api.localhost" http://127.0.0.1/health | grep -q '"ok"'
+          curl -fsS -H "Host: app.localhost" http://127.0.0.1/ -o /dev/null -w "web: HTTP %{http_code}\n"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: api.localhost" -H "Content-Type: application/json" \
+            -d '{"email":"k8s@example.com","password":"password123","consent":true}' http://127.0.0.1/auth/register)
+          echo "register: HTTP $code"; test "$code" = "201"
+          kubectl -n interview get pods,hpa
+
+      - name: Autoscalers read CPU metrics
+        run: |
+          for i in $(seq 1 40); do
+            kubectl -n interview get hpa api -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}' | grep -q '[0-9]' && break
+            sleep 6
+          done
+          kubectl -n interview get hpa
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl -n interview get all,pvc,ingress,hpa
+          kubectl -n interview describe pods | tail -200
+          for d in api worker web; do kubectl -n interview logs deploy/$d --all-containers --tail=80 || true; done

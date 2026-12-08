@@ -1,0 +1,21 @@
+# Settings that are not secret. Secrets (JWT, database password, Groq key) are in the
+# interview-secrets Secret: see secret.template.yaml, or let kind-up.ps1 create it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: interview-config
+data:
+  ENVIRONMENT: production
+  REDIS_URL: redis://redis:6379
+  STORAGE_DIR: /srv/storage
+  CORS_ORIGINS: http://app.localhost
+  # No Ollama in the cluster: every model role uses Groq. Groq has no embedding models, so
+  # retrieval falls back to keyword search (BM25), as on the Render demo.
+  LLM_CHAT_MODEL: groq/openai/gpt-oss-20b
+  LLM_QGEN_MODEL: groq/openai/gpt-oss-20b
+  LLM_JUDGE_MODEL: groq/openai/gpt-oss-120b
+  WHISPER_MODEL: base.en
+  WORKER_MAX_JOBS: "2"
+  # Optional features stay off, as everywhere else.
+  CODING_ROUND: "0"
+  VOICE_EMOTION: "0"

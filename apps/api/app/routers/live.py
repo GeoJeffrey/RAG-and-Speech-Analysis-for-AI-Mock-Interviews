@@ -53,7 +53,7 @@ from ..db import SessionLocal
 from ..jobs import enqueue
 from ..models import InterviewSession, Turn, User
 from ..security import decode_token, limiter
-from ..services import interview
+from ..services import emotion, interview
 from ..services.speech import DIDNT_CATCH, heard_nothing, session_hotwords, transcribe_answer
 from ..services.tracing import attributed
 from ..services.storage import storage
@@ -306,6 +306,7 @@ class LiveInterview:
                      spoken.transcribe_ms if spoken else "-", first_say_ms, _ms_since(started))
 
         await enqueue("score_turn", result["answered_turn_id"])
+        await emotion.after_answer(result["answered_turn_id"])   # no-op unless VOICE_EMOTION=1
         if result["done"]:
             await enqueue("build_report", self.session_id)
             await self.done()

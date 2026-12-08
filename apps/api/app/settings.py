@@ -59,6 +59,10 @@ class Settings(BaseSettings):
     coding_round: bool = False
     coding_runs_per_minute: int = 20
 
+    # Voice emotion estimate (core/speech/emotion.py, docs/VOICE_EMOTION.md): off by default. An experimental
+    # signal on the report, never a score. EMOTION_MODEL_DIR and EMOTION_THREADS are read by core/speech/emotion.py.
+    voice_emotion: bool = False
+
     # Rate limits (per user, per minute) for endpoints that call models
     llm_rate_per_minute: int = 30
     auth_rate_per_minute: int = 10

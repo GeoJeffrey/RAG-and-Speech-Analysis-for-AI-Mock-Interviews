@@ -14,6 +14,7 @@ from fastapi import BackgroundTasks
 
 from .db import SessionLocal
 from .services.coding import review_attempt
+from .services.emotion import estimate_turn
 from .services.ingest import ingest_document
 from .services.interview import build_report, score_turn
 from .services.retention import delete_old_audio
@@ -27,6 +28,7 @@ JOBS: dict[str, Callable[..., Awaitable[Any]]] = {
     "build_report": build_report,
     "delete_old_audio": delete_old_audio,
     "review_coding_attempt": review_attempt,      # coding round (CODING_ROUND=1)
+    "estimate_emotion": estimate_turn,            # voice emotion estimate (VOICE_EMOTION=1)
 }
 
 DAY_S = 24 * 60 * 60

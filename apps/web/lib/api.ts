@@ -180,6 +180,12 @@ export interface PracticePlan {
   intervals_days: number[];
 }
 
+export interface TurnEmotion {
+  seq: number; label: string; indicator: "calm" | "nervous" | "confident";
+  indicator_probs: Record<string, number>; probs: Record<string, number>; analysed_s: number;
+}
+export interface SessionEmotion { note: string; turns: TurnEmotion[] }
+
 export interface Progress {
   sessions: { id: string; at: string; overall: number | null; round_type: string }[];
   skills: { id: string; name: string; history: { at: string; mastery: number; sd: number }[] }[];
@@ -356,6 +362,10 @@ export const api = {
   report: (id: string) => request<Report>(`/sessions/${id}/report`),
   reportPdf: (id: string) => download(`/sessions/${id}/report.pdf`, "interview-report.pdf"),
   progress: () => request<Progress>("/progress"),
+  /** Voice emotion estimates (VOICE_EMOTION=1); null when the feature is switched off. */
+  async emotion(id: string): Promise<SessionEmotion | null> {
+    try { return await request<SessionEmotion>(`/sessions/${id}/emotion`); } catch { return null; }
+  },
 };
 
 /** Display names from data/skills.yaml (and rubric criteria); anything else is tidied up. */

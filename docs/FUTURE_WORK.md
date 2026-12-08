@@ -62,17 +62,12 @@ Built behind `CODING_ROUND=1`: see `docs/CODING_ROUND.md`. Still open: feed a so
 into the skill model as evidence for that skill, and review the candidate's spoken
 explanation of the code as well as the code.
 
-## Emotion from voice
+## Emotion from voice (built, experimental)
 
-The app measures how an answer was spoken (pace, pauses, fillers, pitch variation) but not
-the speaker's emotional state. Speech emotion recognition models (for example wav2vec 2.0 or
-HuBERT fine-tuned on acted emotion datasets) could estimate nervousness or confidence from
-the audio, but they are trained mostly on actors and Western English, are unreliable for
-Indian English and spontaneous speech, and their labels are easy to over-interpret. If added,
-it should be optional and opt-in, shown to the candidate only as a coaching hint ("you
-sounded rushed in the first minute") rather than a score, never passed to the judge, and
-checked first against participants' own ratings of how they felt; the fairness check in
-`eval/fairness.py` would need an audio counterpart to show it treats accents alike.
+Built behind `VOICE_EMOTION=1` as an experimental signal on the report, never a score: see
+`docs/VOICE_EMOTION.md`. Still open: collect participants' own ratings of how they felt and
+run `eval/emotion_check.py` on them, and add an audio counterpart to `eval/fairness.py` to
+check the estimate treats accents alike.
 
 ## Other ideas
 

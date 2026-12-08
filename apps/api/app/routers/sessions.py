@@ -18,7 +18,7 @@ from ..models import InterviewSession, ModelCall, Turn, TurnScore, TurnSignals, 
 from ..settings import get_settings
 from ..schemas import AnswerIn, AnswerOut, SessionCreateIn, SessionStartOut, SessionSummary, TurnOut
 from ..security import current_user, llm_rate_limit
-from ..services import interview, study
+from ..services import emotion, interview, study
 from ..services import tracing
 from ..services.llm import get_llm
 from ..services.report_pdf import build_report_pdf
@@ -78,6 +78,7 @@ async def create_session(body: SessionCreateIn, user: User = Depends(llm_rate_li
 
 async def _after_answer(result: dict, session: InterviewSession, background: BackgroundTasks) -> AnswerOut:
     await enqueue("score_turn", result["answered_turn_id"], background=background)
+    await emotion.after_answer(result["answered_turn_id"], background)   # no-op unless VOICE_EMOTION=1
     if result["done"]:
         await enqueue("build_report", session.id, background=background)
     nxt = result["next_turn"]

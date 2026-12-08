@@ -278,3 +278,17 @@ class CodingAttempt(Base):
     elapsed_s: Mapped[int | None] = mapped_column(Integer)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TurnEmotion(Base):
+    """Voice emotion estimate of one spoken answer (VOICE_EMOTION=1; services/emotion.py).
+    An experimental signal shown on the report, never a score: nothing reads it for scoring or research."""
+    __tablename__ = "turn_emotions"
+    turn_id: Mapped[int] = mapped_column(ForeignKey("turns.id", ondelete="CASCADE"), primary_key=True)
+    label: Mapped[str] = mapped_column(String(20))           # dominant emotion
+    indicator: Mapped[str] = mapped_column(String(20))       # calm | nervous | confident
+    probs: Mapped[dict[str, float] | None] = mapped_column(JSON)
+    indicator_probs: Mapped[dict[str, float] | None] = mapped_column(JSON)
+    analysed_s: Mapped[float | None] = mapped_column(Float)
+    model: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

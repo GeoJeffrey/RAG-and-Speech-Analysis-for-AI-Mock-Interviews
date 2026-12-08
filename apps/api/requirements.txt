@@ -1,14 +1,14 @@
 # Pinned versions for Python 3.12-3.14 (numpy 2.5 and librosa 1.0 need 3.12). Dependabot proposes updates (.github/dependabot.yml).
 
 # API + core
-fastapi==0.165.1
+fastapi==0.165.2
 uvicorn[standard]==0.55.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
 python-dotenv==1.2.4
 email-validator==2.4.0
 python-multipart==0.0.34
-sqlalchemy[asyncio]==2.1.9
+sqlalchemy[asyncio]==2.1.10
 aiosqlite==0.22.1
 asyncpg==0.32.0
 pgvector==0.5.1

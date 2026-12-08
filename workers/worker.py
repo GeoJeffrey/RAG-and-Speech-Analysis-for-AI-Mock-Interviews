@@ -41,7 +41,22 @@ async def delete_old_audio(ctx: dict[str, Any]) -> None:
     await run_job("delete_old_audio")
 
 
+async def startup(ctx: dict[str, Any]) -> None:
+    """With METRICS_ENABLED=1, serve this worker's model-call metrics for Prometheus
+    on WORKER_METRICS_PORT (default 9101): the judge runs here, not in the API."""
+    from app.settings import get_settings
+
+    if get_settings().metrics_enabled:
+        from prometheus_client import start_http_server
+
+        from app.services import metrics
+
+        metrics.enable()
+        start_http_server(int(os.getenv("WORKER_METRICS_PORT", "9101")), registry=metrics.REGISTRY)
+
+
 class WorkerSettings:
+    on_startup = startup
     functions = [ingest_document, score_turn, build_report, review_coding_attempt, estimate_emotion]
     # Daily at 03:00 (worker time). With several workers, arq's cron job id
     # makes sure only one of them runs each day's clean-up.

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +17,19 @@ router = APIRouter(tags=["system"])
 async def health(db: AsyncSession = Depends(get_db)) -> dict:
     await db.execute(text("SELECT 1"))
     return {"status": "ok"}
+
+
+@router.get("/metrics", include_in_schema=False)
+async def prometheus_metrics(db: AsyncSession = Depends(get_db)) -> Response:
+    """Prometheus metrics (METRICS_ENABLED=1). Keep it off the public internet: scrape it inside
+    the cluster or network (docs/SCALING.md)."""
+    from ..services import metrics
+    from ..settings import get_settings
+
+    if not metrics.ENABLED:
+        raise HTTPException(404, "Metrics are switched off (METRICS_ENABLED=0).")
+    await metrics.refresh_gauges(db, get_settings().redis_url)
+    return Response(metrics.render(), media_type=metrics.CONTENT_TYPE)
 
 
 @router.get("/models")

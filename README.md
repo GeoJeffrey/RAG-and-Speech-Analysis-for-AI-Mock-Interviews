@@ -115,6 +115,12 @@ Each is switched on with one environment variable and changes nothing while it i
   half a CPU, 5 s, read-only, non-root) or, without Docker, a limited local process (the page
   says so). Then the interviewer model reviews approach, complexity and edge cases and asks
   one follow-up; the coding score is stored on its own, apart from the interview scores.
+- **Rate limiting and metrics** (`RATE_LIMIT_REDIS=1`, `METRICS_ENABLED=1`, `docs/SCALING.md`).
+  A token-bucket limiter per IP and per user (Redis Lua script, in-memory fallback) answers
+  429 with `Retry-After`; `/metrics` exports request, latency, error, model-call and queue
+  metrics for Prometheus; `docker-compose.observability.yml` adds Prometheus and a provisioned
+  Grafana dashboard. `load/k6_interview.js` runs up to 50 concurrent interviews against the
+  fake model (results in `load/results/k6_report.md`).
 - **Kubernetes** (`k8s/`, `docs/KUBERNETES.md`). Manifests for the API, workers, web,
   Postgres with pgvector, Redis, an ingress and autoscalers (API and workers, 1-5 pods on
   CPU). `k8s\kind-up.ps1` runs it all on a local kind cluster; CI deploys it to kind on every
@@ -302,7 +308,7 @@ python -m eval.question_relevance report eval/gold/questions_r1.csv eval/gold/qu
 - [ ] Gold set of human-rated answers; experiments; user study
 - [x] Coding round behind `CODING_ROUND=1` (sandboxed tests, AI review, separate coding score)
 - [x] Voice tone estimate behind `VOICE_EMOTION=1` (experimental, not a score)
-- [ ] Load test (k6) and observability (Langfuse, Prometheus)
+- [x] Load test (k6), rate limiting, Prometheus metrics and a Grafana dashboard (off by default)
 
 ## License
 

@@ -63,6 +63,17 @@ class Settings(BaseSettings):
     # signal on the report, never a score. EMOTION_MODEL_DIR and EMOTION_THREADS are read by core/speech/emotion.py.
     voice_emotion: bool = False
 
+    # Whole-API token-bucket rate limiting (services/ratelimit.py, docs/SCALING.md): off by default.
+    # Buckets live in Redis when REDIS_URL is set, else in memory. Every request takes one token per
+    # client IP and one per signed-in user; the burst is the bucket size.
+    rate_limit_redis: bool = False
+    rate_limit_user_per_minute: float = 120
+    rate_limit_user_burst: int = 40
+    rate_limit_ip_per_minute: float = 300
+    rate_limit_ip_burst: int = 100
+    # Prometheus metrics at GET /metrics (services/metrics.py): off by default.
+    metrics_enabled: bool = False
+
     # Rate limits (per user, per minute) for endpoints that call models
     llm_rate_per_minute: int = 30
     auth_rate_per_minute: int = 10

@@ -1,0 +1,235 @@
+﻿# HELP http_requests_total HTTP requests
+# TYPE http_requests_total counter
+http_requests_total{method="GET",route="/health",status="200"} 1.0
+http_requests_total{method="POST",route="/auth/register",status="201"} 126.0
+http_requests_total{method="POST",route="/documents/text",status="201"} 245.0
+http_requests_total{method="GET",route="/documents/{document_id}",status="200"} 308.0
+http_requests_total{method="POST",route="/sessions",status="201"} 115.0
+http_requests_total{method="POST",route="/sessions/{session_id}/answer",status="200"} 375.0
+http_requests_total{method="POST",route="/auth/register",status="500"} 7.0
+http_requests_total{method="POST",route="/sessions/{session_id}/answer",status="500"} 27.0
+http_requests_total{method="GET",route="/sessions/{session_id}/report",status="200"} 687.0
+http_requests_total{method="POST",route="/sessions",status="500"} 3.0
+http_requests_total{method="POST",route="/documents/text",status="500"} 5.0
+# HELP http_requests_created HTTP requests
+# TYPE http_requests_created gauge
+http_requests_created{method="GET",route="/health",status="200"} 1.7967397600868895e+09
+http_requests_created{method="POST",route="/auth/register",status="201"} 1.7967397616519318e+09
+http_requests_created{method="POST",route="/documents/text",status="201"} 1.796739761763402e+09
+http_requests_created{method="GET",route="/documents/{document_id}",status="200"} 1.7967397624050076e+09
+http_requests_created{method="POST",route="/sessions",status="201"} 1.7967397636609764e+09
+http_requests_created{method="POST",route="/sessions/{session_id}/answer",status="200"} 1.7967397652687259e+09
+http_requests_created{method="POST",route="/auth/register",status="500"} 1.7967397669977546e+09
+http_requests_created{method="POST",route="/sessions/{session_id}/answer",status="500"} 1.7967397754002862e+09
+http_requests_created{method="GET",route="/sessions/{session_id}/report",status="200"} 1.796739775471929e+09
+http_requests_created{method="POST",route="/sessions",status="500"} 1.7967397787383933e+09
+http_requests_created{method="POST",route="/documents/text",status="500"} 1.7967397952736778e+09
+# HELP http_request_duration_seconds HTTP request latency
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{le="0.01",method="GET",route="/health"} 0.0
+http_request_duration_seconds_bucket{le="0.025",method="GET",route="/health"} 1.0
+http_request_duration_seconds_bucket{le="0.05",method="GET",route="/health"} 1.0
+http_request_duration_seconds_bucket{le="0.1",method="GET",route="/health"} 1.0
+http_request_duration_seconds_bucket{le="0.25",method="GET",route="/health"} 1.0
+http_request_duration_seconds_bucket{le="0.5",method="GET",route="/health"} 1.0
+http_request_duration_seconds_bucket{le="1.0",method="GET",route="/health"} 1.0
+http_request_duration_seconds_bucket{le="2.5",method="GET",route="/health"} 1.0
+http_request_duration_seconds_bucket{le="5.0",method="GET",route="/health"} 1.0
+http_request_duration_seconds_bucket{le="10.0",method="GET",route="/health"} 1.0
+http_request_duration_seconds_bucket{le="30.0",method="GET",route="/health"} 1.0
+http_request_duration_seconds_bucket{le="+Inf",method="GET",route="/health"} 1.0
+http_request_duration_seconds_count{method="GET",route="/health"} 1.0
+http_request_duration_seconds_sum{method="GET",route="/health"} 0.012597399996593595
+http_request_duration_seconds_bucket{le="0.01",method="POST",route="/auth/register"} 0.0
+http_request_duration_seconds_bucket{le="0.025",method="POST",route="/auth/register"} 0.0
+http_request_duration_seconds_bucket{le="0.05",method="POST",route="/auth/register"} 0.0
+http_request_duration_seconds_bucket{le="0.1",method="POST",route="/auth/register"} 0.0
+http_request_duration_seconds_bucket{le="0.25",method="POST",route="/auth/register"} 3.0
+http_request_duration_seconds_bucket{le="0.5",method="POST",route="/auth/register"} 14.0
+http_request_duration_seconds_bucket{le="1.0",method="POST",route="/auth/register"} 19.0
+http_request_duration_seconds_bucket{le="2.5",method="POST",route="/auth/register"} 42.0
+http_request_duration_seconds_bucket{le="5.0",method="POST",route="/auth/register"} 87.0
+http_request_duration_seconds_bucket{le="10.0",method="POST",route="/auth/register"} 125.0
+http_request_duration_seconds_bucket{le="30.0",method="POST",route="/auth/register"} 132.0
+http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/auth/register"} 133.0
+http_request_duration_seconds_count{method="POST",route="/auth/register"} 133.0
+http_request_duration_seconds_sum{method="POST",route="/auth/register"} 600.7407815999759
+http_request_duration_seconds_bucket{le="0.01",method="POST",route="/documents/text"} 0.0
+http_request_duration_seconds_bucket{le="0.025",method="POST",route="/documents/text"} 2.0
+http_request_duration_seconds_bucket{le="0.05",method="POST",route="/documents/text"} 8.0
+http_request_duration_seconds_bucket{le="0.1",method="POST",route="/documents/text"} 13.0
+http_request_duration_seconds_bucket{le="0.25",method="POST",route="/documents/text"} 25.0
+http_request_duration_seconds_bucket{le="0.5",method="POST",route="/documents/text"} 40.0
+http_request_duration_seconds_bucket{le="1.0",method="POST",route="/documents/text"} 71.0
+http_request_duration_seconds_bucket{le="2.5",method="POST",route="/documents/text"} 131.0
+http_request_duration_seconds_bucket{le="5.0",method="POST",route="/documents/text"} 203.0
+http_request_duration_seconds_bucket{le="10.0",method="POST",route="/documents/text"} 237.0
+http_request_duration_seconds_bucket{le="30.0",method="POST",route="/documents/text"} 250.0
+http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/documents/text"} 250.0
+http_request_duration_seconds_count{method="POST",route="/documents/text"} 250.0
+http_request_duration_seconds_sum{method="POST",route="/documents/text"} 809.2534680999306
+http_request_duration_seconds_bucket{le="0.01",method="GET",route="/documents/{document_id}"} 0.0
+http_request_duration_seconds_bucket{le="0.025",method="GET",route="/documents/{document_id}"} 8.0
+http_request_duration_seconds_bucket{le="0.05",method="GET",route="/documents/{document_id}"} 24.0
+http_request_duration_seconds_bucket{le="0.1",method="GET",route="/documents/{document_id}"} 55.0
+http_request_duration_seconds_bucket{le="0.25",method="GET",route="/documents/{document_id}"} 87.0
+http_request_duration_seconds_bucket{le="0.5",method="GET",route="/documents/{document_id}"} 111.0
+http_request_duration_seconds_bucket{le="1.0",method="GET",route="/documents/{document_id}"} 138.0
+http_request_duration_seconds_bucket{le="2.5",method="GET",route="/documents/{document_id}"} 172.0
+http_request_duration_seconds_bucket{le="5.0",method="GET",route="/documents/{document_id}"} 290.0
+http_request_duration_seconds_bucket{le="10.0",method="GET",route="/documents/{document_id}"} 303.0
+http_request_duration_seconds_bucket{le="30.0",method="GET",route="/documents/{document_id}"} 308.0
+http_request_duration_seconds_bucket{le="+Inf",method="GET",route="/documents/{document_id}"} 308.0
+http_request_duration_seconds_count{method="GET",route="/documents/{document_id}"} 308.0
+http_request_duration_seconds_sum{method="GET",route="/documents/{document_id}"} 655.4554529000379
+http_request_duration_seconds_bucket{le="0.01",method="POST",route="/sessions"} 0.0
+http_request_duration_seconds_bucket{le="0.025",method="POST",route="/sessions"} 0.0
+http_request_duration_seconds_bucket{le="0.05",method="POST",route="/sessions"} 0.0
+http_request_duration_seconds_bucket{le="0.1",method="POST",route="/sessions"} 0.0
+http_request_duration_seconds_bucket{le="0.25",method="POST",route="/sessions"} 4.0
+http_request_duration_seconds_bucket{le="0.5",method="POST",route="/sessions"} 21.0
+http_request_duration_seconds_bucket{le="1.0",method="POST",route="/sessions"} 32.0
+http_request_duration_seconds_bucket{le="2.5",method="POST",route="/sessions"} 46.0
+http_request_duration_seconds_bucket{le="5.0",method="POST",route="/sessions"} 94.0
+http_request_duration_seconds_bucket{le="10.0",method="POST",route="/sessions"} 115.0
+http_request_duration_seconds_bucket{le="30.0",method="POST",route="/sessions"} 118.0
+http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/sessions"} 118.0
+http_request_duration_seconds_count{method="POST",route="/sessions"} 118.0
+http_request_duration_seconds_sum{method="POST",route="/sessions"} 384.38455660004547
+http_request_duration_seconds_bucket{le="0.01",method="POST",route="/sessions/{session_id}/answer"} 0.0
+http_request_duration_seconds_bucket{le="0.025",method="POST",route="/sessions/{session_id}/answer"} 0.0
+http_request_duration_seconds_bucket{le="0.05",method="POST",route="/sessions/{session_id}/answer"} 0.0
+http_request_duration_seconds_bucket{le="0.1",method="POST",route="/sessions/{session_id}/answer"} 0.0
+http_request_duration_seconds_bucket{le="0.25",method="POST",route="/sessions/{session_id}/answer"} 10.0
+http_request_duration_seconds_bucket{le="0.5",method="POST",route="/sessions/{session_id}/answer"} 42.0
+http_request_duration_seconds_bucket{le="1.0",method="POST",route="/sessions/{session_id}/answer"} 78.0
+http_request_duration_seconds_bucket{le="2.5",method="POST",route="/sessions/{session_id}/answer"} 126.0
+http_request_duration_seconds_bucket{le="5.0",method="POST",route="/sessions/{session_id}/answer"} 207.0
+http_request_duration_seconds_bucket{le="10.0",method="POST",route="/sessions/{session_id}/answer"} 281.0
+http_request_duration_seconds_bucket{le="30.0",method="POST",route="/sessions/{session_id}/answer"} 391.0
+http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/sessions/{session_id}/answer"} 402.0
+http_request_duration_seconds_count{method="POST",route="/sessions/{session_id}/answer"} 402.0
+http_request_duration_seconds_sum{method="POST",route="/sessions/{session_id}/answer"} 3147.02260770007
+http_request_duration_seconds_bucket{le="0.01",method="GET",route="/sessions/{session_id}/report"} 4.0
+http_request_duration_seconds_bucket{le="0.025",method="GET",route="/sessions/{session_id}/report"} 70.0
+http_request_duration_seconds_bucket{le="0.05",method="GET",route="/sessions/{session_id}/report"} 148.0
+http_request_duration_seconds_bucket{le="0.1",method="GET",route="/sessions/{session_id}/report"} 204.0
+http_request_duration_seconds_bucket{le="0.25",method="GET",route="/sessions/{session_id}/report"} 328.0
+http_request_duration_seconds_bucket{le="0.5",method="GET",route="/sessions/{session_id}/report"} 416.0
+http_request_duration_seconds_bucket{le="1.0",method="GET",route="/sessions/{session_id}/report"} 470.0
+http_request_duration_seconds_bucket{le="2.5",method="GET",route="/sessions/{session_id}/report"} 549.0
+http_request_duration_seconds_bucket{le="5.0",method="GET",route="/sessions/{session_id}/report"} 612.0
+http_request_duration_seconds_bucket{le="10.0",method="GET",route="/sessions/{session_id}/report"} 665.0
+http_request_duration_seconds_bucket{le="30.0",method="GET",route="/sessions/{session_id}/report"} 687.0
+http_request_duration_seconds_bucket{le="+Inf",method="GET",route="/sessions/{session_id}/report"} 687.0
+http_request_duration_seconds_count{method="GET",route="/sessions/{session_id}/report"} 687.0
+http_request_duration_seconds_sum{method="GET",route="/sessions/{session_id}/report"} 1140.9214019999126
+# HELP http_request_duration_seconds_created HTTP request latency
+# TYPE http_request_duration_seconds_created gauge
+http_request_duration_seconds_created{method="GET",route="/health"} 1.7967397600869517e+09
+http_request_duration_seconds_created{method="POST",route="/auth/register"} 1.796739761652278e+09
+http_request_duration_seconds_created{method="POST",route="/documents/text"} 1.7967397617634528e+09
+http_request_duration_seconds_created{method="GET",route="/documents/{document_id}"} 1.7967397624050546e+09
+http_request_duration_seconds_created{method="POST",route="/sessions"} 1.7967397636610332e+09
+http_request_duration_seconds_created{method="POST",route="/sessions/{session_id}/answer"} 1.7967397652687721e+09
+http_request_duration_seconds_created{method="GET",route="/sessions/{session_id}/report"} 1.7967397754719892e+09
+# HELP http_errors_total 5xx answers and unhandled exceptions
+# TYPE http_errors_total counter
+http_errors_total{kind="exception",route="/auth/register"} 7.0
+http_errors_total{kind="exception",route="/sessions/{session_id}/answer"} 27.0
+http_errors_total{kind="exception",route="/sessions"} 3.0
+http_errors_total{kind="exception",route="/documents/text"} 5.0
+# HELP http_errors_created 5xx answers and unhandled exceptions
+# TYPE http_errors_created gauge
+http_errors_created{kind="exception",route="/auth/register"} 1.7967397669977176e+09
+http_errors_created{kind="exception",route="/sessions/{session_id}/answer"} 1.7967397754002373e+09
+http_errors_created{kind="exception",route="/sessions"} 1.796739778738361e+09
+http_errors_created{kind="exception",route="/documents/text"} 1.7967397952736435e+09
+# HELP rate_limited_total Requests refused by the rate limiter
+# TYPE rate_limited_total counter
+# HELP llm_request_duration_seconds Model-call latency
+# TYPE llm_request_duration_seconds histogram
+llm_request_duration_seconds_bucket{le="0.1",ok="true",provider="ollama",role="embed"} 1414.0
+llm_request_duration_seconds_bucket{le="0.25",ok="true",provider="ollama",role="embed"} 1434.0
+llm_request_duration_seconds_bucket{le="0.5",ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_bucket{le="1.0",ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_bucket{le="2.0",ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_bucket{le="4.0",ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_bucket{le="8.0",ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_bucket{le="15.0",ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_bucket{le="30.0",ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_bucket{le="60.0",ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_bucket{le="120.0",ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_bucket{le="+Inf",ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_count{ok="true",provider="ollama",role="embed"} 1435.0
+llm_request_duration_seconds_sum{ok="true",provider="ollama",role="embed"} 48.23299999999999
+llm_request_duration_seconds_bucket{le="0.1",ok="true",provider="ollama",role="qgen"} 406.0
+llm_request_duration_seconds_bucket{le="0.25",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_bucket{le="0.5",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_bucket{le="1.0",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_bucket{le="2.0",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_bucket{le="4.0",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_bucket{le="8.0",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_bucket{le="15.0",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_bucket{le="30.0",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_bucket{le="60.0",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_bucket{le="120.0",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_bucket{le="+Inf",ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_count{ok="true",provider="ollama",role="qgen"} 409.0
+llm_request_duration_seconds_sum{ok="true",provider="ollama",role="qgen"} 10.341999999999993
+llm_request_duration_seconds_bucket{le="0.1",ok="true",provider="ollama",role="chat"} 374.0
+llm_request_duration_seconds_bucket{le="0.25",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_bucket{le="0.5",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_bucket{le="1.0",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_bucket{le="2.0",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_bucket{le="4.0",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_bucket{le="8.0",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_bucket{le="15.0",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_bucket{le="30.0",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_bucket{le="60.0",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_bucket{le="120.0",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_bucket{le="+Inf",ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_count{ok="true",provider="ollama",role="chat"} 378.0
+llm_request_duration_seconds_sum{ok="true",provider="ollama",role="chat"} 13.041
+llm_request_duration_seconds_bucket{le="0.1",ok="true",provider="ollama",role="judge"} 1065.0
+llm_request_duration_seconds_bucket{le="0.25",ok="true",provider="ollama",role="judge"} 1189.0
+llm_request_duration_seconds_bucket{le="0.5",ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_bucket{le="1.0",ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_bucket{le="2.0",ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_bucket{le="4.0",ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_bucket{le="8.0",ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_bucket{le="15.0",ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_bucket{le="30.0",ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_bucket{le="60.0",ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_bucket{le="120.0",ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_bucket{le="+Inf",ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_count{ok="true",provider="ollama",role="judge"} 1190.0
+llm_request_duration_seconds_sum{ok="true",provider="ollama",role="judge"} 85.13300000000002
+# HELP llm_request_duration_seconds_created Model-call latency
+# TYPE llm_request_duration_seconds_created gauge
+llm_request_duration_seconds_created{ok="true",provider="ollama",role="embed"} 1.7967397621027043e+09
+llm_request_duration_seconds_created{ok="true",provider="ollama",role="qgen"} 1.7967397636018145e+09
+llm_request_duration_seconds_created{ok="true",provider="ollama",role="chat"} 1.7967397651134095e+09
+llm_request_duration_seconds_created{ok="true",provider="ollama",role="judge"} 1.7967397654945343e+09
+# HELP llm_requests_total Model calls
+# TYPE llm_requests_total counter
+llm_requests_total{ok="true",provider="ollama",role="embed"} 1435.0
+llm_requests_total{ok="true",provider="ollama",role="qgen"} 409.0
+llm_requests_total{ok="true",provider="ollama",role="chat"} 378.0
+llm_requests_total{ok="true",provider="ollama",role="judge"} 1190.0
+# HELP llm_requests_created Model calls
+# TYPE llm_requests_created gauge
+llm_requests_created{ok="true",provider="ollama",role="embed"} 1.7967397621026597e+09
+llm_requests_created{ok="true",provider="ollama",role="qgen"} 1.7967397636017723e+09
+llm_requests_created{ok="true",provider="ollama",role="chat"} 1.796739765113349e+09
+llm_requests_created{ok="true",provider="ollama",role="judge"} 1.796739765494507e+09
+# HELP interview_active_sessions Interviews in progress
+# TYPE interview_active_sessions gauge
+interview_active_sessions 31.0
+# HELP scoring_queue_depth Answers waiting to be scored
+# TYPE scoring_queue_depth gauge
+scoring_queue_depth 6.0
+# HELP arq_queue_length Jobs waiting in Redis
+# TYPE arq_queue_length gauge
+arq_queue_length 0.0
+

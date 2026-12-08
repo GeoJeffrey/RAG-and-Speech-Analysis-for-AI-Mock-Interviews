@@ -7,6 +7,10 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      redis:          # the rate limiter's Lua token bucket (tests/test_scale.py)
+        image: redis:7-alpine
+        ports: ["6379:6379"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,6 +23,8 @@ jobs:
           grep -v -E "faster-whisper|librosa" apps/api/requirements.txt > /tmp/req.txt
           pip install -r /tmp/req.txt
       - name: Unit and API tests
+        env:
+          TEST_REDIS_URL: redis://localhost:6379
         run: python -m pytest -q tests
       - name: Migrations apply on SQLite
         working-directory: apps/api

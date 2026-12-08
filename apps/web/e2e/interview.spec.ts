@@ -112,6 +112,9 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   // ── progress page lists the interview ─────────────────────────────────────
   await page.getByRole("navigation").getByRole("link", { name: "Progress" }).click();
   await expect(page.getByRole("heading", { name: "Your progress" })).toBeVisible();
+  // Practice plan: the fake judge scores every answer 4/5, so no skill is weak yet.
+  await expect(page.getByTestId("practice-plan")).toContainText("Practice plan");
+  await expect(page.getByTestId("practice-plan")).toContainText("short reviews after 1, 3, 7, 14 days");
   const row = page.getByRole("row", { name: /Backend Engineer/ });
   await expect(row).toBeVisible();
   await expect(row.getByRole("link", { name: "Report" })).toBeVisible();

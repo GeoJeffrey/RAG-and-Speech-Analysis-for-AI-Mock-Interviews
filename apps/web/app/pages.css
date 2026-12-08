@@ -120,3 +120,14 @@
 .consent li { margin-bottom: var(--s1); }
 .consent fieldset { margin-top: var(--s6); padding: var(--s5) 0 0; border-top: 1px solid var(--line); }
 .consent .check { font-size: var(--t-15); margin-top: var(--s3); }
+
+/* Dashboard: practice plan */
+.practice-plan { margin: var(--s4) 0 var(--s6); }
+.practice-plan h2 { margin-top: 0; }
+.plan-items { list-style: none; margin: 0 0 var(--s2); padding: 0; display: grid; gap: var(--s2); }
+.plan-items li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s3);
+  padding: var(--s2) var(--s3); border: 1px solid rgba(24, 33, 43, 0.12); border-radius: 8px; }
+.plan-items li.is-due { border-color: var(--signal-strong); }
+.due-label { font-size: var(--t-13); color: var(--ink-muted); white-space: nowrap; }
+.due-label.due { color: var(--signal-strong); font-weight: 700; }
+@media (max-width: 560px) { .plan-items li { grid-template-columns: 1fr auto; } .plan-items li > div { grid-column: 1 / -1; } }

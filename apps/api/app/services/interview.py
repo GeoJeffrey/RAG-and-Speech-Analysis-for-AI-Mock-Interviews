@@ -31,6 +31,7 @@ from core.speech import analyse_timing, detect_fillers
 
 from ..models import Document, InterviewSession, SkillSnapshot, Turn, TurnScore, TurnSignals, User
 from ..settings import get_settings
+from . import practice
 from .llm import get_llm
 from .tracing import attributed
 from .retrieval import as_context, retrieve
@@ -183,7 +184,12 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
         asked=[t.bank_question_id or f"generated-{t.seq}" for t in main],
         asked_skills=[t.skill for t in main],
     )
-    policy = FixedPolicy() if session.policy == "fixed" else AdaptivePolicy()
+    if session.policy == "fixed":
+        policy = FixedPolicy()
+    elif session.policy == practice.FOCUSED:   # practice session: every question on its one skill
+        policy = AdaptivePolicy(max_per_skill=session.max_questions)
+    else:
+        policy = AdaptivePolicy()
     nxt = policy.choose(model, bank(), state, categories())
     if nxt is None:
         return None
@@ -257,8 +263,13 @@ async def start_session(db: AsyncSession, *, user_id: uuid.UUID, resume: Documen
                         round_type: str, max_questions: int, role_title: str, policy: str,
                         retrieval_mode: str = "hybrid", judge_mode: str = "rubric",
                         question_source: str = "generated",
-                        study_condition: str | None = None) -> tuple[InterviewSession, Turn]:
+                        study_condition: str | None = None, focus_skill: str | None = None,
+                        focus_mastery: float | None = None) -> tuple[InterviewSession, Turn]:
     model, gap_summary = _skill_model_for(resume.markdown or "", jd.markdown or "")
+    if focus_skill:   # practice session (policy "focused"): only this skill, from its last estimate
+        model = SkillModel.from_priors([(focus_skill, 1.0)])
+        if focus_mastery is not None:
+            model.skills[focus_skill].mastery = round(float(focus_mastery), 4)
     session = InterviewSession(
         user_id=user_id, resume_id=resume.id, jd_id=jd.id, role_title=role_title, round_type=round_type,
         max_questions=max_questions, policy=policy, retrieval_mode=retrieval_mode, judge_mode=judge_mode,
@@ -511,4 +522,9 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
     }
     session.overall_score, session.status = overall, "completed"
     session.ended_at = session.ended_at or utcnow()
+    try:
+        async with db.begin_nested():   # a savepoint: a failure here rolls back only the plan
+            await practice.after_session(db, session)
+    except Exception:   # the plan must never cost the user their report
+        log.exception("practice plan update failed for session %s", session.id)
     await db.commit()

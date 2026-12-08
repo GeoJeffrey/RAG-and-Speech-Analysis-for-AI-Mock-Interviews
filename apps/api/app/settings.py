@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     # Public demo (docs/DEPLOY.md, apps/api/seed_demo.py): the shared account, which cannot be deleted.
     demo_email: str = ""
     demo_password: str = "demo-interview"
+    # Google sign-in (docs/GOOGLE_SIGNIN.md): the OAuth client id of a "Web application" client.
+    # Empty: the Google button is hidden and POST /auth/google answers 404.
+    google_client_id: str = ""
 
     # Interview defaults
     default_questions: int = 8

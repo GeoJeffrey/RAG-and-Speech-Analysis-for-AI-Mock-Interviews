@@ -19,6 +19,11 @@ class RegisterIn(BaseModel):
     consent: bool = Field(description="User accepted the recording and data notice")
 
 
+class GoogleIn(BaseModel):
+    credential: str = Field(min_length=20, max_length=8192, description="The ID token from Google Identity Services")
+    consent: bool = Field(default=False, description="Accepted the data notice (needed only for a new account)")
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str

@@ -1,6 +1,7 @@
 """Live interview over the WebSocket (apps/api/app/routers/live.py), against
 the fake model. Skipped when the API dependencies are not installed."""
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -14,6 +15,8 @@ pytest.importorskip("aiosqlite")
 from starlette.websockets import WebSocketDisconnect  # noqa: E402
 
 from .fakes import ACK_REPLY, fake_model, fake_stream  # noqa: E402
+
+LAST_QUESTION = "That was the last question. Thank you, I'll put your feedback together now."
 from .test_api_flow import JD, RESUME  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -141,9 +144,12 @@ def test_text_answers_run_the_interview_to_the_report(api):
             turns += 1
             if event["type"] == "done":
                 assert event["report_url"] == f"/sessions/{sid}/report"
-                assert said == ACK_REPLY                          # no next question after the last answer
+                assert said == f"{ACK_REPLY} {LAST_QUESTION}"     # no next question: the acknowledgement, then a goodbye
                 break
-            assert said == f"{ACK_REPLY} {event['turn']['question_text']}"
+            # acknowledgement, then a transition, then the question
+            turn = event["turn"]
+            assert said.startswith(f"{ACK_REPLY} ") and said.endswith(f" {turn['question_text']}")
+            assert re.search(r"Let's (move on to|talk about) .+\.|I'd like to ask a little more", said)
             assert not event["turn"]["question_text"].startswith("Thanks for walking me through that.")
             assert turns <= 6
 
@@ -343,7 +349,8 @@ def test_a_cut_off_acknowledgement_is_closed_before_the_next_question(api, monke
         ws.send_json({"type": "text_answer", "text": ANSWER})
         event, before = _until(ws, "turn")
     said = "".join(e["text"] for e in before if e["type"] == "say_delta")
-    assert said == f"You profiled the slow endpoint and then carefully… {event['turn']['question_text']}"
+    assert said.startswith("You profiled the slow endpoint and then carefully… ")
+    assert said.endswith(f" {event['turn']['question_text']}")
 
 
 def test_heard_nothing_rules():

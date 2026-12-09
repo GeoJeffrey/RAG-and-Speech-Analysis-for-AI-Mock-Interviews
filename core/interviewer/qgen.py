@@ -12,6 +12,7 @@ it is cleared, not trusted).
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Sequence
 
@@ -72,13 +73,62 @@ def near_duplicate(question: str, asked: Sequence[str], threshold: float = DUPLI
     return next((q for q in asked if jaccard(question, q) >= threshold), None)
 
 
+_SENTENCE_END = re.compile(r"(?<=[.?!])[\"”’)]*\s+")
+# Chat filler a small model puts in front of the question ("I understand. Let me see if ...").
+_PREAMBLE = re.compile(
+    r"^(i understand|i see|i get it|let me|let's see|sure|okay|ok|alright|all right|great|good question|"
+    r"that's a (great|good)|thanks|thank you|got it|of course|certainly|absolutely|here is|here's|"
+    r"as an interviewer|to start|first of all|now,? let)\b", re.I)
+# A lead-in may tie the question to the resume ("In your project you used X."); it must not argue a point.
+_OPINION = re.compile(
+    r"\b(i|we)\s+(believe|think|feel|would say|guess|suggest|recommend)\b|\b(crucial|essential|vital|obviously|"
+    r"clearly|best practice|more effective|is important|are important|it is important)\b|\bI\b")
+_IMPERATIVE = re.compile(
+    r"^(describe|tell me|tell us|explain|walk me through|walk us through|give me|share|talk me through|talk about|"
+    r"discuss|outline|compare|list)\b", re.I)
+MAX_LEAD_WORDS = 30
+
+
+def split_sentences(text: str) -> list[str]:
+    return [s.strip() for s in _SENTENCE_END.split(" ".join((text or "").split())) if s.strip()]
+
+
+def clean_question(text: str) -> str:
+    """Strip chat preambles and repeated sentences from model output. Never invents text: the
+    result is a subset of the original sentences, in order."""
+    sentences = split_sentences(text)
+    while len(sentences) > 1 and _PREAMBLE.match(sentences[0]) and not sentences[0].endswith("?"):
+        sentences.pop(0)
+    kept: list[str] = []
+    for s in sentences:
+        if not any(_norm(s) == _norm(k) or jaccard(s, k) >= 0.85 for k in kept):
+            kept.append(s)
+    return " ".join(kept)
+
+
 def check_question(question: str, asked: Sequence[str]) -> str | None:
-    """Why the question is rejected, or None when it is fine."""
+    """Why the question is rejected, or None when it is fine. The text is spoken as it stands, so it
+    must be only the question: no preamble, no repeated sentence, no statement or opinion before it."""
     q = question.strip()
-    if not q.endswith("?"):
+    sentences = split_sentences(q)
+    if not sentences:
+        return "it is empty"
+    last = sentences[-1]
+    if _PREAMBLE.match(sentences[0]):
+        return "it starts with a chatty preface; write only the question"
+    for i, s in enumerate(sentences):
+        if any(jaccard(s, other) >= 0.85 for other in sentences[:i]):
+            return "it repeats a sentence; say it once"
+    if not last.endswith("?"):
         return 'it must be a single question ending with "?"'
     if q.count("?") > 1:
         return "it asks more than one question; ask exactly one"
+    lead = sentences[:-1]
+    if lead:
+        text = " ".join(lead)
+        if (len(lead) > 1 or len(text.split()) > MAX_LEAD_WORDS or _OPINION.search(text)
+                or not (re.search(r"\byou(r)?\b", text, re.I) or _IMPERATIVE.match(text))):
+            return "it states facts or opinions before the question; write only the question"
     words = len(q.split())
     if words < MIN_WORDS:
         return f"it is too short ({words} words; write {MIN_WORDS}-{MAX_WORDS})"
@@ -183,7 +233,7 @@ async def generate_question(
     )
     for attempt in (1, 2):
         out, call = await client.chat_json(role, messages, _QGenOut)
-        question = " ".join(out.question.split())
+        question = clean_question(out.question)
         problem = check_question(question, asked_questions)
         if problem is None:
             grounding, source = verify_grounding(out.grounding, resume_text=resume_context, jd_text=jd_context)
@@ -201,5 +251,5 @@ async def generate_question(
     return None
 
 
-__all__ = ["GeneratedQuestion", "bank_examples", "build_messages", "check_question", "clean_ack",
-           "generate_question", "jaccard", "near_duplicate", "pick_type", "verify_grounding"]
+__all__ = ["GeneratedQuestion", "bank_examples", "build_messages", "check_question", "clean_ack", "clean_question",
+           "generate_question", "jaccard", "near_duplicate", "pick_type", "split_sentences", "verify_grounding"]

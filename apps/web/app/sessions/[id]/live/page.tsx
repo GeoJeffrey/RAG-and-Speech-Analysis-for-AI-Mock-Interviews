@@ -58,6 +58,7 @@ export default function CallRoom() {
   const [saying, setSaying] = useState("");          // interviewer text as it streams in
   const [heard, setHeard] = useState<LiveCaption>(EMPTY_CAPTION);   // live captions of the answer being spoken
   const [speaking, setSpeaking] = useState(false);
+  const [voiceProblem, setVoiceProblem] = useState<string | null>(null);
   const [voiceOn, setVoiceOn] = useState(true);
   const [typeOpen, setTypeOpen] = useState(search.get("type") === "1");
   const [panelOpen, setPanelOpen] = useState(false);
@@ -104,7 +105,7 @@ export default function CallRoom() {
   };
   const speaker = useRef<SentenceSpeaker | null>(null);
   if (!speaker.current) {
-    speaker.current = new SentenceSpeaker({ enabled: () => voiceOnRef.current, voice: voiceFor, onSpeaking: setSpeaking });
+    speaker.current = new SentenceSpeaker({ enabled: () => voiceOnRef.current, voice: voiceFor, onSpeaking: setSpeaking, onProblem: setVoiceProblem });
   }
   const turnRef = useRef<LiveTurn | null>(null);
   turnRef.current = turn;
@@ -286,6 +287,7 @@ export default function CallRoom() {
 
   async function startRecording() {
     speaker.current?.cancel();
+    setSaying("");
     setError("");
     setTypeOpen(false);
     setHeard(EMPTY_CAPTION);
@@ -408,7 +410,7 @@ export default function CallRoom() {
                     {heardTail.stable && heardTail.tentative && " "}
                     <span className="tentative" data-testid="caption-tentative">{heardTail.tentative}</span>
                   </p>
-                ) : busy && saying ? (
+                ) : saying ? (
                   <p className="caption-line" data-testid="saying">{saying}</p>
                 ) : (
                   <p className="caption-line" data-testid="question" data-turn={turn.id}>{turn.question_text}</p>
@@ -416,9 +418,10 @@ export default function CallRoom() {
                 {lastAnswer && !busy && <p className="caption-you"><b>You</b>{lastAnswer}</p>}
               </>
             )}
-            {(!captionsOn || hearing || (busy && saying)) && (
+            {(!captionsOn || hearing || saying) && (
               <span data-testid="question" data-turn={turn.id} hidden>{turn.question_text}</span>
             )}
+            {voiceProblem && <p className="voice-problem" role="alert" data-testid="voice-problem">{voiceProblem}</p>}
             <p className={`call-status ${error || micProblem ? "warn" : ""}`} data-testid="status" role={error ? "alert" : undefined}>
               {error || (micProblem && !typeOpen ? `${micProblem.title}. ${micProblem.detail}` : status)}
             </p>
@@ -447,11 +450,13 @@ export default function CallRoom() {
 
         {panelOpen && (
           <aside className="side-panel" id="side-panel" aria-label="Questions, notes and options">
+            <h2>Current question</h2>
+            <div className="current-question" data-testid="current-question"><div className="q">{turn.question_text}</div></div>
             <h2>Questions so far</h2>
             {history.length === 0 ? <p className="stage-muted small">Your answers appear here as you go.</p> : (
               <ol>
                 {history.map((h, i) => (
-                  <li key={i}><div className="q">{h.q}</div><div className="a">{h.a}</div></li>
+                  <li key={i}><details><summary>{h.q}</summary><div className="a">{h.a}</div></details></li>
                 ))}
               </ol>
             )}
@@ -472,6 +477,8 @@ export default function CallRoom() {
               <input type="checkbox" checked={voiceOn} onChange={(e) => { if (!e.target.checked) speaker.current?.cancel(); setVoiceOn(e.target.checked); }} />
               <span>Read questions aloud</span>
             </label>
+            <button type="button" className="pill pill-plain test-sound" data-testid="test-sound-room"
+                    onClick={() => { void speaker.current?.test().then((p) => setVoiceProblem(p)); }}>Test sound</button>
           </aside>
         )}
       </div>

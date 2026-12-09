@@ -113,14 +113,13 @@
 .tiles-2 { grid-template-columns: 1fr 1fr; }
 
 .captions {
-  justify-self: center; width: min(820px, 100%); height: 132px; overflow: hidden;
+  justify-self: center; width: min(820px, 100%); min-height: 132px; max-height: 36vh; overflow-y: auto;
   display: flex; flex-direction: column; justify-content: flex-end;
 }
 /* Mid-size screens: keep the captions clear of the self-view in the corner. */
 @media (min-width: 641px) and (max-width: 1260px) { .captions { padding-right: 196px; } }
 .caption-speaker { color: var(--stage-muted); font-size: var(--t-13); font-weight: 600; margin: 0 0 var(--s1); }
-.caption-line { font-family: var(--font-voice); font-size: var(--t-18); line-height: 1.55; margin: 0;
-                display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.caption-line { font-family: var(--font-voice); font-size: var(--t-18); line-height: 1.55; margin: 0; }
 /* Live captions of the answer: words the server is sure of are solid, the latest guess is grey. */
 .caption-live { font-family: var(--font-ui); }
 .caption-live .tentative { color: var(--stage-muted); }
@@ -192,8 +191,8 @@
   .tiles-2 { grid-template-columns: 1fr 1fr; }
   .tile-initial { width: 64px; height: 64px; font-size: var(--t-24); }
   .tile-name { font-size: var(--t-15); }
-  .captions { padding: 0; height: 150px; }
-  .caption-line { font-size: var(--t-15); -webkit-line-clamp: 4; }
+  .captions { padding: 0; min-height: 150px; max-height: 34vh; }
+  .caption-line { font-size: var(--t-15); }
   .self { width: 96px; top: var(--s3); right: var(--s3); bottom: auto; }
   .self-status { display: none; }
   .call-bar { grid-template-columns: 1fr auto; grid-template-areas: "answer answer" "left right"; gap: var(--s3);
@@ -214,3 +213,11 @@
 .link-button:focus-visible { outline: 2px solid var(--blue-on-stage); outline-offset: 2px; }
 .mic-name { font-size: var(--t-13); color: var(--stage-muted); margin: var(--s1) 0 0; text-align: center;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The whole current question, always readable; side-panel items open to their full text. */
+.current-question { margin: 0 0 var(--s4); padding: var(--s3); border: 1px solid var(--stage-line); border-radius: 8px; }
+.current-question .q { font-family: var(--font-script); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.side-panel details summary { cursor: pointer; font-family: var(--font-script); line-height: 1.55; }
+.side-panel details .a { white-space: pre-wrap; overflow-wrap: anywhere; }
+.voice-problem { color: var(--yellow-on-stage); margin: var(--s2) 0 0; font-size: var(--t-13); }
+.test-sound { margin-top: var(--s3); }

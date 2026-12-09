@@ -121,7 +121,12 @@ def test_full_interview_flow_and_isolation(client):
             assert report["overall"] == 75.0
             assert (report["retrieval_mode"], report["judge_mode"]) == ("hybrid", "rubric")   # defaults
             assert all(t["score_status"] == "ok" for t in report["turns"])
-            assert report["report"]["practice_next"][0]["skill"] == "SQL"
+            # A practice item may only name a skill that was asked in this session (the canned model
+            # reply names "SQL", which was not, so the plain per-skill version is used instead).
+            from app.services.interview import skill_names
+            asked = {skill_names().get(t["skill"], t["skill"]) for t in report["turns"]}
+            assert report["report"]["practice_next"], "expected a practice plan"
+            assert {i["skill"] for i in report["report"]["practice_next"]} <= asked
             assert (await c.get(f"/sessions/{sid}/report", headers=b)).status_code == 404
 
             progress = (await c.get("/progress", headers=a)).json()
@@ -250,7 +255,7 @@ def test_generated_questions_are_grounded_and_recorded(client):
         from app.models import Turn
         async with SessionLocal() as db:
             turns = (await db.execute(select(Turn).where(Turn.session_id == uuid.UUID(sid)))).scalars().all()
-        assert {t.qgen_prompt_version for t in turns} == {"qgen/v1"}
+        assert {t.qgen_prompt_version for t in turns} == {"qgen/v2"}
         assert all(t.bank_question_id is None for t in turns)
 
     asyncio.run(flow())

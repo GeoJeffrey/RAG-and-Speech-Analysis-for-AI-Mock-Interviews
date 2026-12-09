@@ -357,11 +357,11 @@ export default function ReportPage() {
         <p className="verdict-summary">{r.summary}</p>
       </div>
 
-      <RunThrough turns={data.turns} />
+      {data.turns.length > 0 && <RunThrough turns={data.turns} />}
 
       <div className="next-grid">
         <section aria-labelledby="next-title" className="next">
-          <h2 id="next-title">Practise next</h2>
+          <h2 id="next-title">{r.practice_next.length > 0 ? "Practise next" : "Next step"}</h2>
           <ol className="practice">
             {r.practice_next.map((p) => (
               <li key={p.skill}><strong>{p.skill}</strong><p className="why">{p.why}</p><p className="how">{p.how}</p></li>

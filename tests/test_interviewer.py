@@ -81,5 +81,5 @@ def test_fixed_policy_baseline():
 def test_follow_up_limits():
     assert should_follow_up(True, 0, "mixed")
     assert not should_follow_up(True, 1, "mixed")
-    assert should_follow_up(True, 1, "stress")
+    assert not should_follow_up(True, 1, "stress")   # at most one follow-up per question, stress included
     assert not should_follow_up(False, 0, "stress")

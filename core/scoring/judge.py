@@ -90,6 +90,18 @@ def evidence_in_answer(evidence: str, answer: str) -> bool:
     return bool(ev) and ev in _norm(answer)
 
 
+MIN_WORDS_FOR_PLAUSIBILITY = 12
+
+
+def implausible(criteria: dict[str, CriterionScore], answer: str) -> bool:
+    """A judge that gives the lowest mark on every criterion to a substantive answer has failed
+    (small models do this), it has not assessed it. Such output is retried, then stored as "not
+    scored", never as 0."""
+    if len(answer.split()) < MIN_WORDS_FOR_PLAUSIBILITY or not criteria:
+        return False
+    return all(c.score <= 1.0 for c in criteria.values())
+
+
 def overall_from_criteria(rubric: Rubric, scores: dict[str, float]) -> float | None:
     """Weighted mean of 1-5 criterion scores mapped onto 0-100."""
     pairs = [(c.weight, scores[c.name]) for c in rubric.criteria if c.name in scores]
@@ -169,19 +181,32 @@ async def score_answer(
 
     n = max(1, samples or client.config.role("judge").samples)
     messages = build_messages(rubric, question, answer, role_title=role_title, jd_context=jd_context)
-    results = await asyncio.gather(
-        *(client.chat_json("judge", messages, JudgeOutput) for _ in range(n)), return_exceptions=True
-    )
-    outputs = [r[0] for r in results if not isinstance(r, BaseException)]
-    calls = [r[1] for r in results if not isinstance(r, BaseException)]
-    errors = [str(r) for r in results if isinstance(r, BaseException)]
+    outputs: list[JudgeOutput] = []
+    calls: list[Any] = []
+    errors: list[str] = []
+    criteria: dict[str, CriterionScore] = {}
+    for attempt in (1, 2):
+        # A second attempt runs warmer, so a model stuck on one answer pattern can leave it.
+        results = await asyncio.gather(
+            *(client.chat_json("judge", messages, JudgeOutput, **({"temperature": 0.6} if attempt == 2 else {}))
+              for _ in range(n)), return_exceptions=True)
+        outputs = [r[0] for r in results if not isinstance(r, BaseException)]
+        calls = [r[1] for r in results if not isinstance(r, BaseException)]
+        errors += [str(r) for r in results if isinstance(r, BaseException)]
+        if not outputs:
+            continue
+        criteria = aggregate(rubric, answer, outputs)
+        if criteria and not implausible(criteria, answer):
+            break
+        if criteria:
+            errors.append("implausible judge output: every criterion at the minimum for a substantive answer")
+            criteria = {}
 
     if not outputs:
         return TurnScore(status="failed", rubric_version=rubric.version, error="; ".join(errors)[:1000])
-
-    criteria = aggregate(rubric, answer, outputs)
     if not criteria:
-        return TurnScore(status="failed", rubric_version=rubric.version, error="judge returned no known criteria")
+        return TurnScore(status="failed", rubric_version=rubric.version,
+                         error=("; ".join(errors) or "judge returned no known criteria")[:1000])
 
     stds = [c.std for c in criteria.values()]
     confidence = round(max(0.0, 1.0 - (sum(stds) / len(stds)) / 2.0), 3) if len(outputs) > 1 else None
@@ -269,5 +294,5 @@ async def score_answer_plain(
     )
 
 
-__all__ = ["CriterionScore", "JudgeOutput", "LLMError", "PlainJudgeOutput", "TurnScore", "aggregate",
+__all__ = ["CriterionScore", "JudgeOutput", "LLMError", "implausible", "PlainJudgeOutput", "TurnScore", "aggregate",
            "evidence_in_answer", "overall_from_criteria", "overall_from_plain", "score_answer", "score_answer_plain"]

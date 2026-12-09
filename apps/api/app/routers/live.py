@@ -295,6 +295,8 @@ class LiveInterview:
                     await asyncio.gather(plan, return_exceptions=True)
 
             next_turn: Turn | None = result["next_turn"]
+            # Acknowledgement, then a transition, then the question: all spoken and captioned.
+            await self.send("say_delta", text=" " + interview.transition_for(next_turn))
             if next_turn is not None:   # tagged with who asks it, so a panel switches voice here
                 await self.send("say_delta", text=" " + next_turn.question_text,
                                 persona=_turn_out(next_turn).persona)

@@ -137,6 +137,23 @@ export interface SpeakerOptions {
   enabled: () => boolean;
   voice?: () => SpeechSynthesisVoice | null;
   onSpeaking?: (speaking: boolean) => void;
+  /** Called with a plain-language problem when the browser cannot speak, and with null when it can. */
+  onProblem?: (message: string | null) => void;
+}
+
+/** How long a spoken sentence may take to start before the voice is treated as broken. */
+export const START_TIMEOUT_MS = 3000;
+
+export function speechProblemText(code: string): string {
+  switch (code) {
+    case "not-allowed": return "The browser blocked the interviewer's voice. Click anywhere on the page, then use Test sound.";
+    case "synthesis-unavailable": case "synthesis-failed": return "The browser's speech engine failed. Try another voice in your system settings, or read the captions.";
+    case "voice-unavailable": return "The chosen voice is not available, so the default voice is used.";
+    case "network": return "A network voice could not load, so a built-in voice is used.";
+    case "no-start": return "The interviewer's voice did not start. Check the volume and the speaker, then use Test sound.";
+    case "unsupported": return "This browser cannot speak the interviewer's voice. Read the captions instead.";
+    default: return `The interviewer's voice failed (${code}). Read the captions, or use Test sound.`;
+  }
 }
 
 export class SentenceSpeaker {
@@ -173,26 +190,77 @@ export class SentenceSpeaker {
   get speaking(): boolean { return this.pending > 0; }
 
   private speak(text: string) {
-    if (!this.opts.enabled() || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (!this.opts.enabled() || typeof window === "undefined") return;
+    if (!("speechSynthesis" in window)) { this.opts.onProblem?.(speechProblemText("unsupported")); return; }
+    this.utter(text, this.opts.voice?.() ?? defaultVoice(), false);
+  }
+
+  /** One sentence. A voice that errors or never starts (a network "Google" voice offline, a blocked
+   * engine) is retried once with the browser's default voice, and the problem is shown, not hidden. */
+  private utter(text: string, voice: SpeechSynthesisVoice | null, retried: boolean) {
+    const synth = window.speechSynthesis;
     const u = new SpeechSynthesisUtterance(text);
-    u.voice = this.opts.voice?.() ?? defaultVoice();
+    if (voice) u.voice = voice;
     u.rate = 0.98;
     this.pending += 1;
     this.opts.onSpeaking?.(true);
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const finished = () => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
       this.pending = Math.max(0, this.pending - 1);
       if (this.pending === 0) this.opts.onSpeaking?.(false);
     };
+    const fail = (code: string) => {
+      const wasSettled = settled;
+      finished();
+      if (wasSettled) return;
+      this.opts.onProblem?.(speechProblemText(code));
+      if (!retried && voice) { synth.cancel(); this.utter(text, null, true); }
+    };
+    u.onstart = () => { if (timer) clearTimeout(timer); this.opts.onProblem?.(null); };
     u.onend = finished;
-    u.onerror = finished;
-    window.speechSynthesis.speak(u);   // utterances queue up in order
+    u.onerror = (e) => {
+      if (e.error === "canceled" || e.error === "interrupted") { finished(); return; }   // our own cancel(), e.g. barge-in
+      fail(e.error || "unknown");
+    };
+    timer = setTimeout(() => fail("no-start"), START_TIMEOUT_MS);
+    if (synth.paused) synth.resume();   // Chrome can be left paused
+    synth.speak(u);   // utterances queue up in order
+  }
+
+  /** The join screen's "Test sound": the same voice the interviewer will use. Resolves with a problem text, or null. */
+  test(text = "Hello, I'm your interviewer. If you can hear me, the sound works."): Promise<string | null> {
+    return new Promise((resolve) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) { resolve(speechProblemText("unsupported")); return; }
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const attempt = (voice: SpeechSynthesisVoice | null, retried: boolean) => {
+        const u = new SpeechSynthesisUtterance(text);
+        if (voice) u.voice = voice;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const fail = (code: string) => {
+          if (timer) clearTimeout(timer);
+          if (!retried && voice) { synth.cancel(); attempt(null, true); } else resolve(speechProblemText(code));
+        };
+        u.onstart = () => { if (timer) clearTimeout(timer); };
+        u.onend = () => resolve(null);
+        u.onerror = (e) => (e.error === "canceled" || e.error === "interrupted" ? resolve(null) : fail(e.error || "unknown"));
+        timer = setTimeout(() => fail("no-start"), START_TIMEOUT_MS);
+        if (synth.paused) synth.resume();
+        synth.speak(u);
+      };
+      attempt(this.opts.voice?.() ?? defaultVoice(), false);
+    });
   }
 }
 
 /** Choose a browser voice for each persona: the best match for its hint
  * (names first, then language), and a different voice for each persona
  * while the browser has unused English voices. */
-export function pickVoices<V extends { name: string; lang: string }>(personas: Persona[], voices: V[]): Record<string, V | null> {
+export function pickVoices<V extends { name: string; lang: string; localService?: boolean }>(personas: Persona[], voices: V[]): Record<string, V | null> {
   const english = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
   const used = new Set<V>();
   const out: Record<string, V | null> = {};
@@ -201,7 +269,7 @@ export function pickVoices<V extends { name: string; lang: string }>(personas: P
     const lang = (p.voice_hint?.lang ?? "").toLowerCase();
     const score = (v: V) => {
       const i = names.findIndex((n) => v.name.toLowerCase().includes(n));
-      return (i >= 0 ? 100 - i : 0) + (lang && v.lang.toLowerCase().replace("_", "-") === lang ? 10 : 0);
+      return (v.localService === false ? 0 : 150) + (i >= 0 ? 100 - i : 0) + (lang && v.lang.toLowerCase().replace("_", "-") === lang ? 10 : 0);
     };
     const pool = english.filter((v) => !used.has(v));
     const ranked = [...(pool.length ? pool : english)].sort((a, b) => score(b) - score(a));
@@ -213,7 +281,16 @@ export function pickVoices<V extends { name: string; lang: string }>(personas: P
 
 export function defaultVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  return voices.find((v) => /en-(IN|GB|US)/.test(v.lang) && /natural|google|aria|neural/i.test(v.name))
-    ?? voices.find((v) => v.lang.startsWith("en")) ?? null;
+  return bestVoice(window.speechSynthesis.getVoices());
+}
+
+/** A voice that works without the network first: "Google ..." voices stream from a server and fail
+ * silently when it is unreachable. Within each group, Indian/British/US English and natural voices first. */
+export function bestVoice<V extends { name: string; lang: string; localService?: boolean }>(voices: V[]): V | null {
+  const english = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("en"));
+  const rank = (v: V) =>
+    (v.localService === false ? 0 : 100) +
+    (/en-(in|gb|us)/i.test(v.lang.replace("_", "-")) ? 10 : 0) +
+    (/natural|aria|neural|zira|david|mark/i.test(v.name) ? 5 : 0);
+  return [...english].sort((a, b) => rank(b) - rank(a))[0] ?? null;
 }

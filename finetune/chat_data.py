@@ -82,7 +82,8 @@ def qgen_prompt(profile: Profile, **kwargs: Any) -> list[dict[str, str]]:
 def quick_check_prompt(round_type: str, question: str, answer: str) -> list[dict[str, str]]:
     return [{"role": "system", "content": QUICK_CHECK_SYSTEM.format()},
             {"role": "user", "content": QUICK_CHECK_USER.format(style=STYLES.get(round_type, STYLES["mixed"]),
-                                                                 question=question, answer=answer[:2000])}]
+                                                                 question=question, answer=answer[:2000],
+                                                                 used="none")}]
 
 
 def ack_prompt(round_type: str, question: str, answer: str, persona_id: str | None = None) -> list[dict[str, str]]:

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { applyPartial, captionTail, EMPTY_CAPTION, liveUrl, pickVoices, takeSentences } from "./live";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { applyPartial, bestVoice, captionTail, EMPTY_CAPTION, liveUrl, pickVoices, SentenceSpeaker, START_TIMEOUT_MS, takeSentences } from "./live";
 
 describe("takeSentences", () => {
   it("returns finished sentences and keeps the rest for later", () => {
@@ -88,5 +88,69 @@ describe("live captions", () => {
     const onlyTentative = captionTail({ stable: "a", tentative: "b c d e f g h i j k l m n o p" }, 10);
     expect(onlyTentative.stable).toBe("");
     expect(onlyTentative.tentative.split(" ").pop()).toBe("p");
+  });
+});
+
+describe("bestVoice", () => {
+  const v = (name: string, lang: string, localService: boolean) => ({ name, lang, localService });
+  it("prefers a built-in voice over a network Google voice", () => {
+    const picked = bestVoice([v("Google UK English Female", "en-GB", false), v("Microsoft Zira", "en-US", true)]);
+    expect(picked?.name).toBe("Microsoft Zira");
+  });
+  it("falls back to a network voice when it is the only English one, and to null with none", () => {
+    expect(bestVoice([v("Google US English", "en-US", false)])?.name).toBe("Google US English");
+    expect(bestVoice([v("Voz", "es-ES", true)])).toBeNull();
+  });
+});
+
+describe("SentenceSpeaker problems are visible, not silent", () => {
+  type U = { text: string; voice?: unknown; onstart?: () => void; onend?: () => void; onerror?: (e: { error: string }) => void };
+  let spoken: U[];
+  beforeEach(() => {
+    spoken = [];
+    vi.useFakeTimers();
+    vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} });
+    vi.stubGlobal("window", {
+      speechSynthesis: { paused: false, getVoices: () => [], cancel: vi.fn(), resume: vi.fn(), speak: (u: U) => spoken.push(u) },
+    });
+  });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it("reports an engine error and retries once with the default voice", () => {
+    const problems: (string | null)[] = [];
+    const voice = { name: "Google US English", lang: "en-US", localService: false } as unknown as SpeechSynthesisVoice;
+    const s = new SentenceSpeaker({ enabled: () => true, voice: () => voice, onProblem: (m) => problems.push(m) });
+    s.say("Tell me about yourself.");
+    expect(spoken).toHaveLength(1);
+    spoken[0].onerror?.({ error: "network" });
+    expect(problems.at(-1)).toMatch(/network voice/i);
+    expect(spoken).toHaveLength(2);            // retried
+    expect(spoken[1].voice).toBeUndefined();   // with the default voice
+    spoken[1].onstart?.();
+    expect(problems.at(-1)).toBeNull();        // cleared once speech starts
+  });
+
+  it("reports a voice that never starts", () => {
+    const problems: (string | null)[] = [];
+    const s = new SentenceSpeaker({ enabled: () => true, onProblem: (m) => problems.push(m) });
+    s.say("Tell me about yourself.");
+    vi.advanceTimersByTime(START_TIMEOUT_MS + 10);
+    expect(problems.at(-1)).toMatch(/did not start/i);
+  });
+
+  it("does not report our own cancel (barge-in) as a problem", () => {
+    const problems: (string | null)[] = [];
+    const s = new SentenceSpeaker({ enabled: () => true, onProblem: (m) => problems.push(m) });
+    s.say("Tell me about yourself.");
+    spoken[0].onerror?.({ error: "interrupted" });
+    expect(problems).toEqual([]);
+    expect(s.speaking).toBe(false);
+  });
+
+  it("says plainly when the browser has no speech at all", () => {
+    vi.stubGlobal("window", {});
+    const problems: (string | null)[] = [];
+    new SentenceSpeaker({ enabled: () => true, onProblem: (m) => problems.push(m) }).say("Hello there.");
+    expect(problems[0]).toMatch(/cannot speak/i);
   });
 });

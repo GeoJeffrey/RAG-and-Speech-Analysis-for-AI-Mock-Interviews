@@ -184,7 +184,7 @@ def test_rubric_score_weights_correctness_from_tests():
 def test_review_prompt_lists_failures_and_is_versioned():
     r = run("python", "subprocess", BAD["python"]["wrong"]).as_dict()
     msgs = review.review_messages(TWO_SUM, "python", BAD["python"]["wrong"], r)
-    assert review.REVIEW_VERSION == "coding_review/v2"
+    assert review.REVIEW_VERSION == "coding_review/v3"
     assert "Tests passed: 3 of 9" in msgs[1]["content"] and "expected" in msgs[1]["content"]
     assert '"follow_up"' in msgs[0]["content"]
 

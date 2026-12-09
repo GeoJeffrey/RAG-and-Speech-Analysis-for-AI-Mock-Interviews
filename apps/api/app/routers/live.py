@@ -438,6 +438,8 @@ class LiveInterview:
                                                code=code, language=language)
                 if out is None:
                     return
+                if out["review_pending"]:
+                    await enqueue("review_coding_attempt", out["attempt_id"])
                 await self.send("coding_result", result={k: out[k] for k in
                                 ("passed", "total", "run_status", "sandbox", "elapsed_s", "cases")})
                 await self.say(out["spoken"] + (" " + out["followup"] if out["followup"] else ""), persona)

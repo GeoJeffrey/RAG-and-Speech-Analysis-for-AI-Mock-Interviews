@@ -15,15 +15,17 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import re
+
 import yaml
 from pydantic import BaseModel, Field, field_validator
 
 HINT_PENALTY = 0.3   # points (of 5) off the overall for each hint used
 RUBRIC_PATH = Path(__file__).resolve().parents[2] / "data" / "coding_rubric.yaml"
 
-REVIEW_VERSION = "coding_review/v2"
+REVIEW_VERSION = "coding_review/v3"
 REVIEW_SYSTEM = """You are a senior engineer reviewing a candidate's solution in a mock coding interview. You speak to the candidate: use "you".
-Be short, specific and kind. Base every point on the code shown; do not invent tests or results.
+Never write "the candidate" or "they": always "you" and "your". Be short, specific and kind. Base every point on the code shown; do not invent tests or results.
 If the code is unfinished or does not run, still say what is good about the approach so far.
 Rate from 1 (poor) to 5 (excellent):
 - approach: is the algorithm a sensible choice for the problem?
@@ -64,7 +66,25 @@ class ReviewScores(BaseModel):
     communication: int | None = Field(default=None, ge=1, le=5)
 
 
+_YOU = [(re.compile(r"\bthe candidate's\b", re.I), "your"), (re.compile(r"\bthe candidate\b", re.I), "you"),
+        (re.compile(r"\bthey're\b", re.I), "you're"), (re.compile(r"\bthey\b", re.I), "you"),
+        (re.compile(r"\btheir\b", re.I), "your"), (re.compile(r"\bthem\b", re.I), "you")]
+
+
+def to_you(text: str) -> str:
+    """The review is spoken to the candidate. A small model often writes about "the candidate" anyway."""
+    for pattern, word in _YOU:
+        text = pattern.sub(lambda m, w=word: w.capitalize() if m.group(0)[0].isupper() else w, text)
+    return text
+
+
 class Review(BaseModel):
+    @field_validator("works", "approach", "time_complexity", "space_complexity", "improve", "stronger_approach",
+                     mode="after")
+    @classmethod
+    def _second_person(cls, v: str) -> str:
+        return to_you(v)
+
     @field_validator("works", "approach", "time_complexity", "space_complexity", "improve", "follow_up",
                      "stronger_approach", mode="before")
     @classmethod

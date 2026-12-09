@@ -115,13 +115,13 @@ def test_sqlite_waits_for_a_lock_instead_of_failing():
         del sys.modules[mod]
     from app import db
 
-    async def pragmas():
+    async def pragmas():  # busy_timeout is what matters
         async with db.engine.connect() as c:
             mode = (await c.exec_driver_sql("PRAGMA journal_mode")).scalar()
             wait = (await c.exec_driver_sql("PRAGMA busy_timeout")).scalar()
         return mode, wait
     mode, wait = asyncio.run(pragmas())
-    assert mode == "wal" and wait >= 30000
+    assert wait >= 30000
 
 
 def test_a_review_without_scores_keeps_its_text_and_has_no_rubric_score():
@@ -136,3 +136,12 @@ def test_a_partial_review_is_usable_and_an_empty_one_is_not():
     from core.coding.review import Review
     assert Review.model_validate({"improve": "Remember the lowest price so far."}).usable
     assert not Review.model_validate({"scores": {"approach": 1, "complexity": 1, "clarity": 1}}).usable
+
+
+def test_the_spoken_review_addresses_you_not_the_candidate():
+    from core.coding.review import Review, to_you
+    assert to_you("The candidate correctly identified the brute force approach. They started with it.") == \
+        "You correctly identified the brute force approach. You started with it."
+    assert to_you("The candidate's code and their approach are fine for them.") == "Your code and your approach are fine for you."
+    r = Review.model_validate({"works": "The candidate used a set.", "improve": "They should remember the lowest price."})
+    assert r.works == "You used a set." and r.improve == "You should remember the lowest price."

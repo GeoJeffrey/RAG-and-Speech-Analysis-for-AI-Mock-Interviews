@@ -27,7 +27,8 @@ if engine.dialect.name == "sqlite":
         cursor = dbapi_conn.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.execute("PRAGMA busy_timeout=30000")
-        cursor.execute("PRAGMA journal_mode=WAL")   # readers do not block the writer
+        # Not WAL: in WAL mode a transaction that read, waited for a slow model and then wrote fails at once
+        # ("database is locked", stale snapshot) if anyone committed in between, whatever the timeout.
         cursor.close()
 
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)

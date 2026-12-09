@@ -566,6 +566,7 @@ async def score_turn(db: AsyncSession, turn_id: int) -> None:
         jd_ctx = "" if session.retrieval_mode == "none" else \
             as_context(await retrieve(db, [session.jd_id], turn.question_text, k=2), max_chars=600)
         # Score against the question that was actually asked (follow-ups included).
+        await db.commit()   # end the read transaction: the model call below takes seconds, and SQLite must not be held
         async with _judge_slot():
             if session.judge_mode == "plain":
                 result = await score_answer_plain(get_llm(), turn.question_text, turn.answer_text or "",

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "fetch-models": "node scripts/fetch-mediapipe.mjs",
     "postinstall": "node scripts/fetch-mediapipe.mjs --optional",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "media": "node scripts/media.mjs"
   },
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.5",

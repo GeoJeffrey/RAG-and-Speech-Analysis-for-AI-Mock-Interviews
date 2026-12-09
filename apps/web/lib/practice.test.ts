@@ -19,6 +19,6 @@ describe("dueLabel", () => {
 
 describe("reviewLabel", () => {
   it("names the step and its gap", () => {
-    expect(reviewLabel(2, 4, 3)).toBe("Review 2 of 4 · 3-day gap");
+    expect(reviewLabel(2, 4, 3)).toBe("Review 2 of 4, 3 days after the last");
   });
 });

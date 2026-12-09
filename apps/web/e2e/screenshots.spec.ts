@@ -1,7 +1,7 @@
 import { expect, Page, test } from "@playwright/test";
 
 /**
- * Screenshots of every page at desktop (1440x900) and phone (390x844) sizes,
+ * Screenshots of every page at desktop (1440x900) and phone (375x812) sizes,
  * written to apps/web/screenshots/ for design review against DESIGN.md.
  * Also saves the call-room image shown on the landing page.
  *
@@ -11,7 +11,7 @@ import { expect, Page, test } from "@playwright/test";
  */
 test.skip(process.env.SCREENSHOTS !== "1", "run with npm run screenshots");
 
-const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } } as const;
+const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 375, height: 812 } } as const;
 const RESUME = `# Ananya Rao
 B.Tech Computer Science, 2026
 ## Experience
@@ -56,6 +56,10 @@ test("screenshots of every page", async ({ page }) => {
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/sessions\/new$/);
   await shoot(page, "03-new-interview-empty", { fullPage: true });
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "No interviews yet" })).toBeVisible();
+  await shoot(page, "15-dashboard-empty", { fullPage: true });
+  await page.goto("/sessions/new");
 
   for (const [kind, text] of [["resume", RESUME], ["jd", JD]] as const) {
     const picker = page.getByTestId(`doc-picker-${kind}`);
@@ -120,4 +124,22 @@ test("screenshots of every page", async ({ page }) => {
   await page.goto("/settings");
   await page.waitForTimeout(500);
   await shoot(page, "12-settings", { fullPage: true });
+
+  // The coding round (CODING_ROUND=1 in playwright.config.ts): the problem, then the result and review.
+  await page.goto("/sessions/new");
+  await page.getByRole("button", { name: /practise a coding problem/ }).click();
+  await page.getByLabel("Difficulty").selectOption("easy");
+  await page.getByRole("button", { name: "Start coding round" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.getByRole("button", { name: "Run examples" }).click();
+  await expect(page.getByRole("region", { name: "Run result" })).toBeVisible();
+  await shoot(page, "16-coding", { fullPage: true });
+  await page.getByRole("button", { name: "Submit" }).click();
+  await expect(page.getByRole("region", { name: "Result" }).getByText("Coding score")).toBeVisible({ timeout: 30_000 });
+  await shoot(page, "17-coding-result", { fullPage: true });
+
+  // An error state: a report that does not exist.
+  await page.goto("/sessions/00000000-0000-0000-0000-000000000000/report");
+  await expect(page.getByRole("heading", { name: "This report could not be opened" })).toBeVisible();
+  await shoot(page, "18-report-error");
 });

@@ -15,7 +15,7 @@ export function dueLabel(dueAt: string, now: Date = new Date()): string {
   return `Due in ${days} days`;
 }
 
-/** "Review 2 of 4 · 3-day gap" */
+/** "Review 2 of 4, 3 days after the last" */
 export function reviewLabel(review: number, total: number, intervalDays: number): string {
-  return `Review ${review} of ${total} · ${intervalDays}-day gap`;
+  return `Review ${review} of ${total}, ${intervalDays} day${intervalDays === 1 ? "" : "s"} after the last`;
 }

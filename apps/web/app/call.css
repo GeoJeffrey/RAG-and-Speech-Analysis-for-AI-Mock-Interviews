@@ -4,7 +4,8 @@
   min-height: 100vh; min-height: 100dvh; background: var(--stage); color: var(--stage-text);
   font-size: var(--t-15);
 }
-.stage a { color: #7FD3D4; }
+.stage a { color: var(--blue-on-stage); }
+.stage :focus-visible { outline-color: var(--blue-on-stage); }
 .stage .muted, .stage-muted { color: var(--stage-muted); }
 
 /* ── Round buttons and pills (48 px) ─────────────────────────────────────── */
@@ -14,8 +15,8 @@
   background: var(--stage-raised); color: var(--stage-text); cursor: pointer; flex: none; font: inherit;
 }
 .round svg { width: 20px; height: 20px; stroke-width: 1.75; }
-.round:hover { background: #2E3E52; }
-.round[aria-pressed="false"].toggle-off, .round.off { background: #3A2A2C; border-color: rgba(224, 83, 61, 0.55); color: #F4C3BA; }
+.round:hover { background: #33424F; }
+.round[aria-pressed="false"].toggle-off, .round.off { background: #3B2830; border-color: rgba(255, 138, 152, 0.55); color: #FFC9D0; }
 .round:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .pill {
@@ -26,18 +27,18 @@
 .pill svg { width: 20px; height: 20px; stroke-width: 1.75; }
 .pill:disabled { opacity: 0.5; cursor: not-allowed; }
 .pill-signal { background: var(--signal-strong); color: #fff; }
-.pill-signal:hover:not(:disabled) { background: #095E60; }
+.pill-signal:hover:not(:disabled) { background: var(--blue-deep); }
 .pill-plain { background: var(--stage-raised); color: var(--stage-text); border-color: var(--stage-line); }
-.pill-plain:hover:not(:disabled) { background: #2E3E52; }
-.pill-recording { background: #3A2A2C; color: #fff; border-color: var(--coral); }
+.pill-plain:hover:not(:disabled) { background: #33424F; }
+.pill-recording { background: #3B2830; color: #fff; border-color: var(--red-on-stage); }
 .pill-leave { background: var(--coral-strong); color: #fff; }
-.pill-leave:hover { background: #A8361F; }
-.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--coral); flex: none; }
+.pill-leave:hover { background: #A01F33; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red-on-stage); flex: none; }
 
 /* Tooltips: the label and its keyboard shortcut, on hover and keyboard focus */
 [data-tip]::after {
   content: attr(data-tip); position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
-  padding: var(--s1) var(--s2); border-radius: 6px; background: #0E151D; color: #fff; font-size: var(--t-13);
+  padding: var(--s1) var(--s2); border-radius: 6px; background: var(--stage-text); color: var(--graphite); font-size: var(--t-13);
   font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms; z-index: 20;
 }
 [data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; }
@@ -50,11 +51,11 @@
 }
 .tile-initial {
   position: relative; display: flex; align-items: center; justify-content: center;
-  width: 96px; height: 96px; border-radius: 50%; background: #34475C; color: #fff; font-size: var(--t-32); font-weight: 700;
+  width: 96px; height: 96px; border-radius: 50%; background: #36485C; color: #fff; font-size: var(--t-32); font-weight: 700;
 }
 /* The only continuous animation in the app: the ring around whoever is speaking. */
 .tile-initial::after {
-  content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 3px solid var(--signal); opacity: 0;
+  content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 3px solid var(--blue-on-stage); opacity: 0;
 }
 .tile[data-speaking="true"] .tile-initial::after { opacity: 1; animation: speaking 1.2s ease-in-out infinite; }
 @keyframes speaking { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: 0.55; } }
@@ -74,7 +75,7 @@
 .levels { display: inline-flex; align-items: flex-end; gap: 3px; height: 24px; margin-left: auto; padding: 0 var(--s3);
           border-radius: 999px; }
 .levels > i { display: block; width: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.28); height: 6px; }
-.levels > i.on { background: var(--signal); }
+.levels > i.on { background: var(--blue-on-stage); }
 .devices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin-top: var(--s4); }
 .devices label { color: var(--stage-muted); margin: 0 0 var(--s1); font-weight: 600; }
 .devices .device { min-width: 0; }
@@ -85,12 +86,13 @@
 .stage-note { color: var(--stage-muted); font-size: var(--t-13); margin: var(--s3) 0 0; }
 .join-info h1 { font-size: var(--t-32); margin-bottom: var(--s2); }
 .join-role { font-size: var(--t-18); font-weight: 600; margin: 0 0 var(--s1); }
-.join-meta { color: var(--stage-muted); margin: 0 0 var(--s4); }
+.join-meta { color: var(--stage-muted); margin: 0 0 var(--s3); }
+.join-how { color: var(--stage-text); margin: 0 0 var(--s4); max-width: 46ch; }
 .people { list-style: none; padding: 0; margin: 0 0 var(--s5); display: grid; gap: var(--s2); }
 .people li { display: flex; align-items: center; gap: var(--s3); }
-.people .avatar { background: #34475C; width: 32px; height: 32px; }
+.people .avatar { background: #36485C; width: 32px; height: 32px; }
 .join-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
-.stage .problem { border-left-color: var(--amber); margin: var(--s4) 0 0; }
+.stage .problem { border-left-color: var(--yellow-on-stage); margin: var(--s4) 0 0; }
 .stage .problem p { color: var(--stage-muted); }
 .privacy { color: var(--stage-muted); font-size: var(--t-13); margin-top: var(--s4); }
 
@@ -100,8 +102,8 @@
 .call-title { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call-meta { color: var(--stage-muted); font-variant-numeric: tabular-nums; margin: 0 auto; white-space: nowrap; }
 .conn { display: inline-flex; align-items: center; gap: 6px; }
-.conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); }
-.conn[data-state="standard"]::before { background: var(--amber); }
+.conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--blue-on-stage); }
+.conn[data-state="standard"]::before { background: var(--yellow-on-stage); }
 .conn[data-state="connecting"]::before { background: var(--stage-muted); }
 
 .call-body { display: grid; grid-template-columns: 1fr; min-height: 0; padding: 0 var(--s5); gap: var(--s4); }
@@ -126,7 +128,7 @@
                display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .caption-you b { color: var(--stage-text); font-weight: 650; margin-right: var(--s2); }
 .call-status { min-height: 20px; margin: var(--s2) 0 0; color: var(--stage-muted); font-size: var(--t-13); }
-.call-status.warn { color: #F3C969; }
+.call-status.warn { color: var(--yellow-on-stage); }
 
 .self { position: absolute; right: 0; bottom: 0; width: 180px; aspect-ratio: 4 / 3; z-index: 5; }
 .self .tile { position: absolute; inset: 0; }
@@ -136,7 +138,7 @@
 .self-label svg { width: 16px; height: 16px; }
 .self-status { position: absolute; left: var(--s2); top: var(--s2); right: var(--s2); font-size: 12px; color: var(--stage-muted);
                text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
-.self-status.warn { color: #F3C969; }
+.self-status.warn { color: var(--yellow-on-stage); }
 .cues { position: absolute; right: 0; bottom: calc(100% + var(--s2)); display: flex; gap: var(--s2); font-size: 12px; }
 .cues span { background: var(--stage-raised); border: 1px solid var(--stage-line); border-radius: 999px; padding: 2px var(--s2);
              font-variant-numeric: tabular-nums; }
@@ -150,7 +152,7 @@
 .type-sheet { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(720px, calc(100% - 32px));
               background: var(--stage-raised); border: 1px solid var(--stage-line); border-radius: var(--radius-tile);
               padding: var(--s4); z-index: 30; }
-.type-sheet textarea { background: #1B2633; color: var(--stage-text); border-color: var(--stage-line); min-height: 120px; }
+.type-sheet textarea { background: #17202A; color: var(--stage-text); border-color: var(--stage-line); min-height: 120px; }
 .type-sheet .row { margin-top: var(--s3); }
 
 /* Side panel */
@@ -159,14 +161,14 @@
 .side-panel h2 { font-size: var(--t-15); margin: var(--s5) 0 var(--s2); color: var(--stage-text); }
 .side-panel h2:first-child { margin-top: 0; }
 .side-panel ol { padding-left: var(--s4); margin: 0; display: grid; gap: var(--s3); }
-.side-panel .q { font-family: var(--font-voice); line-height: 1.55; }
+.side-panel .q { font-family: var(--font-script); line-height: 1.55; }
 .side-panel .a { color: var(--stage-muted); font-size: var(--t-13); margin-top: var(--s1); }
-.side-panel textarea { background: #1B2633; color: var(--stage-text); border-color: var(--stage-line); min-height: 110px; }
+.side-panel textarea { background: #17202A; color: var(--stage-text); border-color: var(--stage-line); min-height: 110px; }
 .side-panel .check { color: var(--stage-text); margin-top: var(--s3); }
 .side-panel .help { color: var(--stage-muted); }
 
 /* Leave confirmation */
-.dialog-backdrop { position: fixed; inset: 0; background: rgba(10, 15, 21, 0.6); display: flex; align-items: center;
+.dialog-backdrop { position: fixed; inset: 0; background: rgba(17, 24, 32, 0.66); display: flex; align-items: center;
                    justify-content: center; z-index: 60; padding: var(--s5); }
 .dialog { background: var(--stage-raised); color: var(--stage-text); border-radius: var(--radius-tile); padding: var(--s5);
           width: min(420px, 100%); border: 1px solid var(--stage-line); }
@@ -207,8 +209,8 @@
 
 /* Join screen: offer the headset when "System default" is the built-in microphone. */
 .device-hint { font-size: var(--t-13); color: var(--stage-muted); margin: var(--s2) 0 0; line-height: 1.45; }
-.link-button { background: none; border: 0; padding: 0; min-height: 0; color: var(--signal); font: inherit;
+.link-button { background: none; border: 0; padding: 0; min-height: 0; color: var(--blue-on-stage); font: inherit;
                font-weight: 600; text-decoration: underline; cursor: pointer; }
-.link-button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.link-button:focus-visible { outline: 2px solid var(--blue-on-stage); outline-offset: 2px; }
 .mic-name { font-size: var(--t-13); color: var(--stage-muted); margin: var(--s1) 0 0; text-align: center;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

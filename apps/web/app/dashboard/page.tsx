@@ -41,7 +41,7 @@ function PracticePlanSection({ plan }: { plan: PracticePlan }) {
               <li key={i.skill} className={i.due ? "is-due" : undefined} data-testid="practice-item">
                 <div>
                   <strong>{i.name}</strong>
-                  <span className="muted small"> · {reviewLabel(i.review, i.reviews_total, i.interval_days)}</span>
+                  <span className="plan-review muted small">{reviewLabel(i.review, i.reviews_total, i.interval_days)}</span>
                 </div>
                 <span className={i.due ? "due-label due" : "due-label"} title={new Date(i.due_at).toLocaleString()}>
                   {dueLabel(i.due_at)}
@@ -77,8 +77,18 @@ export default function Dashboard() {
   }, [ready]);
 
   if (!ready) return null;
-  if (error) return <main className="page-wide"><p className="error">{error}</p></main>;
-  if (!progress) return <main className="page-wide"><p className="muted">Loading…</p></main>;
+  if (error) {
+    return (
+      <main className="page-wide">
+        <div className="failure" role="alert">
+          <h1>Your progress could not be loaded</h1>
+          <p>{error}</p>
+          <p>Reload the page. If it keeps failing, sign out and in again from the menu.</p>
+        </div>
+      </main>
+    );
+  }
+  if (!progress) return <main className="page-wide"><p className="loading">Loading your progress…</p></main>;
 
   const trend = progress.sessions.filter((s) => s.overall != null).map((s) => ({ date: day(s.at), score: s.overall }));
   const skills = progress.skills
@@ -97,7 +107,12 @@ export default function Dashboard() {
       {plan && sessions.length > 0 && <PracticePlanSection plan={plan} />}
 
       {sessions.length === 0 ? (
-        <p>No interviews yet. <Link href="/sessions/new">Start your first one</Link> to get a baseline.</p>
+        <section className="empty" aria-labelledby="empty-title">
+          <h2 id="empty-title">No interviews yet</h2>
+          <p>Your first interview gives you a baseline: a score for each skill the job asks for, and a practice plan
+            for the weakest ones. It takes about 10 minutes.</p>
+          <Link className="btn btn-primary" href="/sessions/new">Start your first interview</Link>
+        </section>
       ) : (
         <div className="dash-grid">
           <section aria-labelledby="interviews-title">
@@ -131,26 +146,31 @@ export default function Dashboard() {
               <div className="trend" aria-label={`Overall scores: ${trend.map((t) => `${t.date} ${t.score}`).join(", ")}`}>
                 <ResponsiveContainer>
                   <LineChart data={trend} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-                    <CartesianGrid stroke="rgba(24,33,43,0.10)" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: "#5B6673", fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 100]} tick={{ fill: "#5B6673", fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={{ background: "#fff", border: "1px solid rgba(24,33,43,0.12)", borderRadius: 8 }} />
-                    <Line type="monotone" dataKey="score" stroke="#0F8B8D" strokeWidth={2} dot={{ r: 3 }} />
+                    <CartesianGrid stroke="rgba(35,42,51,0.10)" vertical={false} />
+                    <XAxis dataKey="date" tick={{ fill: "#56606C", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 100]} tick={{ fill: "#56606C", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ background: "#fff", border: "1px solid rgba(35,42,51,0.2)", borderRadius: 6 }} />
+                    <Line type="linear" dataKey="score" stroke="#2A4BD7" strokeWidth={2.5} dot={{ r: 3.5, fill: "#2A4BD7" }} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             ) : (
-              <p className="muted small">The trend appears after your second interview.</p>
+              <p className="muted small">The line appears after your second scored interview.</p>
             )}
 
             <h2>Skills, weakest first</h2>
+            {skills.length > 0 && <p className="help" style={{ marginTop: 0 }}>The pale band is the uncertainty: it narrows as you answer more questions on a skill.</p>}
             {skills.length === 0 ? <p className="muted small">Skill estimates appear after your first scored answers.</p> : (
               <ul className="skills">
                 {skills.slice(0, 8).map((s) => (
                   <li key={s.id}>
                     <div className="row"><span>{s.name || skillLabel(s.id)}</span>
-                      <span>{Math.round(s.latest.mastery * 100)}% ± {Math.round(s.latest.sd * 100)}</span></div>
-                    <div className="bar"><span style={{ width: `${s.latest.mastery * 100}%` }} /></div>
+                      <span className="num">{Math.round(s.latest.mastery * 100)}% ± {Math.round(s.latest.sd * 100)}</span></div>
+                    <div className="skill-track" aria-hidden>
+                      <span className="skill-band" style={{ left: `${Math.max(0, s.latest.mastery - s.latest.sd) * 100}%`,
+                        width: `${(Math.min(1, s.latest.mastery + s.latest.sd) - Math.max(0, s.latest.mastery - s.latest.sd)) * 100}%` }} />
+                      <span className="skill-fill" style={{ width: `${s.latest.mastery * 100}%` }} />
+                    </div>
                   </li>
                 ))}
               </ul>

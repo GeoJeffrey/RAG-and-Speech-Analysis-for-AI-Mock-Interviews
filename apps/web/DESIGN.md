@@ -72,6 +72,8 @@ white on mark red 5.81:1. Every text pair is AA; every non-text mark is at least
   never used for labels, numbers or UI.
 - Scale (a 1.25 ratio, rounded): 13, 16, 20, 25, 31, 39 px. Body 16 px, line-height 1.5;
   script 16 px, line-height 1.6, measure under 70 characters.
+- Atkinson draws its zero with a slash, and it has no plain alternate. That is kept on
+  purpose: in scores and timings, 0 and O never get mixed up.
 - Weight 700 for titles, 600 for groups. Sentence case everywhere. No all-caps, no
   tracked-out labels, no eyebrows.
 

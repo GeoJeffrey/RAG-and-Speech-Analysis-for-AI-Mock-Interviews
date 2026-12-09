@@ -32,7 +32,7 @@ function seedDemo() {
 
 async function shoot(page: Page, name: string) {
   if (!SHOTS) return;
-  for (const [size, viewport] of Object.entries({ desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } })) {
+  for (const [size, viewport] of Object.entries({ desktop: { width: 1440, height: 900 }, phone: { width: 375, height: 812 } })) {
     await page.setViewportSize(viewport);
     await page.waitForTimeout(350);
     await page.screenshot({ path: `screenshots/${name}-${size}.png`, fullPage: true });

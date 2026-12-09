@@ -11,6 +11,7 @@ connection changes nothing. Candidate code only ever runs in core/coding/sandbox
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -34,6 +35,7 @@ from . import coding as coding_runs
 from .llm import get_llm
 
 log = logging.getLogger(__name__)
+REVIEW_WAIT_S = 45   # how long the candidate waits for the spoken review
 ROUNDS_WITH_CODING = ("technical", "mixed", "panel")
 
 
@@ -314,33 +316,43 @@ async def finish(db: AsyncSession, session: InterviewSession, attempt: CodingAtt
     attempt.elapsed_s = min(t.limit_s, int(t.elapsed_s))
     data = live(attempt)
     parsed: creview.Review | None = None
+    review_pending = False
     if with_review:
         said = " ".join(x["text"] for x in data.get("think_aloud", []))
         try:
-            parsed, res = await get_llm().chat_json(
-                "chat", creview.review_messages(problem, attempt.language, attempt.code or "", result,
+            # The candidate is waiting for the review: after REVIEW_WAIT_S the interviewer moves on and the background
+            # job writes it for the report (a local model queued behind the scoring can take two minutes).
+            parsed, res = await asyncio.wait_for(get_llm().chat_json(
+                "judge", creview.review_messages(problem, attempt.language, attempt.code or "", result,
                                                 used_s=attempt.elapsed_s, limit_s=t.limit_s,
                                                 hints=attempt.hints_used or 0, said=said),
-                creview.Review, max_tokens=800)
+                creview.Review, max_tokens=800), REVIEW_WAIT_S)
             attempt.review_model = res.model
+            if not parsed.usable:
+                raise ValueError("the review was empty")
+        except asyncio.TimeoutError:
+            log.warning("coding review for %s took longer than %s s; it will be written in the background",
+                        attempt.id, REVIEW_WAIT_S)
+            review_pending = True
         except Exception as exc:   # the model failed: keep the test result, say the review is missing
             log.warning("coding review failed for %s: %s", attempt.id, exc)
     attempt.review = parsed.model_dump() if parsed else None
     attempt.scores = creview.score(result["passed"], result["total"], parsed, hints_used=attempt.hints_used or 0)
     attempt.review_prompt_version = creview.REVIEW_VERSION
-    attempt.status = "reviewed" if parsed else ("review_failed" if with_review else "reviewing")
+    attempt.status = "reviewed" if parsed else ("review_failed" if with_review and not review_pending else "reviewing")
     follow = ""
     if parsed and parsed.follow_up:
         candidate = qgen.clean_question(parsed.follow_up)
         follow = candidate if qgen.check_question(candidate, []) is None else ""
     spoken = (clive.spoken_review(parsed.model_dump(), passed=result["passed"], total=result["total"],
                                   run_status=result["status"]) if parsed else
-              (f"{result['passed']} of {result['total']} tests pass. I could not write a full review this time; "
-               "you will find the test results in your report."))
+              (f"{result['passed']} of {result['total']} tests pass. " + (
+                  "My written review will be in your report." if review_pending else
+                  "I could not write a full review this time; you will find the test results in your report.")))
     await _set_live(db, attempt, followup_question=follow or None, spoken_review=spoken)
     session.coding_stage = "review" if follow else "done"
     await db.commit()
-    return {"spoken": spoken, "followup": follow or None, "passed": result["passed"], "total": result["total"],
+    return {"attempt_id": str(attempt.id), "review_pending": review_pending, "spoken": spoken, "followup": follow or None, "passed": result["passed"], "total": result["total"],
             "run_status": result["status"], "sandbox": result["sandbox"], "elapsed_s": attempt.elapsed_s,
             "cases": attempt.results["cases"], "scores": attempt.scores}
 

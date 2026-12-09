@@ -41,6 +41,21 @@ The coding round, voice tone, Kubernetes, rate limiting, metrics and the load te
   `eval/emotion_check.py` on them; add an audio counterpart to `eval/fairness.py` to check the
   estimate treats accents alike.
 
+## After the first participant interviews
+
+Found in the v1 self-test (9 Dec) and deliberately left until after the interviews, because they do not
+change the questions or scores a participant sees:
+
+- **Pitch variation is null.** `pitch_variation_st` came back null for recorded answers. Add a real
+  audio fixture (a spoken clip with a known pitch range) and a test that the value is a number, then
+  find why the estimate returns nothing for short or quiet clips.
+- **Abandoned practice sessions.** A one-question practice session that was left open should be marked
+  `abandoned` and hidden from the dashboard and the progress page (it currently counts as a session).
+- **Whisper hotwords.** Ship a built-in hotword list for common technical terms (HashiCorp Vault,
+  SHA-256, concat, SQL joins, Kubernetes, Argon2, bcrypt, pandas, Terraform, Prometheus, and so on) on
+  top of the per-session list built from the job description, then measure the word error rate on the
+  technical-term clips in `eval/`.
+
 ## Other ideas
 
 - Re-run the judge comparison with more human raters per answer, to narrow the confidence

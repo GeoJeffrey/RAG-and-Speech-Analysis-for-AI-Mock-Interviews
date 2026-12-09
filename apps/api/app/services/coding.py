@@ -55,7 +55,7 @@ async def review_attempt(db: AsyncSession, attempt_id: Any) -> None:
         return
     try:
         parsed, result = await get_llm().chat_json(
-            "chat", review.review_messages(problem, attempt.language, attempt.code or "", run), review.Review,
+            "judge", review.review_messages(problem, attempt.language, attempt.code or "", run), review.Review,
             max_tokens=700)
         attempt.review = parsed.model_dump()
         attempt.review_model = result.model

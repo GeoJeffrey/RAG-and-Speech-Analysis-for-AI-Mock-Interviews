@@ -15,15 +15,17 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import re
+
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 HINT_PENALTY = 0.3   # points (of 5) off the overall for each hint used
 RUBRIC_PATH = Path(__file__).resolve().parents[2] / "data" / "coding_rubric.yaml"
 
-REVIEW_VERSION = "coding_review/v2"
+REVIEW_VERSION = "coding_review/v3"
 REVIEW_SYSTEM = """You are a senior engineer reviewing a candidate's solution in a mock coding interview. You speak to the candidate: use "you".
-Be short, specific and kind. Base every point on the code shown; do not invent tests or results.
+Never write "the candidate" or "they": always "you" and "your". Be short, specific and kind. Base every point on the code shown; do not invent tests or results.
 If the code is unfinished or does not run, still say what is good about the approach so far.
 Rate from 1 (poor) to 5 (excellent):
 - approach: is the algorithm a sensible choice for the problem?
@@ -64,16 +66,50 @@ class ReviewScores(BaseModel):
     communication: int | None = Field(default=None, ge=1, le=5)
 
 
+_YOU = [(re.compile(r"\bthe candidate's\b", re.I), "your"), (re.compile(r"\bthe candidate\b", re.I), "you"),
+        (re.compile(r"\bthey're\b", re.I), "you're"), (re.compile(r"\bthey\b", re.I), "you"),
+        (re.compile(r"\btheir\b", re.I), "your"), (re.compile(r"\bthem\b", re.I), "you")]
+
+
+def to_you(text: str) -> str:
+    """The review is spoken to the candidate. A small model often writes about "the candidate" anyway."""
+    for pattern, word in _YOU:
+        text = pattern.sub(lambda m, w=word: w.capitalize() if m.group(0)[0].isupper() else w, text)
+    return text
+
+
 class Review(BaseModel):
+    @field_validator("works", "approach", "time_complexity", "space_complexity", "improve", "stronger_approach",
+                     mode="after")
+    @classmethod
+    def _second_person(cls, v: str) -> str:
+        return to_you(v)
+
+    @field_validator("works", "approach", "time_complexity", "space_complexity", "improve", "follow_up",
+                     "stronger_approach", mode="before")
+    @classmethod
+    def _none_is_empty(cls, v: Any) -> Any:
+        return "" if v is None else v   # a small model writes null for a field it has nothing to say about
+
+    @field_validator("edge_cases", mode="before")
+    @classmethod
+    def _none_is_no_list(cls, v: Any) -> Any:
+        return [] if v is None else v
+
     works: str = ""
-    approach: str
-    time_complexity: str
-    space_complexity: str
+    approach: str = ""
+    time_complexity: str = ""
+    space_complexity: str = ""
     improve: str = ""
     edge_cases: list[str] = Field(default_factory=list)
     follow_up: str = ""
     stronger_approach: str = ""
-    scores: ReviewScores
+    @property
+    def usable(self) -> bool:
+        """Something worth saying: a small model that fills in nothing has not reviewed anything."""
+        return any((self.works, self.approach, self.improve, self.time_complexity, self.stronger_approach))
+
+    scores: ReviewScores | None = None   # a small model sometimes leaves it out: the text is kept, no rubric score
 
 
 @lru_cache
@@ -128,7 +164,7 @@ def score(passed: int, total: int, review: Review | None, *, hints_used: int = 0
     HINT_PENALTY off the overall (never below 1). Without a review, only correctness is reported."""
     weights = {c["id"]: c["weight"] for c in rubric()["criteria"]}
     out: dict[str, Any] = {"correctness": correctness(passed, total), "hints_used": hints_used}
-    if review is None:
+    if review is None or review.scores is None:
         return {**out, "overall": None}
     scores = review.scores.model_dump()
     out.update({k: v for k, v in scores.items() if v is not None})

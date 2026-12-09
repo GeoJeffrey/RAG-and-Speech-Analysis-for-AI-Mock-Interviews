@@ -68,6 +68,7 @@ class InterviewState:
     max_questions: int = 8
     asked: list[str] = field(default_factory=list)          # question ids
     asked_skills: list[str] = field(default_factory=list)   # skill per asked question
+    excluded: set[str] = field(default_factory=set)         # bank question ids that must not be asked here
 
     def count(self, skill: str) -> int:
         return self.asked_skills.count(skill)
@@ -103,7 +104,7 @@ def _wants_behavioural(state: InterviewState) -> bool | None:
 
 def _pick_question(bank: QuestionBank, skill: str, difficulty: int, state: InterviewState,
                    rng: random.Random) -> Question | None:
-    options = [q for q in bank.for_skill(skill) if q.id not in state.asked]
+    options = [q for q in bank.for_skill(skill) if q.id not in state.asked and q.id not in state.excluded]
     if not options:
         return None
     best = min(abs(q.difficulty - difficulty) for q in options)

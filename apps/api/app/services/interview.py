@@ -13,7 +13,8 @@ from functools import lru_cache
 from typing import Any, AsyncIterator, Sequence
 
 from pydantic import BaseModel
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.interviewer import (
@@ -26,6 +27,7 @@ from core.llm.prompts import (
     ACK_SYSTEM, ACK_USER, PHRASE_SYSTEM, PHRASE_USER, QUICK_CHECK_SYSTEM, QUICK_CHECK_USER, REPORT_SYSTEM, REPORT_USER, REPORT_VERSION,
 )
 from core.rag import load_skills, skill_gap
+from core.rag.skills import find_skills
 from core.scoring import rubric_for, score_answer, score_answer_plain
 from core.scoring.judge import JUDGE_VERSION
 from core.speech import analyse_timing, detect_fillers
@@ -89,6 +91,15 @@ class _Generated(BaseModel):
     question: str
 
 
+def _ack_sentence(said: str, question: str) -> str:
+    sentences = qgen.split_sentences(said or "")
+    ack = sentences[0].strip() if sentences else ""
+    if (not ack or "?" in ack or len(ack.split()) > 25 or qgen._PREAMBLE.match(ack) or qgen._OPINION.search(ack)
+            or qgen.jaccard(ack, question) >= 0.5):
+        return "Thanks."
+    return ack
+
+
 async def phrase(round_type: str, previous_answer: str, question: str, resume_context: str,
                  persona_id: str | None = None) -> str:
     messages = [
@@ -99,9 +110,10 @@ async def phrase(round_type: str, previous_answer: str, question: str, resume_co
     ]
     try:
         out, _ = await get_llm().chat_json("chat", messages, _Say)
-        said = out.say.strip()
-        # Guard against the model dropping the actual question.
-        return said if "?" in said and len(said) < 600 else f"{said} {question}".strip()
+        # Only the model's first sentence is used, and only as an acknowledgement. The question itself is always
+        # the bank text as written: a small model once answered the question inside "say" and put its own
+        # answer in front of it, and that was spoken as the first question.
+        return f"{_ack_sentence(out.say, question)} {question}"
     except LLMError as exc:
         log.warning("phrasing failed, asking the bank question as written: %s", exc)
         return ("Thanks. " if previous_answer else "") + question
@@ -127,6 +139,11 @@ FALLBACK_FOLLOWUPS = (
     "Which step was hardest, and how did you handle it?",
     "What would you do differently if you did it again?",
 )
+
+
+def _opening(question: str) -> str:
+    """The first three words, lower-cased: follow-ups that start alike sound like a script."""
+    return " ".join(re.findall(r"[a-z']+", question.lower())[:3])
 
 
 def _fallback_followup(answer: str, used: Sequence[str]) -> str:
@@ -162,6 +179,8 @@ async def quick_check(round_type: str, question: str, answer: str, asked: Sequen
         problem = qgen.check_question(followup, asked)
         if problem is None and GENERIC_FOLLOWUP.match(followup):
             problem = 'it opens with "Can you provide ..."; word it differently'
+        if problem is None and _opening(followup) in {_opening(u) for u in used}:
+            problem = "it starts the same way as an earlier follow-up; word it differently"
         if problem is None:
             out.followup_question = followup
             return out
@@ -229,12 +248,14 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
     the bare question."""
     turns = (await db.execute(select(Turn).where(Turn.session_id == session.id).order_by(Turn.seq))).scalars().all()
     main = [t for t in turns if not t.is_followup]
+    past = await recent_questions(db, session)
     state = InterviewState(
         round_type=session.round_type,
         max_questions=session.max_questions,
         asked=[t.bank_question_id or f"generated-{t.seq}" for t in main],
         asked_skills=[t.skill for t in main],
     )
+    state.excluded = await excluded_bank_ids(db, session, [t.question_text for t in turns], past)
     if session.policy == "fixed":
         policy = FixedPolicy()
     elif session.policy == practice.FOCUSED:   # practice session: every question on its one skill
@@ -252,15 +273,22 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
     persona = persona_for(session.round_type, default_type)   # panel: who asks this type of question
     if session.retrieval_mode == "none":
         resume_ctx = jd_ctx = "none"   # experiment arm: same text as a retrieval that found nothing
+        evidence = None
     else:
         query = f"{skill_name} {nxt.question.text if nxt.question else ''}"
-        resume_ctx = as_context(await retrieve(db, [session.resume_id], query, k=2), max_chars=600)
-        jd_ctx = as_context(await retrieve(db, [session.jd_id], query, k=2), max_chars=600) if generated_mode else ""
+        resume_chunks = await retrieve(db, [session.resume_id], query, k=2)
+        jd_chunks = await retrieve(db, [session.jd_id], query, k=2) if generated_mode else []
+        resume_ctx = as_context(resume_chunks, max_chars=600)
+        jd_ctx = as_context(jd_chunks, max_chars=600) if generated_mode else ""
+        evidence = [{"doc": kind, "section": getattr(c, "section", ""), "text": (c.text or "")[:300]}
+                    for kind, chunks in (("resume", resume_chunks), ("jd", jd_chunks)) for c in chunks]
+        log.info("evidence for %s question %d (%s): %s", session.id, len(main) + 1, skill_name,
+                 [f"{e['doc']}:{e['text'][:60]!r}" for e in evidence] or "none retrieved")
 
     gen = None
     if generated_mode:
         gen = await _generated(db, session, nxt, skill_name, default_type, jd_ctx=jd_ctx, resume_ctx=resume_ctx,
-                               asked=[t.question_text for t in turns], previous_answer=previous_answer,
+                               asked=[t.question_text for t in turns] + past, previous_answer=previous_answer,
                                style=persona.style if persona else None)
     if gen is not None:
         # One model call wrote both the acknowledgement and the question: no phrase() call needed.
@@ -273,20 +301,63 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
         else:   # the bank has nothing left for this skill
             base_text = await generate_question(nxt.skill, nxt.difficulty, resume_ctx)
             qtype, bank_id, source = default_type, None, "fallback"
+        # The first question has nothing to acknowledge: it is asked as written, with no model rewrite.
         said = await phrase(session.round_type, previous_answer, base_text, resume_ctx,
-                            persona.id if persona else None) if acknowledge else base_text
+                            persona.id if persona else None) if (acknowledge and previous_answer) else base_text
 
     turn = Turn(
         session_id=session.id, seq=await _next_seq(db, session.id), skill=nxt.skill, question_type=qtype,
         difficulty=nxt.difficulty, bank_question_id=bank_id, is_followup=False, question_text=said,
         question_source=source, persona=persona.id if persona else None,
         grounding=(gen.grounding or None) if gen else None,
-        grounding_source=gen.grounding_source if gen else None,
+        grounding_source=gen.grounding_source if gen else None, evidence=evidence,
         qgen_prompt_version=gen.prompt_version if gen else None, policy_reason=nxt.reason,
     )
     db.add(turn)
     await db.flush()
     return turn
+
+
+RECENT_SESSIONS = 3
+
+
+async def recent_questions(db: AsyncSession, session: InterviewSession) -> list[str]:
+    """The questions this user was asked in their last three other sessions (practice sessions included)."""
+    last = (select(InterviewSession.id).where(InterviewSession.user_id == session.user_id,
+                                              InterviewSession.id != session.id)
+            .order_by(InterviewSession.started_at.desc()).limit(RECENT_SESSIONS))
+    rows = await db.execute(select(Turn.question_text, Turn.bank_question_id)
+                            .where(Turn.session_id.in_(last), Turn.is_followup.is_(False)))
+    return [r[0] for r in rows.all() if r[0]]
+
+
+def _skill_terms(text: str) -> set[str]:
+    """Skill ids whose name or alias appears in the text."""
+    return {h.skill.id for h in find_skills(text)}
+
+
+async def excluded_bank_ids(db: AsyncSession, session: InterviewSession, asked: Sequence[str],
+                            past: Sequence[str]) -> set[str]:
+    """Bank questions that must not be used in this session: one asked in this session or in the user's last
+    three sessions (or near-identical to one), and one about a tool that appears in neither the job
+    description nor the resume (a pandas question for a site-reliability job)."""
+    jd = await db.get(Document, session.jd_id)
+    resume = await db.get(Document, session.resume_id)
+    return exclude_bank_ids(bank().questions, [*asked, *past],
+                            (jd.markdown if jd else "") + chr(10) + (resume.markdown if resume else ""))
+
+
+def exclude_bank_ids(questions: Sequence[Any], seen: Sequence[str], context_text: str) -> set[str]:
+    context_skills = _skill_terms(context_text)
+    out: set[str] = set()
+    for q in questions:
+        if qgen.near_duplicate(q.text, seen) is not None:
+            out.add(q.id)
+            continue
+        mentioned = _skill_terms(q.text) - {q.skill}
+        if mentioned and not mentioned & context_skills:
+            out.add(q.id)   # names a technology the candidate and the job never mention
+    return out
 
 
 async def _generated(db: AsyncSession, session: InterviewSession, nxt: NextQuestion, skill_name: str,
@@ -470,6 +541,17 @@ async def end_early(db: AsyncSession, session: InterviewSession) -> None:
 
 
 # ── background jobs ─────────────────────────────────────────────────────────
+_slots: dict[int, asyncio.Semaphore] = {}
+
+
+def _judge_slot() -> asyncio.Semaphore:
+    """One semaphore per event loop (a semaphore belongs to the loop that made it)."""
+    loop = id(asyncio.get_running_loop())
+    if loop not in _slots:
+        _slots[loop] = asyncio.Semaphore(max(1, get_settings().judge_concurrency))
+    return _slots[loop]
+
+
 async def score_turn(db: AsyncSession, turn_id: int) -> None:
     claimed = await db.execute(
         update(Turn).where(Turn.id == turn_id, Turn.score_status == "pending").values(score_status="scoring")
@@ -485,28 +567,44 @@ async def score_turn(db: AsyncSession, turn_id: int) -> None:
         jd_ctx = "" if session.retrieval_mode == "none" else \
             as_context(await retrieve(db, [session.jd_id], turn.question_text, k=2), max_chars=600)
         # Score against the question that was actually asked (follow-ups included).
-        if session.judge_mode == "plain":
-            result = await score_answer_plain(get_llm(), turn.question_text, turn.answer_text or "",
-                                              role_title=session.role_title, jd_context=jd_ctx)
-        else:
-            result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
-                                        role_title=session.role_title, jd_context=jd_ctx)
+        await db.commit()   # end the read transaction: the model call below takes seconds, and SQLite must not be held
+        async with _judge_slot():
+            if session.judge_mode == "plain":
+                result = await score_answer_plain(get_llm(), turn.question_text, turn.answer_text or "",
+                                                  role_title=session.role_title, jd_context=jd_ctx)
+            else:
+                result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
+                                            role_title=session.role_title, jd_context=jd_ctx)
 
+    sid, uid, jmode, rmode, skill = session.id, session.user_id, session.judge_mode, session.retrieval_mode, turn.skill
+    for attempt in range(8):   # a concurrent writer can make SQLite refuse at once; redo the short write from scratch
+        try:
+            await _save_score(db, turn_id, sid, uid, jmode, rmode, skill, rubric.version, result)
+            return
+        except OperationalError as exc:
+            await db.rollback()
+            if "locked" not in str(exc).lower() or attempt == 7:
+                raise
+            await asyncio.sleep(1.5)
+
+
+async def _save_score(db, turn_id, sid, uid, jmode, rmode, skill, rubric_version, result) -> None:
+    turn = await db.get(Turn, turn_id, populate_existing=True)
     turn.score_status, turn.overall, turn.confidence = result.status, result.overall, result.confidence
     turn.feedback, turn.model_answer_hint = result.feedback or None, result.model_answer_hint or None
+    await db.execute(delete(TurnScore).where(TurnScore.turn_id == turn_id))
     for c in result.criteria.values():
-        db.add(TurnScore(turn_id=turn.id, criterion=c.name, score=c.score, std=c.std, evidence=c.evidence,
+        db.add(TurnScore(turn_id=turn_id, criterion=c.name, score=c.score, std=c.std, evidence=c.evidence,
                          evidence_verified=c.evidence_verified, reason=c.reason, samples=c.samples,
                          model=result.model, prompt_version=result.prompt_version or JUDGE_VERSION,
-                         rubric_version=result.rubric_version or rubric.version,
-                         judge_mode=session.judge_mode, retrieval_mode=session.retrieval_mode))
-
+                         rubric_version=result.rubric_version or rubric_version,
+                         judge_mode=jmode, retrieval_mode=rmode))
     if result.status in ("ok", "no_answer") and result.overall is not None:
-        locked = await _locked_session(db, session.id)
+        locked = await _locked_session(db, sid)
         model = SkillModel.from_snapshot(locked.skill_state or {})
-        est = model.update(turn.skill, result.overall / 100.0, result.confidence)
+        est = model.update(skill, result.overall / 100.0, result.confidence)
         locked.skill_state = model.snapshot()
-        db.add(SkillSnapshot(user_id=locked.user_id, session_id=locked.id, skill=turn.skill,
+        db.add(SkillSnapshot(user_id=locked.user_id, session_id=locked.id, skill=skill,
                              mastery=est.mastery, variance=est.variance))
     await db.commit()
 
@@ -641,15 +739,19 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
         await score_turn(db, tid)
     # A turn the judge failed on has no score yet. Give it one more try before the report is written;
     # whatever still fails stays "not scored" (listed in failed_turns, left out of every average).
-    retry = (await db.execute(select(Turn.id).where(Turn.session_id == session_id,
-                                                    Turn.score_status == "failed"))).scalars().all()
-    for tid in retry:
-        await db.execute(update(Turn).where(Turn.id == tid).values(score_status="pending"))
-    if retry:
+    for round_no in range(3):   # a restarting local model server needs a few seconds
+        retry = (await db.execute(select(Turn.id).where(Turn.session_id == session_id,
+                                                        Turn.score_status == "failed"))).scalars().all()
+        if not retry:
+            break
+        if round_no:
+            await asyncio.sleep(5)
+        for tid in retry:
+            await db.execute(update(Turn).where(Turn.id == tid).values(score_status="pending"))
         await db.commit()
         for tid in retry:
             await score_turn(db, tid)
-    for _ in range(60):   # wait for turns another worker is still scoring
+    for _ in range(300):   # wait for turns another worker is still scoring (a local judge takes ~15 s per answer)
         busy = await db.scalar(select(func.count()).where(Turn.session_id == session_id, Turn.score_status == "scoring"))
         if not busy:
             break
@@ -691,7 +793,7 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
         "criteria": {k: round(statistics.fmean(v), 2) for k, v in by_criterion.items()},
         "speech": speech,
         "skills": skills,
-        "failed_turns": [t.id for t in turns if t.score_status == "failed"],
+        "failed_turns": [t.id for t in turns if t.score_status in ("failed", "scoring", "pending")],   # still unscored: not scored, not 0
         "answered": len(turns),
         "scored": len(scored),
         "prompt_version": REPORT_VERSION,

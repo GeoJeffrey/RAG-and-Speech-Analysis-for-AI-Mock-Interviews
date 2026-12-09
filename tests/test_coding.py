@@ -184,7 +184,7 @@ def test_rubric_score_weights_correctness_from_tests():
 def test_review_prompt_lists_failures_and_is_versioned():
     r = run("python", "subprocess", BAD["python"]["wrong"]).as_dict()
     msgs = review.review_messages(TWO_SUM, "python", BAD["python"]["wrong"], r)
-    assert review.REVIEW_VERSION == "coding_review/v3"
+    assert review.REVIEW_VERSION == "coding_review/v4"
     assert "Tests passed: 3 of 9" in msgs[1]["content"] and "expected" in msgs[1]["content"]
     assert '"follow_up"' in msgs[0]["content"]
 
@@ -291,3 +291,16 @@ def test_start_run_submit_and_review(client):
             assert (await c.get(f"/coding/attempts/{a['id']}", headers=hb)).status_code == 404
 
     asyncio.run(flow())
+
+
+
+def test_untouched_starter_is_told_to_the_reviewer():
+    starter = "def search(nums, target):\n    # Write your solution here\n    pass\n"
+    assert review.untouched(starter)
+    assert not review.untouched("def search(nums, target):\n    return -1\n")
+    prob = {"title": "T", "difficulty": "easy", "statement": "s", "examples": [], "tests": []}
+    run = {"passed": 0, "total": 3, "status": "ok", "results": []}
+    msgs = review.review_messages(prob, "python", starter, run, said="")
+    assert "Nothing was written" in msgs[1]["content"]
+    other = review.review_messages(prob, "python", "def f():\n    return 1\n", run, said="")
+    assert "Nothing was written" not in other[1]["content"]

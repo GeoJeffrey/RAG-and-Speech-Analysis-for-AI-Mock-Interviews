@@ -23,10 +23,11 @@ from pydantic import BaseModel, Field, field_validator
 HINT_PENALTY = 0.3   # points (of 5) off the overall for each hint used
 RUBRIC_PATH = Path(__file__).resolve().parents[2] / "data" / "coding_rubric.yaml"
 
-REVIEW_VERSION = "coding_review/v3"
+REVIEW_VERSION = "coding_review/v4"
 REVIEW_SYSTEM = """You are a senior engineer reviewing a candidate's solution in a mock coding interview. You speak to the candidate: use "you".
 Never write "the candidate" or "they": always "you" and "your". Be short, specific and kind. Base every point on the code shown; do not invent tests or results.
-If the code is unfinished or does not run, still say what is good about the approach so far.
+If the code is unfinished or does not run, still say what is good about the approach so far, but only what the code or "What the candidate said" actually shows.
+If you are told that nothing was written, say so plainly in one sentence; never invent an approach, a brute-force attempt or a plan the candidate did not describe, and use null for the ratings you cannot judge.
 Rate from 1 (poor) to 5 (excellent):
 - approach: is the algorithm a sensible choice for the problem?
 - complexity: is the time and space complexity as good as the problem expects?
@@ -140,6 +141,21 @@ def _clock(seconds: int | None) -> str:
     return "unknown" if seconds is None else f"{seconds // 60} min {seconds % 60} s"
 
 
+NOTHING_WRITTEN = chr(10) * 2 + "Nothing was written: the code is only the starting template."
+
+
+def untouched(code: str) -> bool:
+    """True when the code is only the starter template: no statement beyond comments, `pass` and the signature."""
+    for line in (code or "").splitlines():
+        s = line.strip()
+        if not s or s.startswith(("#", "//", "/*", "*")) or s in ("pass", "{", "}", "};"):
+            continue
+        if s.startswith(("def ", "function ", "class ")) or s.endswith("{") and "(" in s and "return" not in s:
+            continue
+        return False
+    return True
+
+
 def review_messages(problem: dict[str, Any], language: str, code: str, run: dict[str, Any], *,
                     used_s: int | None = None, limit_s: int | None = None, hints: int = 0,
                     said: str = "") -> list[dict[str, str]]:
@@ -149,7 +165,8 @@ def review_messages(problem: dict[str, Any], language: str, code: str, run: dict
             title=problem["title"], difficulty=problem["difficulty"], statement=problem["statement"].strip(),
             hint=problem.get("complexity_hint", "not given"), language=language, code=code[:8000],
             passed=run["passed"], total=run["total"], status=run["status"], failures=failures_text(problem, run),
-            used=_clock(used_s), limit=_clock(limit_s), hints=hints, said=(said or "(nothing)")[:1500])},
+            used=_clock(used_s), limit=_clock(limit_s), hints=hints, said=(said or "(nothing)")[:1500])
+         + (NOTHING_WRITTEN if untouched(code) and not said.strip() else "")},
     ]
 
 

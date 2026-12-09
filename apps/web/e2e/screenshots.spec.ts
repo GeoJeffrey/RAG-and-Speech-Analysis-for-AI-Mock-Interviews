@@ -64,6 +64,7 @@ test("screenshots of every page", async ({ page }) => {
   await page.getByLabel("Number of questions").selectOption("4");
   await page.getByRole("radio", { name: /Panel/ }).check();
   await shoot(page, "05-new-interview-round", { fullPage: true });
+  if (await page.getByTestId("include-coding").count()) await page.getByTestId("include-coding").uncheck();   // coding: e2e/coding-in-interview.spec.ts
   await page.getByRole("button", { name: "Start interview" }).click();
 
   await expect(page).toHaveURL(/\/join$/);

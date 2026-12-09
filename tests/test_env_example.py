@@ -87,6 +87,8 @@ def test_env_example_has_no_real_values():
 
 def test_feature_flags_are_off_by_default():
     fields = settings_fields()
-    for flag in ("coding_round", "voice_emotion", "rate_limit_redis", "metrics_enabled", "study_mode"):
+    # coding_round is the exception: the coding question is part of the interview now, CODING_ROUND=0 is its kill switch.
+    assert fields["coding_round"] == "True"
+    for flag in ("voice_emotion", "rate_limit_redis", "metrics_enabled", "study_mode"):
         assert fields[flag] == "False", flag
     assert "JWT_SECRET" in documented() and len(fields) > 20

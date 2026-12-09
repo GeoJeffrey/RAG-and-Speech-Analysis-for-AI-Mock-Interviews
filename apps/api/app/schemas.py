@@ -93,6 +93,8 @@ class SessionCreateIn(BaseModel):
     retrieval_mode: RetrievalMode = "hybrid"
     judge_mode: JudgeMode = "rubric"
     question_source: QuestionSource = "generated"
+    include_coding: bool = False    # technical, mixed and panel rounds; ignored in study mode
+    coding_language: Literal["python", "javascript"] = "python"
 
 
 class TurnOut(BaseModel):

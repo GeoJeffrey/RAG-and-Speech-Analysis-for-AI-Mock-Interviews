@@ -282,6 +282,8 @@ class LLMClient:
             }
             if json_mode and provider.json_mode:
                 body["response_format"] = {"type": "json_object"}
+            if cfg.reasoning_effort:
+                body["reasoning_effort"] = cfg.reasoning_effort
             started = time.perf_counter()
             try:
                 data = await self.transport.post(

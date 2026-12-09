@@ -107,6 +107,8 @@ export default defineConfig({
         // The coding round (e2e/coding.spec.ts) in the local-process sandbox: no Docker in CI's e2e job.
         CODING_ROUND: "1",
         CODING_SANDBOX: "subprocess",
+        // The coding question inside an interview (e2e/coding-in-interview.spec.ts) times out after this many seconds.
+        CODING_TIME_LIMIT_S: "8",
       },
       reuseExistingServer: false,
       timeout: 60_000,

@@ -83,6 +83,7 @@ class RoleConfig:
     timeout_s: float = 60.0
     samples: int = 1
     dimensions: int | None = None
+    reasoning_effort: str | None = None   # "none" turns thinking off for reasoning models (e.g. qwen3 on Ollama)
 
     @property
     def candidates(self) -> tuple[ModelRef, ...]:
@@ -181,6 +182,7 @@ def load_config(
             timeout_s=float(spec.get("timeout_s", 60)),
             samples=int(env.get(f"LLM_{name.upper()}_SAMPLES") or spec.get("samples", 1)),
             dimensions=spec.get("dimensions"),
+            reasoning_effort=spec.get("reasoning_effort"),
         )
 
     missing = [r for r in ROLES if r not in roles]

@@ -97,6 +97,11 @@ class InterviewSession(Base):
     # Study mode: the participant's assigned condition, e.g. "question_source=bank;retrieval_mode=hybrid".
     study_condition: Mapped[str | None] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(20), default="active")   # active | scoring | completed
+    # A coding question inside the interview (core/coding/live.py): none | pending | active | review | done.
+    include_coding: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    coding_language: Mapped[str] = mapped_column(String(20), default="python", server_default="python")
+    coding_stage: Mapped[str] = mapped_column(String(20), default="none", server_default="none")
+    coding_after: Mapped[int | None] = mapped_column(Integer)   # spoken main questions answered before it comes in
     skill_gap: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     skill_state: Mapped[dict[str, Any] | None] = mapped_column(JSON)    # SkillModel snapshot
     overall_score: Mapped[float | None] = mapped_column(Float)
@@ -278,6 +283,14 @@ class CodingAttempt(Base):
     elapsed_s: Mapped[int | None] = mapped_column(Integer)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Inside a live interview (services/coding_live.py). The deadline is the source of truth for the timer.
+    session_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"), index=True)
+    time_limit_s: Mapped[int | None] = mapped_column(Integer)
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    hints_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    ended_reason: Mapped[str | None] = mapped_column(String(20))      # submitted | time_up | left
+    last_activity_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    live: Mapped[dict[str, Any] | None] = mapped_column(JSON)         # hints, clarifications, think_aloud, checks_sent, ...
 
 
 class TurnEmotion(Base):

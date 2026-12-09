@@ -1,17 +1,21 @@
 # Coding round rubric (core/coding/review.py). Each criterion is scored 1-5.
 # Correctness comes from the tests; the other three from the interviewer model's review.
 # Stored in coding_attempts only: never mixed into the answer-judge scores or the research tables.
-version: coding-rubric/v1
+version: coding-rubric/v2
 criteria:
   - id: correctness
-    weight: 0.4
-    description: Share of the hidden and example tests passed (1 + 4 x passed / total).
+    weight: 0.35
+    description: Share of the hidden and example tests passed (1 + 4 x passed / total); an unfinished solution gets partial credit.
   - id: approach
     weight: 0.2
     description: A sensible algorithm for the problem.
   - id: complexity
-    weight: 0.2
+    weight: 0.15
     description: Time and space complexity as good as the problem expects.
   - id: clarity
-    weight: 0.2
+    weight: 0.1
     description: Readable code - names, structure, no dead code.
+  - id: communication
+    weight: 0.2
+    description: How well the approach was explained aloud while working (left out when the candidate said nothing).
+# Each hint used takes 0.3 off the overall (out of 5), never below 1. Hints and time used are shown next to the score.

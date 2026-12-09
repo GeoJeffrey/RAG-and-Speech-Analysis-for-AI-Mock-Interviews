@@ -5,6 +5,7 @@
  */
 import { API_URL, CameraSignals, Persona, Turn } from "./api";
 import { setDebug } from "./media/debug";
+import type { CaseResult, Language, Problem, RunResult } from "./coding";
 
 export type { Persona };
 
@@ -21,8 +22,32 @@ export type LiveEvent =
   | { type: "say_delta"; text: string; persona?: Persona | null }
   | { type: "say_done" }
   | { type: "retry"; message: string }   // nothing usable heard; same question stays open
+  | { type: "coding_open"; coding: CodingSnapshot }          // the problem, the editor and the server clock
+  | { type: "coding_run"; result: Omit<RunResult, "cases"> & { cases: CaseResult[] } }   // the examples, run
+  | { type: "coding_state"; stage: "running" | "thinking" | "submitting" | "open"; hints_used?: number }
+  | { type: "coding_result"; result: CodingResult }           // all tests, after the submit
+  | { type: "coding_followup"; question: string }             // the review's one question: answer it
+  | { type: "coding_closed" }                                 // back to spoken questions
   | { type: "done"; report_url: string }
   | { type: "error"; message: string };
+
+/** The coding question as the server describes it (services/coding_live.py `snapshot`). */
+export interface CodingSnapshot {
+  attempt_id: string; stage: string; status: string; problem: Problem | null; language: Language; languages: Language[];
+  code: string; limit_s: number; remaining_s: number; deadline_ms: number | null; server_now_ms: number;
+  hints_used: number; max_hints: number; sandbox: "docker" | "subprocess"; sandbox_note: string | null;
+  persona: string | null;
+}
+export interface CodingResult {
+  passed: number; total: number; run_status: RunResult["status"]; sandbox: string; elapsed_s: number; cases: CaseResult[];
+}
+
+/** Seconds left on the server's clock, correcting for the browser clock being off. */
+export function codingRemaining(c: Pick<CodingSnapshot, "deadline_ms" | "server_now_ms">, receivedAtMs: number, nowMs = Date.now()): number {
+  if (c.deadline_ms == null) return 0;
+  const offset = receivedAtMs - c.server_now_ms;   // browser clock minus server clock
+  return Math.max(0, Math.round((c.deadline_ms + offset - nowMs) / 1000));
+}
 
 export function liveUrl(sessionId: string, apiUrl: string = API_URL): string {
   return `${apiUrl.replace(/^http/, "ws").replace(/\/$/, "")}/sessions/${sessionId}/live`;
@@ -59,7 +84,7 @@ export class LiveConnection {
       ws.onmessage = (msg) => {
         let event: LiveEvent;
         try { event = JSON.parse(String(msg.data)); } catch { return; }
-        if (!settled && (event.type === "turn" || event.type === "done")) {
+        if (!settled && (event.type === "turn" || event.type === "done" || event.type === "coding_open" || event.type === "coding_followup")) {
           settled = true;
           clearTimeout(timer);
           resolve(conn);
@@ -79,6 +104,11 @@ export class LiveConnection {
   /** Live captions of the candidate on or off; when off the server skips the caption passes. */
   captions(on: boolean) { this.send({ type: "captions", on }); }
   end() { this.send({ type: "end" }); }
+  codingCode(code: string, language: Language) { this.send({ type: "coding_code", code, language }); }
+  codingRun(code: string, language: Language) { this.send({ type: "coding_run", code, language }); }
+  codingClarify(text: string) { this.send({ type: "coding_clarify", text }); }
+  codingHint() { this.send({ type: "coding_hint" }); }
+  codingDone(code: string, language: Language) { this.send({ type: "coding_done", code, language }); }
   close() { this.ws.onclose = null; this.ws.close(1000); }
   private send(message: object) { if (this.open) this.ws.send(JSON.stringify(message)); }
 }

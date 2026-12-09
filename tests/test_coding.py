@@ -163,18 +163,28 @@ def test_unordered_and_bool_comparison():
 
 # ── the rubric ──────────────────────────────────────────────────────────────
 def test_rubric_score_weights_correctness_from_tests():
+    # Rubric v2: correctness .35, approach .2, complexity .15, clarity .1, communication .2 (when they spoke).
     rv = review.Review(approach="ok", time_complexity="O(n)", space_complexity="O(n)", edge_cases=[],
-                       follow_up="What if the list is sorted?", scores={"approach": 4, "complexity": 5, "clarity": 3})
+                       follow_up="What if the list is sorted?",
+                       scores={"approach": 4, "complexity": 5, "clarity": 3, "communication": 4})
     s = review.score(9, 9, rv)
     assert s["correctness"] == 5.0
-    assert s["overall"] == round(0.4 * 5 + 0.2 * 4 + 0.2 * 5 + 0.2 * 3, 2)
-    assert review.score(0, 9, None) == {"correctness": 1.0, "overall": None}
+    assert s["overall"] == round(0.35 * 5 + 0.2 * 4 + 0.15 * 5 + 0.1 * 3 + 0.2 * 4, 2)
+    # Not speaking leaves communication out and renormalises, instead of counting it as 1.
+    silent = review.Review(approach="ok", time_complexity="O(n)", space_complexity="O(n)",
+                           scores={"approach": 4, "complexity": 5, "clarity": 3})
+    assert "communication" not in review.score(9, 9, silent)
+    assert review.score(9, 9, silent)["overall"] == round((0.35 * 5 + 0.2 * 4 + 0.15 * 5 + 0.1 * 3) / 0.8, 2)
+    # Each hint costs 0.3; an incomplete solution keeps partial credit from the tests it passes.
+    assert review.score(9, 9, rv, hints_used=2)["overall"] == round(s["overall"] - 0.6, 2)
+    assert review.score(3, 9, rv)["correctness"] == round(1 + 4 * 3 / 9, 2)
+    assert review.score(0, 9, None) == {"correctness": 1.0, "hints_used": 0, "overall": None}
 
 
 def test_review_prompt_lists_failures_and_is_versioned():
     r = run("python", "subprocess", BAD["python"]["wrong"]).as_dict()
     msgs = review.review_messages(TWO_SUM, "python", BAD["python"]["wrong"], r)
-    assert review.REVIEW_VERSION == "coding_review/v1"
+    assert review.REVIEW_VERSION == "coding_review/v2"
     assert "Tests passed: 3 of 9" in msgs[1]["content"] and "expected" in msgs[1]["content"]
     assert '"follow_up"' in msgs[0]["content"]
 

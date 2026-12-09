@@ -60,6 +60,7 @@ async function startInterview(page: Page, round: "hr" | "technical" | "mixed" | 
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Number of questions").selectOption("4");
   await page.locator(`input[name="round"][value="${round}"]`).check();   // by value: "HR" also appears in the panel's text
+  if (await page.getByTestId("include-coding").count()) await page.getByTestId("include-coding").uncheck();   // coding: e2e/coding-in-interview.spec.ts
   await page.getByRole("button", { name: "Start interview" }).click();
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/join$/);
 }

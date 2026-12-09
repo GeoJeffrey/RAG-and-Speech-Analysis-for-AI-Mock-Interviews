@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Browser, BrowserContext, expect, Page, test } from "@playwright/test";
+import { currentAnswer, demoDocuments, watchCamera, writeSolution } from "./capture";
 
 /**
  * Screen recordings for the README GIFs (docs/media/), made on the fake model, the demo seed and
@@ -20,37 +21,17 @@ const SIZE = { width: 1280, height: 800 };
 const DEMO_EMAIL = "demo@example.com";
 const DEMO_PASSWORD = "demo-pass-e2e";
 
-const RESUME = `# Ananya Rao
-B.Tech Computer Science, 2026
-## Experience
-Backend intern, FinNest: cut a monthly report query from 4.2 s to 0.3 s with a composite index and query rewrite.
-## Projects
-Expense tracker API in FastAPI with PostgreSQL and Redis caching, used by 300 students.
-## Skills
-Python, FastAPI, PostgreSQL, Redis, Docker, Git`;
-const JD = `Software Engineer, Backend (AI Platform)
-Requirements: Python, REST APIs, SQL and database design, system design, Docker.
-Nice to have: AWS. Good communication and ownership.`;
-const ANSWER = "At FinNest the monthly report query took 4.2 seconds. I read the query plan, added a composite index on "
-  + "account and month, rewrote a correlated subquery as a join, and it dropped to 0.3 seconds.";
-
-// A correct answer for each easy problem, so the coding clip ends on passing tests.
-const SOLUTIONS: Record<string, string> = {
-  "Two Sum": "def two_sum(nums, target):\n    seen = {}\n    for i, n in enumerate(nums):\n        if target - n in seen:\n            return [seen[target - n], i]\n        seen[n] = i",
-  "Binary Search": "def search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1",
-  "Best Day to Sell": "def max_profit(prices):\n    best, low = 0, float(\"inf\")\n    for p in prices:\n        low = min(low, p)\n        best = max(best, p - low)\n    return best",
-  "Reverse Words": "def reverse_words(s):\n    return \" \".join(reversed(s.split()))",
-  "Valid Brackets": "def is_valid(s):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for c in s:\n        if c in pairs:\n            if not stack or stack.pop() != pairs[c]:\n                return False\n        else:\n            stack.append(c)\n    return not stack",
-};
-
 /** One recorded clip: a fresh context with video on, and the start and end of the part to keep. */
-async function clip(browser: Browser, name: string, body: (page: Page, mark: (at: "start" | "end") => void) => Promise<void>) {
+let camera: Awaited<ReturnType<typeof watchCamera>>;
+
+async function clip(browser: Browser, name: string, body: (page: Page, mark: (at: "start" | "end" | "cutStart" | "cutEnd") => void) => Promise<void>) {
   mkdirSync(OUT, { recursive: true });
   const context: BrowserContext = await browser.newContext({
     viewport: SIZE, recordVideo: { dir: OUT, size: SIZE }, permissions: ["microphone", "camera"],
   });
   const page = await context.newPage();
   page.on("dialog", (d) => d.accept());
+  camera = await watchCamera(page);
   await page.addInitScript(() => {
     localStorage.setItem("ie_media_prefs", JSON.stringify({ bargeIn: false, captions: true, camOn: true }));
   });
@@ -114,8 +95,9 @@ test.describe.configure({ mode: "serial" });
 test("hero: pre-join, then a question answered in the call room", async ({ browser }) => {
   test.setTimeout(180_000);
   await clip(browser, "hero", async (page, mark) => {
+    const docs = await demoDocuments();
     await register(page, "Ananya Rao");
-    for (const [kind, text] of [["resume", RESUME], ["jd", JD]] as const) {
+    for (const [kind, text] of [["resume", docs.resume], ["jd", docs.jd]] as const) {
       const picker = page.getByTestId(`doc-picker-${kind}`);
       await picker.getByRole("button", { name: "Paste text" }).click();
       await picker.getByRole("textbox").fill(text);
@@ -136,14 +118,18 @@ test("hero: pre-join, then a question answered in the call room", async ({ brows
     await page.waitForTimeout(1800);
     await page.getByTestId("join-button").click();
     await expect(page).toHaveURL(/\/live$/);
+    await page.waitForTimeout(1200);
+    mark("cutStart");   // the wait for the browser to load its camera model is cut from the GIF
     await expect(page.getByTestId("camera-status")).toHaveText("Camera feedback on", { timeout: 60_000 });
+    mark("cutEnd");
     await page.waitForTimeout(2500);
 
     const question = page.getByTestId("question");
     const turn = await question.getAttribute("data-turn");
     await page.getByTestId("type-toggle").click();
-    await page.getByPlaceholder("Type your answer…").pressSequentially(ANSWER.slice(0, 92), { delay: 18 });
-    await page.getByPlaceholder("Type your answer…").fill(ANSWER);
+    const answer = await currentAnswer(page, camera);
+    await page.getByPlaceholder("Type your answer…").pressSequentially(answer.slice(0, 96), { delay: 18 });
+    await page.getByPlaceholder("Type your answer…").fill(answer);
     await page.waitForTimeout(500);
     await page.getByRole("button", { name: "Send answer" }).click();
     await expect.poll(async () => question.getAttribute("data-turn", { timeout: 1000 }).catch(() => turn)).not.toBe(turn);
@@ -197,21 +183,11 @@ test("coding: write a solution, run it, submit and read the review", async ({ br
     await page.getByLabel("Difficulty").selectOption("easy");
     await page.getByRole("button", { name: "Start coding round" }).click();
     await expect(page.getByRole("timer")).toBeVisible();
-    const title = (await page.getByRole("heading", { level: 1 }).innerText()).trim();
-    const solution = SOLUTIONS[title];
-    expect(solution, `no solution for "${title}"`).toBeTruthy();
     await page.waitForTimeout(600);
 
     mark("start");
     await page.waitForTimeout(1500);
-    const editor = page.getByTestId("code-editor").locator(".cm-content");
-    await editor.click();
-    await page.keyboard.press("Control+A");
-    await page.keyboard.press("Delete");
-    for (const line of solution.split("\n")) {   // inserted a line at a time: no auto-indent or auto-close
-      await page.keyboard.insertText(line + "\n");
-      await page.waitForTimeout(170);
-    }
+    await writeSolution(page, 170);
     await page.getByRole("button", { name: "Run examples" }).click();
     await expect(page.getByRole("region", { name: "Run result" })).toContainText("tests passed");
     await page.waitForTimeout(1500);

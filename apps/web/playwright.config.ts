@@ -29,7 +29,12 @@ function python(): string {
   return found ? `"${found}"` : "python";
 }
 
-const FAKE_MEDIA = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"];
+// For the screenshots and README GIFs only (npm run screenshots, npm run media): a silhouette instead
+// of Chrome's green test pattern as the camera, and the demo interview's replies from the fake model.
+const CAPTURE = process.env.SCREENSHOTS === "1" || process.env.MEDIA === "1";
+const SELF_VIEW = path.join(__dirname, "e2e", "fixtures", "self-view.mjpeg").replace(/\\/g, "/");
+const FAKE_MEDIA = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
+                    ...(CAPTURE ? [`--use-file-for-fake-video-capture=${SELF_VIEW}`] : [])];
 const SPOKEN_WAV = path.join(__dirname, "e2e", "fixtures", "spoken-answer.wav").replace(/\\/g, "/");
 
 // The config is also loaded by worker processes; they inherit this variable,
@@ -77,7 +82,7 @@ export default defineConfig({
       command: `${python()} tests/fake_llm_server.py`,
       cwd: ROOT,
       url: `http://127.0.0.1:${LLM_PORT}/health`,
-      env: { FAKE_LLM_PORT: String(LLM_PORT) },
+      env: { FAKE_LLM_PORT: String(LLM_PORT), FAKE_LLM_DEMO: CAPTURE ? "1" : "" },
       reuseExistingServer: false,
       timeout: 30_000,
     },

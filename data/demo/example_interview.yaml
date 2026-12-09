@@ -1,185 +1,407 @@
-# The public demo's example interview (apps/api/seed_demo.py). A fictional candidate,
-# written by hand: no real person's resume or answers. Scores are what the rubric judge
-# would plausibly give; evidence quotes are copied exactly from the answers.
+# The public demo's interviews (apps/api/seed_demo.py), also used by the fake model when the
+# screenshots and README GIFs are made (tests/fake_demo.py). A fictional candidate, written by
+# hand: no real person's resume or answers. Scores are what the rubric judge would plausibly
+# give; evidence quotes are copied exactly from the answers. Filler and hedge counts are not
+# written here: the seed counts them in each answer with the app's own detector.
 user:
-  name: Demo Candidate
+  name: Ananya Rao
   target_role: Backend Engineer
   level: fresher
 
-role_title: Backend Engineer
-round_type: technical
-
 resume: |
-  # Demo Candidate
-  ## Education
-  B.Tech in Computer Science, 2026. CGPA 8.1.
-  ## Skills
-  Python, FastAPI, PostgreSQL, Redis, Docker, Git, React
-  ## Projects
-  - Campus canteen ordering app: built a REST API in FastAPI with PostgreSQL for 1,200 students; added
-    Redis caching for the menu endpoint, cutting the median response time from 180 ms to 40 ms.
-  - Exam timetable generator in Python that schedules 40 courses without clashes using backtracking.
+  # Ananya Rao
+  B.Tech Computer Science, 2026
   ## Experience
-  Backend intern, local logistics start-up (3 months): wrote endpoints for delivery tracking and
-  unit tests with pytest; fixed a slow query on the orders table by adding an index.
+  Backend intern, FinNest (6 months): cut a monthly report query from 4.2 s to 0.3 s with a composite index and query rewrite.
+  Wrote the consumer for payment-status webhooks, with retries and a dead-letter table.
+  ## Projects
+  Expense tracker API in FastAPI with PostgreSQL and Redis caching, used by 300 students.
+  Job-post search prototype: embeddings with sentence-transformers in pgvector, evaluated on 40 hand-written queries.
+  ## Skills
+  Python, FastAPI, PostgreSQL, Redis, Docker, Git
 
 jd: |
-  # Backend Engineer (fresher)
+  # Software Engineer, Backend (AI Platform)
+  We build the Python services that put search and summarisation in front of our product teams.
   ## Requirements
-  - Python and a web framework such as FastAPI or Django
-  - SQL and relational databases (PostgreSQL)
-  - REST API design
-  - Basic system design: caching, queues, scaling
-  - Clear communication with the team
+  Python, REST APIs, SQL and database design, system design (caching, queues, scaling), Docker.
   ## Nice to have
-  - Docker, cloud (AWS)
+  AWS, experience calling LLM or embedding APIs. Good communication and ownership.
+
+# The finished interview the demo opens on (yesterday).
+role_title: "Software Engineer, Backend (AI Platform)"
+round_type: technical
+days_ago: 1
 
 turns:
-  - skill: communication
-    question_type: behavioural
-    difficulty: 1
-    source: generated
-    grounding: "Campus canteen ordering app"
-    grounding_source: resume
-    question: "Let's start with your canteen ordering app. Walk me through what it does and what your part in it was."
-    answer: >-
-      So the canteen app lets students order food from their phones and pick it up without waiting in the
-      queue. I built the backend, the REST API in FastAPI with PostgreSQL, and a friend did the React front
-      end. Around 1,200 students used it in the second semester. My main part was the ordering flow and the
-      menu endpoint, and later I added Redis caching because the menu was being loaded on every page.
-    feedback: "Clear and well ordered; say one sentence about the impact for the canteen staff as well."
-    model_answer_hint: "A strong answer states the problem, your role versus the team's, one number for impact and one decision you are proud of."
-    scores:
-      relevance: [5, "I built the backend, the REST API in FastAPI with PostgreSQL", "Answers exactly what was asked."]
-      structure: [4, "lets students order food from their phones", "Problem, role and result in order."]
-      specificity: [4, "Around 1,200 students used it in the second semester", "Gives a concrete usage number."]
-      ownership: [4, "My main part was the ordering flow and the menu endpoint", "Separates own work from the team's."]
-      reflection: [3, "", "Little on what was learned or would be done differently."]
-    signals: {wpm: 142, filler_rate_pct: 2.1, fillers: {so: 1}, pause_count: 3, long_pause_count: 0, eye_contact_pct: 68, posture_score: 81, fidget_index: 22}
-    latency: {turn_ms: 2400, first_say_ms: 900}
-
-  - skill: python
-    question_type: technical
-    difficulty: 2
-    source: generated
-    grounding: "Exam timetable generator in Python"
-    grounding_source: resume
-    question: "Your timetable generator uses backtracking. How did you keep it fast enough for 40 courses?"
-    answer: >-
-      Backtracking can blow up, so I ordered the courses by how many clashes they have, the most constrained
-      first, so dead ends show up early. I also kept a set of used slots per student group, so checking a
-      clash is a constant time lookup instead of scanning the whole timetable. With those two changes it
-      finished in under two seconds for 40 courses. I did not try a proper constraint solver, which would
-      probably scale better.
-    feedback: "Good reasoning about ordering and data structures; name the heuristic and the worst case."
-    model_answer_hint: "Mention the most-constrained-variable heuristic by name, the exponential worst case, pruning, and when a SAT or CP solver is the better tool."
-    scores:
-      relevance: [5, "I ordered the courses by how many clashes they have", "Directly about performance."]
-      correctness: [4, "checking a clash is a constant time lookup", "Correct use of sets for constant-time checks."]
-      depth: [4, "so dead ends show up early", "Explains why the ordering helps."]
-      application: [4, "it finished in under two seconds for 40 courses", "Ties it to the real result."]
-      clarity: [4, "", "Easy to follow."]
-    signals: {wpm: 151, filler_rate_pct: 1.3, fillers: {}, pause_count: 4, long_pause_count: 1, eye_contact_pct: 63, posture_score: 79, fidget_index: 25}
-    latency: {turn_ms: 2700, first_say_ms: 1000}
-
   - skill: sql
     question_type: technical
     difficulty: 2
     source: generated
-    grounding: "fixed a slow query on the orders table by adding an index"
+    grounding: "cut a monthly report query from 4.2 s to 0.3 s"
     grounding_source: resume
-    question: "You fixed a slow query on the orders table with an index. How did you find the problem and choose the index?"
+    question: "At FinNest you cut a monthly report query from 4.2 seconds to 0.3. What was actually slow, and how did you know an index would fix it?"
     answer: >-
-      The delivery tracking page was slow, so I looked at the logs and saw one query taking almost two
-      seconds. I ran it with EXPLAIN and it was doing a sequential scan on orders, filtering by driver id and
-      status. I added an index on driver id and the page went down to about 50 milliseconds. I think the
-      index could also include status, but I was not sure about the order of the columns.
-    feedback: "You used EXPLAIN well; work out the composite index column order instead of leaving it open."
-    model_answer_hint: "Use EXPLAIN ANALYZE, then a composite index on (driver_id, status) with the equality and most selective column first, and check the write cost."
+      The report grouped a month of transactions per account, and EXPLAIN ANALYZE showed a sequential scan
+      over about two million rows, plus a correlated subquery that ran once for every account. I rewrote the
+      subquery as a join against a pre-aggregated CTE, then added a composite index on account_id and
+      created_at, in that order, because every query filtered on one account and a date range. After that
+      the plan used an index range scan and the query dropped from 4.2 seconds to 0.3. I also checked the
+      write cost: inserts got about 3 percent slower, which was fine for a table loaded in a nightly batch.
+    feedback: "A complete answer: you measured first, explained the cause, chose the column order for a reason and checked what the index cost."
+    model_answer_hint: "Add how you confirmed the fix held in production, for example the query's p95 in the logs over the next week, and whether the rewrite or the index gave most of the gain."
     scores:
-      relevance: [5, "I ran it with EXPLAIN", "On the question."]
-      correctness: [4, "it was doing a sequential scan on orders", "Correct diagnosis."]
-      depth: [3, "I was not sure about the order of the columns", "Stops short of composite-index reasoning."]
-      application: [4, "the page went down to about 50 milliseconds", "Measured the effect."]
-      clarity: [4, "", "Clear sequence of steps."]
-    signals: {wpm: 138, filler_rate_pct: 3.4, fillers: {um: 2, so: 1}, pause_count: 5, long_pause_count: 1, eye_contact_pct: 59, posture_score: 77, fidget_index: 31}
-    latency: {turn_ms: 2600, first_say_ms: 950}
+      relevance: [5, "EXPLAIN ANALYZE showed a sequential scan over about two million rows", "Goes straight to what was slow and how it was found."]
+      correctness: [5, "a composite index on account_id and created_at, in that order", "Correct index and column order for an equality plus range filter."]
+      depth: [5, "because every query filtered on one account and a date range", "Explains why the index fits the query, and the write cost."]
+      application: [4, "the query dropped from 4.2 seconds to 0.3", "Measured result; production follow-up not mentioned."]
+      clarity: [4, "", "Clear order: cause, change, result, cost."]
+    signals: {wpm: 148, pause_count: 4, long_pause_count: 0, mean_pause_s: 0.6, pitch_variation_st: 3.1, eye_contact_pct: 72, posture_score: 83, fidget_index: 18}
+    latency: {turn_ms: 2300, first_say_ms: 880}
 
   - skill: system_design
     question_type: technical
     difficulty: 2
     source: generated
-    grounding: "Basic system design: caching, queues, scaling"
-    grounding_source: jd
-    question: "Suppose the canteen app had to serve every college in the city. What would you change first?"
+    grounding: "Expense tracker API in FastAPI with PostgreSQL and Redis caching"
+    grounding_source: resume
+    question: "Say the expense tracker suddenly had 50,000 users instead of 300. What would break first, and what would you change?"
     answer: >-
-      Um, I think I would add more servers and maybe a load balancer. The database would also need to be
-      bigger. And, uh, maybe use a queue for the orders. I have not really worked on something that big so I
-      am not sure what breaks first.
-    feedback: "Start from the bottleneck: estimate the load, then decide what breaks first and why."
-    model_answer_hint: "Estimate requests per second, keep the API stateless behind a load balancer, add read replicas or caching for the menu, queue order processing, and partition data by college."
+      I would probably move it to the cloud and put more servers behind a load balancer. Redis is already
+      there, so more caching would help. The database would need to scale as well, maybe with read replicas.
+      I haven't run anything that big yet, so it would depend on what the monitoring shows.
+    feedback: "Start from numbers: estimate requests per second at the busiest hour, then say which part fails first and why."
+    model_answer_hint: "50,000 users at about 10 requests a day is 6 per second on average and perhaps 60 at peak. Name the database as the likely limit, cache each user's expense list in Redis, add a read replica for reports and keep the API stateless so it can scale out."
     scores:
-      relevance: [4, "I would add more servers and maybe a load balancer", "Relevant but generic."]
-      correctness: [3, "use a queue for the orders", "Reasonable ideas, not justified."]
-      depth: [2, "I am not sure what breaks first", "No estimate or trade-offs."]
-      application: [2, "", "Not tied back to the app's real load."]
-      clarity: [3, "", "Short and hesitant."]
-    signals: {wpm: 118, filler_rate_pct: 7.9, fillers: {um: 2, uh: 1}, pause_count: 7, long_pause_count: 3, eye_contact_pct: 41, posture_score: 72, fidget_index: 48}
-    latency: {turn_ms: 2900, first_say_ms: 1100}
+      relevance: [4, "more servers behind a load balancer", "About scaling, but does not say what breaks first."]
+      correctness: [3, "maybe with read replicas", "Reasonable tools, with no reason given for any of them."]
+      depth: [2, "it would depend on what the monitoring shows", "No estimate of the load and no bottleneck named."]
+      application: [3, "Redis is already there", "Uses the existing cache without saying which endpoint it would serve."]
+      clarity: [4, "", "Short and easy to follow."]
+    signals: {wpm: 121, pause_count: 7, long_pause_count: 3, mean_pause_s: 1.4, pitch_variation_st: 1.8, eye_contact_pct: 46, posture_score: 71, fidget_index: 41}
+    latency: {turn_ms: 2700, first_say_ms: 1010}
 
   - skill: system_design
     question_type: technical
     difficulty: 2
     followup: true
     source: generated
-    question: "If you had to pick one thing to measure before changing anything, what would it be?"
+    question: "If you could add only one measurement before changing anything, what would it be?"
     answer: >-
-      Probably the requests per second at lunch time and how long the database takes per order, because
-      lunch is the peak. If the database is the slow part, more API servers will not help.
-    feedback: "Good instinct to measure the peak and the database first."
-    model_answer_hint: "Peak requests per second, p95 latency per endpoint and database time per request, then the error rate."
+      The p95 latency of the expense list endpoint at the busiest hour, split into time in the database and
+      time in Python. If most of it is the database, more API servers won't help, so I would look at the
+      queries and indexes first.
+    feedback: "Good: one concrete metric, and you said what each result would mean."
+    model_answer_hint: "Add the error rate and the database connection count next to p95, and say what number would make you act."
     scores:
-      relevance: [5, "the requests per second at lunch time", "Answers the follow-up directly."]
-      correctness: [4, "more API servers will not help", "Right about the bottleneck."]
-      depth: [3, "because lunch is the peak", "Some reasoning, could name p95."]
-      application: [4, "how long the database takes per order", "Grounded in the app."]
+      relevance: [5, "The p95 latency of the expense list endpoint at the busiest hour", "Answers the follow-up directly."]
+      correctness: [4, "more API servers won't help", "Right about where extra servers stop helping."]
+      depth: [3, "split into time in the database and time in Python", "Splits the latency, but no threshold for acting."]
+      application: [4, "I would look at the queries and indexes first", "Ties the measurement to a next step."]
       clarity: [4, "", "Concise."]
-    signals: {wpm: 136, filler_rate_pct: 1.9, fillers: {}, pause_count: 2, long_pause_count: 0, eye_contact_pct: 57, posture_score: 76, fidget_index: 30}
-    latency: {turn_ms: 2200, first_say_ms: 850}
+    signals: {wpm: 139, pause_count: 3, long_pause_count: 0, mean_pause_s: 0.7, pitch_variation_st: 2.6, eye_contact_pct: 61, posture_score: 76, fidget_index: 29}
+    latency: {turn_ms: 2100, first_say_ms: 820}
+
+  - skill: communication
+    question_type: behavioural
+    difficulty: 1
+    source: generated
+    grounding: "Good communication and ownership."
+    grounding_source: jd
+    question: "Can you tell me about a time you had to explain a technical problem to someone who wasn't technical?"
+    answer: >-
+      Um, at FinNest the finance team kept asking why the monthly report was late, and I guess they thought
+      the numbers were wrong. So I kind of put together a one-page note with a before-and-after chart. The
+      report took four seconds to load and timed out when three people opened it at once. Uh, I showed them
+      the fix and when it would ship, and after that they came to me first when a number looked odd. Next
+      time I would send the note before anyone had to ask.
+    feedback: "The story works and the reflection is good; open with the result, and drop the 'um' and 'I guess' at the start."
+    model_answer_hint: "Lead with one sentence of result (the finance team stopped escalating late reports), then the situation, what you explained and how, and what changed. Keep the chart: it is the best detail."
+    scores:
+      relevance: [4, "the finance team kept asking why the monthly report was late", "A fitting example with a non-technical audience."]
+      structure: [3, "", "The point arrives late, after fillers and a hedge."]
+      specificity: [4, "timed out when three people opened it at once", "Concrete detail they could understand."]
+      ownership: [4, "they came to me first when a number looked odd", "Shows the trust it earned."]
+      reflection: [4, "Next time I would send the note before anyone had to ask", "A specific change for next time."]
+    signals: {wpm: 133, pause_count: 6, long_pause_count: 2, mean_pause_s: 1.0, pitch_variation_st: 2.2, eye_contact_pct: 55, posture_score: 74, fidget_index: 36}
+    latency: {turn_ms: 2400, first_say_ms: 900}
 
   - skill: backend
     question_type: technical
     difficulty: 2
     source: generated
-    grounding: "REST API design"
-    grounding_source: jd
-    question: "In the ordering API, how did you stop a student from being charged twice if they tapped Order twice?"
+    grounding: "Wrote the consumer for payment-status webhooks"
+    grounding_source: resume
+    question: "Your webhook consumer retries failed payment updates. How do you make sure a retry doesn't apply the same update twice?"
     answer: >-
-      We did not have payments in the app, students paid at the counter, so a double tap just created two
-      orders. I fixed that later by disabling the button after the first tap. On the server I did not add
-      anything.
-    feedback: "The client fix helps, but the server must also be safe: look up idempotency keys."
-    model_answer_hint: "An idempotency key sent with the request and stored with the result, a unique constraint, and returning the first result on a retry."
+      Retries were needed because the payment provider sometimes timed out after 30 seconds. I used
+      exponential backoff starting at one second, with at most five attempts, and anything that still
+      failed went to a dead-letter table that someone checked each morning. We also had a Slack alert when
+      that table had more than ten rows. For duplicates, every event has an ID, so I would store it and skip
+      one we've already seen.
+    feedback: "The retry design is solid, but the question was about duplicates: answer that first."
+    model_answer_hint: "Store each event ID under a unique constraint in the same transaction as the update, so a second delivery fails the insert and is skipped, even when two workers receive it at once. Then mention retries and the dead-letter table."
     scores:
-      relevance: [4, "a double tap just created two orders", "Addresses the scenario honestly."]
-      correctness: [2, "disabling the button after the first tap", "A client-only fix; a retry or a second tab still creates a duplicate."]
-      depth: [1, "On the server I did not add anything", "No server-side idempotency at all."]
-      application: [3, "students paid at the counter", "Explains the context."]
-      clarity: [4, "", "Clear."]
-    signals: {wpm: 129, filler_rate_pct: 2.8, fillers: {so: 1}, pause_count: 3, long_pause_count: 1, eye_contact_pct: 52, posture_score: 74, fidget_index: 35}
-    latency: {turn_ms: 2500, first_say_ms: 920}
+      relevance: [3, "Retries were needed because the payment provider sometimes timed out", "Most of the answer is about retries, not duplicates."]
+      correctness: [4, "skip one we've already seen", "Deduplicating by event ID is the right idea."]
+      depth: [3, "every event has an ID", "Does not say where the ID is stored or what happens with two workers."]
+      application: [4, "a dead-letter table that someone checked each morning", "Real operational detail from the internship."]
+      clarity: [4, "", "Easy to follow, if in the wrong order."]
+    signals: {wpm: 156, pause_count: 4, long_pause_count: 1, mean_pause_s: 0.8, pitch_variation_st: 2.4, eye_contact_pct: 64, posture_score: 79, fidget_index: 27}
+    latency: {turn_ms: 2500, first_say_ms: 940}
+
+  - skill: llm
+    question_type: technical
+    difficulty: 2
+    source: generated
+    grounding: "evaluated on 40 hand-written queries"
+    grounding_source: resume
+    question: "Your job-post search prototype stores embeddings in pgvector. How did you check that the search actually returned the right posts?"
+    answer: >-
+      I wrote 40 queries by hand, each with the job posts I expected near the top, and measured recall at
+      five. Plain vector search got 0.68. Adding keyword search with BM25 and merging the two result lists
+      with reciprocal rank fusion raised it to 0.81, mostly on queries with exact skill names like
+      Kubernetes. The 40 queries were all written by me, though, so they are probably biased towards how I
+      phrase things.
+    feedback: "Clear method, a real before-and-after number, and honest about the weakness in your test set."
+    model_answer_hint: "Say how you would remove that bias, for example queries written by someone else or taken from search logs, and that 40 queries need a confidence interval."
+    scores:
+      relevance: [5, "measured recall at five", "Answers how the search was checked."]
+      correctness: [4, "merging the two result lists with reciprocal rank fusion", "Correct description of hybrid retrieval."]
+      depth: [4, "they are probably biased towards how I phrase things", "Sees the limit of a self-written test set."]
+      application: [4, "raised it to 0.81", "A measured improvement."]
+      clarity: [4, "", "Well ordered."]
+    signals: {wpm: 144, pause_count: 3, long_pause_count: 0, mean_pause_s: 0.6, pitch_variation_st: 3.0, eye_contact_pct: 76, posture_score: 85, fidget_index: 16}
+    latency: {turn_ms: 2200, first_say_ms: 860}
 
 report:
   summary: >-
-    You explained your own projects clearly and with real numbers, especially the canteen app and the
-    timetable generator. The weaker answers were about scale and reliability: the system design answer
-    did not start from an estimate of the load, and the double-order question showed that server-side
-    idempotency is new to you.
+    Your strongest answers were about work you had measured: the FinNest query and the search evaluation
+    both had a baseline, a change and a result. Scaling was the weak point: the answer listed tools without
+    estimating the load or naming what breaks first, although your follow-up showed the right instinct. On
+    the webhook question the part about duplicates came only at the end; lead with it next time.
   strengths:
-    - "Concrete results from your own work (1,200 users, 180 ms to 40 ms, under two seconds)"
-    - "Used EXPLAIN to find a sequential scan before adding an index"
-    - "Good instinct in the follow-up to measure the peak and the database first"
+    - "Measured before changing anything: EXPLAIN ANALYZE, then 4.2 s to 0.3 s"
+    - "Checked the search with recall at five and named the bias in your own test set"
+    - "In the follow-up, chose one metric and said what each result would mean"
   practice_next:
-    - {skill: "System design", why: "The scaling answer listed ideas without an estimate or a bottleneck.", how: "Practise one design a day: estimate requests per second first, then name what breaks first."}
-    - {skill: "Backend", why: "Server-side idempotency was missing for repeated requests.", how: "Add an idempotency key to a POST endpoint in a small FastAPI app and test a double submit."}
-    - {skill: "SQL", why: "Composite index column order was left open.", how: "Index a two-column filter both ways and compare the EXPLAIN ANALYZE output."}
+    - {skill: "System design", why: "The scaling answer listed tools without an estimate or a bottleneck.", how: "For each design question, estimate peak requests per second first, then name what breaks first and why."}
+    - {skill: "Backend development", why: "Duplicates were answered last and without saying where the event ID is stored.", how: "Add an idempotency key to a POST endpoint with a unique constraint, then send the same request twice at once."}
+    - {skill: "Communication", why: "The point came late, after two fillers and a hedge.", how: "Record a 60-second answer that starts with the result, and count the fillers when you play it back."}
+
+# Where the practice plan stands: system design has had two reviews and the third is due today,
+# teamwork has had one and the second is due in two days (stage = the review that comes next, 0-3).
+practice:
+  system_design: {stage: 2, reviews: 2, due_in_days: 0}
+  teamwork: {stage: 1, reviews: 1, due_in_days: 2}
+
+# Earlier interviews, oldest first: the dashboard's trend and skill history.
+history:
+  - role_title: "Software Engineer, Backend"
+    round_type: technical
+    days_ago: 22
+    turns:
+      - skill: python
+        question_type: technical
+        difficulty: 1
+        source: generated
+        grounding: "Expense tracker API in FastAPI"
+        grounding_source: resume
+        question: "In your expense tracker, how does FastAPI turn a request body into a Python object, and what happens when a field is missing?"
+        answer: >-
+          FastAPI uses Pydantic models, so I declare a class with the fields and their types and FastAPI
+          parses the JSON into it. If a required field is missing it sends back an error, I think a 400.
+        feedback: "Right idea; the status code is 422, and say where the error message comes from."
+        model_answer_hint: "Pydantic validates the body against the model; a missing or wrongly typed field returns 422 with the field's path in the error, and validators can add rules such as a positive amount."
+        scores:
+          relevance: [4, "FastAPI uses Pydantic models", "On the question."]
+          correctness: [3, "I think a 400", "The status code is 422, not 400."]
+          depth: [2, "parses the JSON into it", "Does not explain validation or the error body."]
+          application: [3, "I declare a class with the fields and their types", "Tied to the project, briefly."]
+          clarity: [4, "", "Short and clear."]
+        signals: {wpm: 128, pause_count: 5, long_pause_count: 1, mean_pause_s: 1.1, pitch_variation_st: 2.0, eye_contact_pct: 48, posture_score: 70, fidget_index: 39}
+      - skill: sql
+        question_type: technical
+        difficulty: 2
+        source: bank
+        question: "How would you find each student's most recent expense in one query?"
+        answer: >-
+          I would group by student and take the max of the date, then join back to the expenses table on
+          student and date to get the full row. If two expenses have the same date that returns both, so a
+          window function with row_number would be cleaner.
+        feedback: "Two working approaches, and you spotted the tie problem yourself."
+        model_answer_hint: "Show the row_number() over (partition by student order by date desc) version, filter on row 1, and mention an index on (student_id, date)."
+        scores:
+          relevance: [5, "group by student and take the max of the date", "Directly answers the question."]
+          correctness: [4, "a window function with row_number would be cleaner", "Both approaches work."]
+          depth: [4, "If two expenses have the same date that returns both", "Notices the tie case."]
+          application: [3, "", "No mention of indexes or table size."]
+          clarity: [4, "", "Clear."]
+        signals: {wpm: 137, pause_count: 4, long_pause_count: 0, mean_pause_s: 0.8, pitch_variation_st: 2.5, eye_contact_pct: 57, posture_score: 74, fidget_index: 31}
+      - skill: system_design
+        question_type: technical
+        difficulty: 2
+        source: bank
+        question: "How would you design a URL shortener that has to handle a lot of redirects?"
+        answer: >-
+          There would be a table with the short code and the long URL, one endpoint that creates a code and
+          one that redirects. For the code I would use a random string of six characters. I am not sure how
+          it would handle a lot of traffic.
+        feedback: "A working starting point; carry on past the first version to load, collisions and caching."
+        model_answer_hint: "Estimate reads versus writes (reads dominate), handle code collisions, cache hot codes, use 301 or 302 on purpose, and say how the table would be partitioned."
+        scores:
+          relevance: [4, "one endpoint that creates a code and one that redirects", "On the question."]
+          correctness: [3, "a random string of six characters", "Works, but collisions are not handled."]
+          depth: [1, "I am not sure how it would handle a lot of traffic", "Stops at the first version."]
+          application: [2, "", "No numbers or trade-offs."]
+          clarity: [3, "", "Brief."]
+        signals: {wpm: 116, pause_count: 8, long_pause_count: 3, mean_pause_s: 1.5, pitch_variation_st: 1.6, eye_contact_pct: 39, posture_score: 68, fidget_index: 47}
+    report:
+      summary: >-
+        You knew the tools you had used and explained them plainly. The answers stopped early: the FastAPI
+        answer missed the 422 status, and the URL shortener ended at the first version without thinking
+        about load.
+      strengths:
+        - "Spotted the tie case in the SQL answer without being asked"
+      practice_next:
+        - {skill: "System design", why: "The design stopped at the first version.", how: "Take one design question a day past the first version: load, failure, cache."}
+        - {skill: "Python", why: "The validation error code was wrong.", how: "Send bad requests to your own FastAPI app and read the 422 bodies."}
+
+  - role_title: "Software Engineer, Backend"
+    round_type: hr
+    days_ago: 15
+    turns:
+      - skill: teamwork
+        question_type: behavioural
+        difficulty: 1
+        source: generated
+        question: "Can you tell me about a disagreement in a team project and how it was settled?"
+        answer: >-
+          In the expense tracker my friend wanted MongoDB and I wanted PostgreSQL. We argued about it for a
+          while. In the end we used PostgreSQL because I had already started the schema.
+        feedback: "Say how you reached the decision, not only what it was."
+        model_answer_hint: "Describe each side's reasons, how you compared them (for example the reporting queries you needed), what you agreed and how the working relationship was afterwards."
+        scores:
+          relevance: [4, "my friend wanted MongoDB and I wanted PostgreSQL", "A real disagreement."]
+          structure: [3, "", "Situation and outcome, little in between."]
+          specificity: [2, "We argued about it for a while", "No reasons from either side."]
+          ownership: [3, "I had already started the schema", "Decided by who moved first, not by argument."]
+          reflection: [2, "", "Nothing on what you would do differently."]
+        signals: {wpm: 131, pause_count: 5, long_pause_count: 1, mean_pause_s: 0.9, pitch_variation_st: 2.1, eye_contact_pct: 53, posture_score: 73, fidget_index: 34}
+      - skill: ownership
+        question_type: behavioural
+        difficulty: 1
+        source: generated
+        grounding: "used by 300 students"
+        grounding_source: resume
+        question: "What is something you built that nobody asked you to build?"
+        answer: >-
+          Students kept forgetting to log cash expenses, so I added a weekly email that lists the days with
+          no entries. I wrote it as a scheduled job in the same FastAPI app, and about a third of users added
+          at least one missing expense the week it launched.
+        feedback: "A strong example with a measured result."
+        model_answer_hint: "Add what you learned or would change, for example letting users choose the day of the email."
+        scores:
+          relevance: [5, "I added a weekly email that lists the days with no entries", "Exactly what was asked."]
+          structure: [4, "", "Problem, action, result."]
+          specificity: [5, "about a third of users added at least one missing expense", "A measured outcome."]
+          ownership: [5, "Students kept forgetting to log cash expenses", "Saw the problem and acted on it."]
+          reflection: [2, "", "No reflection."]
+        signals: {wpm: 142, pause_count: 3, long_pause_count: 0, mean_pause_s: 0.7, pitch_variation_st: 2.9, eye_contact_pct: 66, posture_score: 79, fidget_index: 24}
+      - skill: adaptability
+        question_type: behavioural
+        difficulty: 1
+        source: generated
+        question: "Can you tell me about a time you had to learn a tool quickly?"
+        answer: >-
+          For the internship I had to learn Docker in my first week. I followed the official tutorial and
+          asked my mentor when the build failed. By the end of the week I could run the service locally.
+        feedback: "Fine, but generic; say what was hard and what you did about it."
+        model_answer_hint: "Name the specific problem (for example a build that failed on a missing system library), how you found the cause and what you now do differently."
+        scores:
+          relevance: [4, "I had to learn Docker in my first week", "On the question."]
+          structure: [3, "", "In order, but thin."]
+          specificity: [3, "asked my mentor when the build failed", "One concrete detail."]
+          ownership: [3, "I followed the official tutorial", "Little initiative beyond the tutorial."]
+          reflection: [2, "", "No reflection."]
+        signals: {wpm: 135, pause_count: 4, long_pause_count: 1, mean_pause_s: 0.9, pitch_variation_st: 2.3, eye_contact_pct: 58, posture_score: 75, fidget_index: 30}
+    report:
+      summary: >-
+        The weekly email story was your best answer: your own idea, built end to end, with a measured result.
+        The other two were thin on detail and ended without saying what you learned.
+      strengths:
+        - "A measured result for something you built on your own initiative"
+      practice_next:
+        - {skill: "Teamwork", why: "The disagreement was settled without reasons.", how: "Prepare one conflict story with both sides' arguments and how you decided."}
+
+  - role_title: "Software Engineer, Backend (AI Platform)"
+    round_type: mixed
+    days_ago: 8
+    turns:
+      - skill: backend
+        question_type: technical
+        difficulty: 2
+        source: generated
+        grounding: "REST APIs"
+        grounding_source: jd
+        question: "How would you version a REST API without breaking existing clients?"
+        answer: >-
+          I would put the version in the path, like /v1/expenses, and add /v2 only for breaking changes.
+          Adding a field is not breaking, so that can go into v1. Old versions stay for a while with a
+          deprecation header so clients have time to move.
+        feedback: "Clear rules for what is breaking, and a migration path."
+        model_answer_hint: "Add how you would know who still calls v1 (logs per client) and how long you keep it."
+        scores:
+          relevance: [5, "put the version in the path", "On the question."]
+          correctness: [4, "Adding a field is not breaking", "Correct rule."]
+          depth: [3, "with a deprecation header", "No plan for finding remaining clients."]
+          application: [3, "", "Not tied to an API you built."]
+          clarity: [4, "", "Clear."]
+        signals: {wpm: 141, pause_count: 3, long_pause_count: 0, mean_pause_s: 0.7, pitch_variation_st: 2.7, eye_contact_pct: 63, posture_score: 78, fidget_index: 26}
+      - skill: dbms
+        question_type: technical
+        difficulty: 2
+        source: bank
+        question: "When would you choose to denormalise a table, and what would it cost you?"
+        answer: >-
+          When reads are much more common than writes and a join is too slow, for example storing the
+          category name on each expense instead of joining. The cost is keeping the copies in sync when a
+          category is renamed.
+        feedback: "Right trade-off; say how you would keep the copies in sync."
+        model_answer_hint: "Mention measuring the join first, then keeping copies in sync with a trigger or in the same transaction, or a materialised view instead."
+        scores:
+          relevance: [5, "When reads are much more common than writes", "On the question."]
+          correctness: [4, "keeping the copies in sync when a category is renamed", "Names the real cost."]
+          depth: [3, "", "No way of keeping them in sync."]
+          application: [2, "storing the category name on each expense", "A small example."]
+          clarity: [4, "", "Clear."]
+        signals: {wpm: 138, pause_count: 4, long_pause_count: 1, mean_pause_s: 0.8, pitch_variation_st: 2.4, eye_contact_pct: 69, posture_score: 81, fidget_index: 21}
+      - skill: system_design
+        question_type: technical
+        difficulty: 2
+        source: generated
+        grounding: "Redis caching"
+        grounding_source: resume
+        question: "How would you add caching to a read-heavy endpoint?"
+        answer: >-
+          I would cache the response in Redis with a key per user and a short expiry, maybe five minutes, and
+          delete the key when the user adds an expense. The risk is a stale list if the delete fails, so the
+          expiry is a safety net.
+        feedback: "Good: invalidation and a fallback for when it fails."
+        model_answer_hint: "Add how you would measure the hit rate and what happens to the database when the cache is cold."
+        scores:
+          relevance: [5, "cache the response in Redis with a key per user", "On the question."]
+          correctness: [4, "delete the key when the user adds an expense", "Correct invalidation."]
+          depth: [3, "the expiry is a safety net", "Covers failure, not a cold cache."]
+          application: [3, "", "No numbers."]
+          clarity: [4, "", "Clear."]
+        signals: {wpm: 144, pause_count: 3, long_pause_count: 0, mean_pause_s: 0.6, pitch_variation_st: 2.8, eye_contact_pct: 67, posture_score: 80, fidget_index: 23}
+    report:
+      summary: >-
+        Steady technical answers with the right trade-offs: what counts as a breaking change, what
+        denormalising costs, how a cache is invalidated. Each stopped one step short of the follow-through,
+        such as how to find clients still on v1 or how to keep copies in sync.
+      strengths:
+        - "Named the cost of each choice, not only the benefit"
+      practice_next:
+        - {skill: "System design", why: "Cold-cache behaviour was not covered.", how: "For each cache you describe, say the hit rate you expect and what happens when it is empty."}

@@ -7,6 +7,7 @@ import MediaDebug from "@/components/MediaDebug";
 import { api, SessionState } from "@/lib/api";
 import { MediaProblem } from "@/lib/media/errors";
 import { useMedia } from "@/lib/media/MediaProvider";
+import { SentenceSpeaker } from "@/lib/live";
 
 const ROUND_NAMES: Record<string, string> = {
   mixed: "Mixed round", technical: "Technical round", hr: "HR round", stress: "Stress round", panel: "Panel round",
@@ -57,9 +58,22 @@ export default function JoinInterview() {
     if (preview.current) preview.current.srcObject = media.videoStream;
   }, [media.videoStream]);
 
+  const [testing, setTesting] = useState(false);
+  const [soundProblem, setSoundProblem] = useState<string | null>(null);
+  const [soundHeard, setSoundHeard] = useState(false);
+  async function testSound() {
+    setTesting(true);
+    setSoundProblem(null);
+    const problem = await new SentenceSpeaker({ enabled: () => true }).test();
+    setSoundProblem(problem);
+    setSoundHeard(!problem);
+    setTesting(false);
+  }
+
   async function join(typeOnly = false) {
     setJoining(true);
     await media.enableAudio();   // created and resumed on this click, never on page load
+    if ("speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; window.speechSynthesis.speak(u); }   // unlock speech from this click
     const params = new URLSearchParams(window.location.search);
     if (typeOnly) params.set("type", "1");
     const q = params.toString();
@@ -134,20 +148,16 @@ export default function JoinInterview() {
               </select>
             </div>
             <div className="device">
-              <label htmlFor="speaker">Speaker</label>
+              <label htmlFor="test-sound">Interviewer voice</label>
               <div className="device-line">
-                {media.speakerSelectable ? (
-                  <select id="speaker" value={media.prefs.speakerId}
-                          onChange={(e) => media.updatePrefs({ speakerId: e.target.value })}>
-                    <option value="">System default</option>
-                    {media.devices.speakers.filter((d) => d.deviceId !== "default").map((d) => (
-                      <option key={d.deviceId} value={d.deviceId}>{d.label || "Speaker"}</option>
-                    ))}
-                  </select>
-                ) : <span id="speaker" className="stage-muted small">System default</span>}
-                <button className="round" onClick={() => void media.playTestSound()} aria-label="Play a test sound"
-                        data-tip="Play a test sound"><Volume2 /></button>
+                <button id="test-sound" className="pill pill-plain" style={{ height: 36 }} disabled={testing}
+                        onClick={() => void testSound()} data-testid="test-sound">
+                  <Volume2 aria-hidden style={{ width: 16, height: 16, marginRight: 6 }} />{testing ? "Playing…" : "Test sound"}
+                </button>
               </div>
+              <p className="device-hint" data-testid="sound-result" role="status">
+                {soundProblem ? soundProblem : soundHeard ? "If you heard the interviewer, you are set. If not, check the volume." : "The interviewer speaks through your computer's default sound output (set in the system sound settings)."}
+              </p>
             </div>
           </div>
           <p className="stage-note">Use headphones if you can: they stop the interviewer hearing itself.</p>

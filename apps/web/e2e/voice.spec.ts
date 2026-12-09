@@ -89,10 +89,13 @@ for (const [name, round] of [["HR", "hr"], ["technical", "technical"], ["mixed",
 
     // After an answer: acknowledgement, transition and the next question are all spoken and captioned.
     const before = await page.evaluate(() => (window as any).__spoken.length);
+    const firstTurn = await page.getByTestId("question").first().getAttribute("data-turn");
     await page.getByTestId("type-toggle").click();
     await page.getByPlaceholder("Type your answer…").fill(ANSWER);
     await page.getByRole("button", { name: "Send answer" }).click();
     await expect(page.getByTestId("saying")).toContainText(/Let's (move on to|talk about) |a little more about that/, { timeout: 30_000 });
+    // The next question's turn event arrives after its words start streaming: wait for it before reading it.
+    await expect(page.getByTestId("question").first()).not.toHaveAttribute("data-turn", firstTurn ?? "");
     const nextQuestion = (await page.getByTestId("question").first().textContent())!.trim();
     await expect.poll(() => page.evaluate((n) => (window as any).__spoken.length - n, before)).toBeGreaterThanOrEqual(3);
     const said = (await page.evaluate(() => (window as any).__spoken as string[])).slice(before).join(" ");

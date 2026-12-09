@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 HINT_PENALTY = 0.3   # points (of 5) off the overall for each hint used
 RUBRIC_PATH = Path(__file__).resolve().parents[2] / "data" / "coding_rubric.yaml"
@@ -65,6 +65,17 @@ class ReviewScores(BaseModel):
 
 
 class Review(BaseModel):
+    @field_validator("works", "approach", "time_complexity", "space_complexity", "improve", "follow_up",
+                     "stronger_approach", mode="before")
+    @classmethod
+    def _none_is_empty(cls, v: Any) -> Any:
+        return "" if v is None else v   # a small model writes null for a field it has nothing to say about
+
+    @field_validator("edge_cases", mode="before")
+    @classmethod
+    def _none_is_no_list(cls, v: Any) -> Any:
+        return [] if v is None else v
+
     works: str = ""
     approach: str
     time_complexity: str

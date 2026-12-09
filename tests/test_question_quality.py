@@ -74,3 +74,51 @@ def test_a_detailed_answer_and_only_one_follow_up_per_question():
     for round_type in ("hr", "technical", "mixed", "panel", "stress"):
         assert should_follow_up(True, 0, round_type) is True
         assert should_follow_up(True, 1, round_type) is False
+
+
+# ── found in the first real local interviews (throwaway database, real models) ────────────────────────────────
+def _fake_say(monkeypatch, say):
+    class FakeLLM:
+        async def chat_json(self, role, messages, schema, **kw):
+            return schema(say=say), None
+    monkeypatch.setattr(iv, "get_llm", lambda: FakeLLM())
+
+
+def test_the_model_cannot_put_its_own_answer_in_front_of_a_bank_question(monkeypatch):
+    """The first question of a real interview was spoken as: "That's a good question. I would start by identifying
+    bottlenecks ... How would you speed up a CI pipeline that takes 40 minutes?" The bank text is now used as written."""
+    question = "How would you speed up a CI pipeline that takes 40 minutes?"
+    leaked = ("That's a good question. I would start by identifying bottlenecks in the pipeline and optimizing those "
+              "areas. Automated testing can also speed it up. " + question)
+    _fake_say(monkeypatch, leaked)
+    said = asyncio.run(iv.phrase("technical", "I fixed deploys by scripting them.", question, "resume"))
+    assert said == f"Thanks. {question}"
+    _fake_say(monkeypatch, f"The scripting detail is clear. {question}")
+    assert asyncio.run(iv.phrase("technical", "answer", question, "")) == f"The scripting detail is clear. {question}"
+    _fake_say(monkeypatch, f"I think it is important to automate. {question}")
+    assert asyncio.run(iv.phrase("technical", "answer", question, "")).startswith("Thanks. ")   # an opinion is not an acknowledgement
+
+
+def test_a_review_with_null_fields_is_accepted():
+    from core.coding.review import Review
+    r = Review.model_validate({"approach": "Brute force.", "time_complexity": "O(n)", "space_complexity": "O(1)",
+                               "stronger_approach": None, "improve": None, "edge_cases": None, "follow_up": None,
+                               "scores": {"approach": 2, "complexity": 2, "clarity": 3}})
+    assert r.stronger_approach == "" and r.edge_cases == [] and r.follow_up == ""
+
+
+def test_sqlite_waits_for_a_lock_instead_of_failing():
+    """"database is locked" lost a score and a report in a real interview (scorer, live socket and coding clock all write)."""
+    import os, tempfile
+    os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{tempfile.mkdtemp()}/t.db"
+    for mod in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
+        del sys.modules[mod]
+    from app import db
+
+    async def pragmas():
+        async with db.engine.connect() as c:
+            mode = (await c.exec_driver_sql("PRAGMA journal_mode")).scalar()
+            wait = (await c.exec_driver_sql("PRAGMA busy_timeout")).scalar()
+        return mode, wait
+    mode, wait = asyncio.run(pragmas())
+    assert mode == "wal" and wait >= 30000

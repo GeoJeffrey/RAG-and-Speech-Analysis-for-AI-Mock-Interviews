@@ -90,6 +90,15 @@ class _Generated(BaseModel):
     question: str
 
 
+def _ack_sentence(said: str, question: str) -> str:
+    sentences = qgen.split_sentences(said or "")
+    ack = sentences[0].strip() if sentences else ""
+    if (not ack or "?" in ack or len(ack.split()) > 25 or qgen._PREAMBLE.match(ack) or qgen._OPINION.search(ack)
+            or qgen.jaccard(ack, question) >= 0.5):
+        return "Thanks."
+    return ack
+
+
 async def phrase(round_type: str, previous_answer: str, question: str, resume_context: str,
                  persona_id: str | None = None) -> str:
     messages = [
@@ -100,9 +109,10 @@ async def phrase(round_type: str, previous_answer: str, question: str, resume_co
     ]
     try:
         out, _ = await get_llm().chat_json("chat", messages, _Say)
-        said = out.say.strip()
-        # Guard against the model dropping the actual question.
-        return said if "?" in said and len(said) < 600 else f"{said} {question}".strip()
+        # Only the model's first sentence is used, and only as an acknowledgement. The question itself is always
+        # the bank text as written: a small model once answered the question inside "say" and put its own
+        # answer in front of it, and that was spoken as the first question.
+        return f"{_ack_sentence(out.say, question)} {question}"
     except LLMError as exc:
         log.warning("phrasing failed, asking the bank question as written: %s", exc)
         return ("Thanks. " if previous_answer else "") + question
@@ -290,8 +300,9 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
         else:   # the bank has nothing left for this skill
             base_text = await generate_question(nxt.skill, nxt.difficulty, resume_ctx)
             qtype, bank_id, source = default_type, None, "fallback"
+        # The first question has nothing to acknowledge: it is asked as written, with no model rewrite.
         said = await phrase(session.round_type, previous_answer, base_text, resume_ctx,
-                            persona.id if persona else None) if acknowledge else base_text
+                            persona.id if persona else None) if (acknowledge and previous_answer) else base_text
 
     turn = Turn(
         session_id=session.id, seq=await _next_seq(db, session.id), skill=nxt.skill, question_type=qtype,
@@ -708,7 +719,7 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
         await db.commit()
         for tid in retry:
             await score_turn(db, tid)
-    for _ in range(60):   # wait for turns another worker is still scoring
+    for _ in range(300):   # wait for turns another worker is still scoring (a local judge takes ~15 s per answer)
         busy = await db.scalar(select(func.count()).where(Turn.session_id == session_id, Turn.score_status == "scoring"))
         if not busy:
             break
@@ -750,7 +761,7 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
         "criteria": {k: round(statistics.fmean(v), 2) for k, v in by_criterion.items()},
         "speech": speech,
         "skills": skills,
-        "failed_turns": [t.id for t in turns if t.score_status == "failed"],
+        "failed_turns": [t.id for t in turns if t.score_status in ("failed", "scoring", "pending")],   # still unscored: not scored, not 0
         "answered": len(turns),
         "scored": len(scored),
         "prompt_version": REPORT_VERSION,

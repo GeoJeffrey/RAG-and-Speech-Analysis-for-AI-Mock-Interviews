@@ -132,6 +132,8 @@ class Turn(Base):
     question_source: Mapped[str] = mapped_column(String(20), default="bank", server_default="bank")
     grounding: Mapped[str | None] = mapped_column(Text)            # verified resume/JD quote the question is based on
     grounding_source: Mapped[str | None] = mapped_column(String(10))   # resume | jd
+    # What retrieval returned for this question: [{"doc": "resume|jd", "section", "text"}] (study analysis, debugging).
+    evidence: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON)
     qgen_prompt_version: Mapped[str | None] = mapped_column(String(50))
     # Latency of the reply to this turn's answer (live and HTTP paths), for the report's
     # median / p95: speech-to-text, time to the first streamed word, and the whole turn.

@@ -26,6 +26,7 @@ from core.llm.prompts import (
     ACK_SYSTEM, ACK_USER, PHRASE_SYSTEM, PHRASE_USER, QUICK_CHECK_SYSTEM, QUICK_CHECK_USER, REPORT_SYSTEM, REPORT_USER, REPORT_VERSION,
 )
 from core.rag import load_skills, skill_gap
+from core.rag.skills import find_skills
 from core.scoring import rubric_for, score_answer, score_answer_plain
 from core.scoring.judge import JUDGE_VERSION
 from core.speech import analyse_timing, detect_fillers
@@ -129,6 +130,11 @@ FALLBACK_FOLLOWUPS = (
 )
 
 
+def _opening(question: str) -> str:
+    """The first three words, lower-cased: follow-ups that start alike sound like a script."""
+    return " ".join(re.findall(r"[a-z']+", question.lower())[:3])
+
+
 def _fallback_followup(answer: str, used: Sequence[str]) -> str:
     start = sum(ord(ch) for ch in answer) % len(FALLBACK_FOLLOWUPS)
     order = FALLBACK_FOLLOWUPS[start:] + FALLBACK_FOLLOWUPS[:start]
@@ -162,6 +168,8 @@ async def quick_check(round_type: str, question: str, answer: str, asked: Sequen
         problem = qgen.check_question(followup, asked)
         if problem is None and GENERIC_FOLLOWUP.match(followup):
             problem = 'it opens with "Can you provide ..."; word it differently'
+        if problem is None and _opening(followup) in {_opening(u) for u in used}:
+            problem = "it starts the same way as an earlier follow-up; word it differently"
         if problem is None:
             out.followup_question = followup
             return out
@@ -229,12 +237,14 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
     the bare question."""
     turns = (await db.execute(select(Turn).where(Turn.session_id == session.id).order_by(Turn.seq))).scalars().all()
     main = [t for t in turns if not t.is_followup]
+    past = await recent_questions(db, session)
     state = InterviewState(
         round_type=session.round_type,
         max_questions=session.max_questions,
         asked=[t.bank_question_id or f"generated-{t.seq}" for t in main],
         asked_skills=[t.skill for t in main],
     )
+    state.excluded = await excluded_bank_ids(db, session, [t.question_text for t in turns], past)
     if session.policy == "fixed":
         policy = FixedPolicy()
     elif session.policy == practice.FOCUSED:   # practice session: every question on its one skill
@@ -252,15 +262,22 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
     persona = persona_for(session.round_type, default_type)   # panel: who asks this type of question
     if session.retrieval_mode == "none":
         resume_ctx = jd_ctx = "none"   # experiment arm: same text as a retrieval that found nothing
+        evidence = None
     else:
         query = f"{skill_name} {nxt.question.text if nxt.question else ''}"
-        resume_ctx = as_context(await retrieve(db, [session.resume_id], query, k=2), max_chars=600)
-        jd_ctx = as_context(await retrieve(db, [session.jd_id], query, k=2), max_chars=600) if generated_mode else ""
+        resume_chunks = await retrieve(db, [session.resume_id], query, k=2)
+        jd_chunks = await retrieve(db, [session.jd_id], query, k=2) if generated_mode else []
+        resume_ctx = as_context(resume_chunks, max_chars=600)
+        jd_ctx = as_context(jd_chunks, max_chars=600) if generated_mode else ""
+        evidence = [{"doc": kind, "section": getattr(c, "section", ""), "text": (c.text or "")[:300]}
+                    for kind, chunks in (("resume", resume_chunks), ("jd", jd_chunks)) for c in chunks]
+        log.info("evidence for %s question %d (%s): %s", session.id, len(main) + 1, skill_name,
+                 [f"{e['doc']}:{e['text'][:60]!r}" for e in evidence] or "none retrieved")
 
     gen = None
     if generated_mode:
         gen = await _generated(db, session, nxt, skill_name, default_type, jd_ctx=jd_ctx, resume_ctx=resume_ctx,
-                               asked=[t.question_text for t in turns], previous_answer=previous_answer,
+                               asked=[t.question_text for t in turns] + past, previous_answer=previous_answer,
                                style=persona.style if persona else None)
     if gen is not None:
         # One model call wrote both the acknowledgement and the question: no phrase() call needed.
@@ -281,12 +298,54 @@ async def _plan_next(db: AsyncSession, session: InterviewSession, model: SkillMo
         difficulty=nxt.difficulty, bank_question_id=bank_id, is_followup=False, question_text=said,
         question_source=source, persona=persona.id if persona else None,
         grounding=(gen.grounding or None) if gen else None,
-        grounding_source=gen.grounding_source if gen else None,
+        grounding_source=gen.grounding_source if gen else None, evidence=evidence,
         qgen_prompt_version=gen.prompt_version if gen else None, policy_reason=nxt.reason,
     )
     db.add(turn)
     await db.flush()
     return turn
+
+
+RECENT_SESSIONS = 3
+
+
+async def recent_questions(db: AsyncSession, session: InterviewSession) -> list[str]:
+    """The questions this user was asked in their last three other sessions (practice sessions included)."""
+    last = (select(InterviewSession.id).where(InterviewSession.user_id == session.user_id,
+                                              InterviewSession.id != session.id)
+            .order_by(InterviewSession.started_at.desc()).limit(RECENT_SESSIONS))
+    rows = await db.execute(select(Turn.question_text, Turn.bank_question_id)
+                            .where(Turn.session_id.in_(last), Turn.is_followup.is_(False)))
+    return [r[0] for r in rows.all() if r[0]]
+
+
+def _skill_terms(text: str) -> set[str]:
+    """Skill ids whose name or alias appears in the text."""
+    return {h.skill.id for h in find_skills(text)}
+
+
+async def excluded_bank_ids(db: AsyncSession, session: InterviewSession, asked: Sequence[str],
+                            past: Sequence[str]) -> set[str]:
+    """Bank questions that must not be used in this session: one asked in this session or in the user's last
+    three sessions (or near-identical to one), and one about a tool that appears in neither the job
+    description nor the resume (a pandas question for a site-reliability job)."""
+    jd = await db.get(Document, session.jd_id)
+    resume = await db.get(Document, session.resume_id)
+    return exclude_bank_ids(bank().questions, [*asked, *past],
+                            (jd.markdown if jd else "") + chr(10) + (resume.markdown if resume else ""))
+
+
+def exclude_bank_ids(questions: Sequence[Any], seen: Sequence[str], context_text: str) -> set[str]:
+    context_skills = _skill_terms(context_text)
+    out: set[str] = set()
+    for q in questions:
+        if qgen.near_duplicate(q.text, seen) is not None:
+            out.add(q.id)
+            continue
+        mentioned = _skill_terms(q.text) - {q.skill}
+        if mentioned and not mentioned & context_skills:
+            out.add(q.id)   # names a technology the candidate and the job never mention
+    return out
 
 
 async def _generated(db: AsyncSession, session: InterviewSession, nxt: NextQuestion, skill_name: str,

@@ -158,6 +158,7 @@ class LiveInterview:
         self._send_lock = asyncio.Lock()
         self._timer: asyncio.Task | None = None
         self._coding_lock = asyncio.Lock()     # the timer and "I'm done" can both try to submit
+        self._said_checks: set[str] = set()    # time checks already spoken on this connection (a slow request can overwrite the stored list)
 
     async def send(self, kind: str, **fields: Any) -> None:
         async with self._send_lock:   # captions are sent from a background task too
@@ -403,7 +404,8 @@ class LiveInterview:
                         pass
                     else:
                         for name, at in clive.time_checks(t.limit_s):
-                            if t.elapsed_s >= at and name not in sent:
+                            if t.elapsed_s >= at and name not in sent and name not in self._said_checks:
+                                self._said_checks.add(name)
                                 await coding_live.mark_check(db, attempt, name)
                                 await db.commit()
                                 await self.say(clive.time_check_text(name, t.limit_s), persona)

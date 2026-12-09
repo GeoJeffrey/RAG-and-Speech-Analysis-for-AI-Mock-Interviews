@@ -122,3 +122,11 @@ def test_sqlite_waits_for_a_lock_instead_of_failing():
         return mode, wait
     mode, wait = asyncio.run(pragmas())
     assert mode == "wal" and wait >= 30000
+
+
+def test_a_review_without_scores_keeps_its_text_and_has_no_rubric_score():
+    from core.coding.review import Review, score
+    r = Review.model_validate({"approach": "Brute force.", "time_complexity": "O(n^2)", "space_complexity": "O(1)",
+                               "improve": "Remember the lowest price so far."})
+    out = score(0, 9, r, hints_used=1)
+    assert r.approach and out["overall"] is None and out["correctness"] is not None

@@ -84,7 +84,7 @@ class Review(BaseModel):
     edge_cases: list[str] = Field(default_factory=list)
     follow_up: str = ""
     stronger_approach: str = ""
-    scores: ReviewScores
+    scores: ReviewScores | None = None   # a small model sometimes leaves it out: the text is kept, no rubric score
 
 
 @lru_cache
@@ -139,7 +139,7 @@ def score(passed: int, total: int, review: Review | None, *, hints_used: int = 0
     HINT_PENALTY off the overall (never below 1). Without a review, only correctness is reported."""
     weights = {c["id"]: c["weight"] for c in rubric()["criteria"]}
     out: dict[str, Any] = {"correctness": correctness(passed, total), "hints_used": hints_used}
-    if review is None:
+    if review is None or review.scores is None:
         return {**out, "overall": None}
     scores = review.scores.model_dump()
     out.update({k: v for k, v in scores.items() if v is not None})

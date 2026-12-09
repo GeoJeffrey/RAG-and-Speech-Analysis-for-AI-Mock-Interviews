@@ -77,13 +77,18 @@ class Review(BaseModel):
         return [] if v is None else v
 
     works: str = ""
-    approach: str
-    time_complexity: str
-    space_complexity: str
+    approach: str = ""
+    time_complexity: str = ""
+    space_complexity: str = ""
     improve: str = ""
     edge_cases: list[str] = Field(default_factory=list)
     follow_up: str = ""
     stronger_approach: str = ""
+    @property
+    def usable(self) -> bool:
+        """Something worth saying: a small model that fills in nothing has not reviewed anything."""
+        return any((self.works, self.approach, self.improve, self.time_complexity, self.stronger_approach))
+
     scores: ReviewScores | None = None   # a small model sometimes leaves it out: the text is kept, no rubric score
 
 

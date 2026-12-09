@@ -130,3 +130,9 @@ def test_a_review_without_scores_keeps_its_text_and_has_no_rubric_score():
                                "improve": "Remember the lowest price so far."})
     out = score(0, 9, r, hints_used=1)
     assert r.approach and out["overall"] is None and out["correctness"] is not None
+
+
+def test_a_partial_review_is_usable_and_an_empty_one_is_not():
+    from core.coding.review import Review
+    assert Review.model_validate({"improve": "Remember the lowest price so far."}).usable
+    assert not Review.model_validate({"scores": {"approach": 1, "complexity": 1, "clarity": 1}}).usable

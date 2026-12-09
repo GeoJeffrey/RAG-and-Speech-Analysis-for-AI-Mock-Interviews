@@ -323,6 +323,8 @@ async def finish(db: AsyncSession, session: InterviewSession, attempt: CodingAtt
                                                 hints=attempt.hints_used or 0, said=said),
                 creview.Review, max_tokens=800)
             attempt.review_model = res.model
+            if not parsed.usable:
+                raise ValueError("the review was empty")
         except Exception as exc:   # the model failed: keep the test result, say the review is missing
             log.warning("coding review failed for %s: %s", attempt.id, exc)
     attempt.review = parsed.model_dump() if parsed else None

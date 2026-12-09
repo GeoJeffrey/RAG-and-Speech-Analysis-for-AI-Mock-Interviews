@@ -14,7 +14,7 @@ const ROUNDS: Record<string, string> = { mixed: "mixed round", technical: "techn
 
 function paceTip(wpm: number | null): string {
   if (wpm == null) return "Answer by speaking to measure your pace.";
-  if (wpm < 110) return "A little slow; it can sound unsure. Aim for 120 to 160 words a minute.";
+  if (wpm < 110) return "A little slow; it can sound unsure. Aim for 120–160 words a minute.";
   if (wpm > 170) return "Fast; slow down for the numbers and names that matter.";
   return "A comfortable pace.";
 }

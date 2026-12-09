@@ -29,7 +29,7 @@ const FAKE_ENGINE = (failWith: string | null) => `
     cancel() { window.__cancels++; },
     speak(u) {
       window.__spoken.push(u.text);
-      const fail = ${JSON.stringify(failWith)} && window.__spoken.length === 1;
+      const fail = ${JSON.stringify(failWith)} && u.text.trim();   // every real utterance fails (the silent unlock on Join is not one); a retry cannot help
       setTimeout(() => {
         if (fail) { u.onerror && u.onerror({ error: ${JSON.stringify(failWith)} }); return; }
         u.onstart && u.onstart({});
@@ -40,7 +40,7 @@ const FAKE_ENGINE = (failWith: string | null) => `
   Object.defineProperty(window, "speechSynthesis", { value: engine, configurable: true });
 `;
 
-async function startInterview(page: Page, round: RegExp) {
+async function startInterview(page: Page, round: "hr" | "technical" | "mixed" | "panel") {
   await page.goto("/");
   await page.getByRole("link", { name: "Create an account" }).click();
   await page.getByLabel("Name").fill("Voice Tester");
@@ -59,13 +59,13 @@ async function startInterview(page: Page, round: RegExp) {
   await expect(page.getByTestId("doc-picker-jd")).toHaveAttribute("data-status", "ready");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Number of questions").selectOption("4");
-  await page.getByRole("radio", { name: round }).check();
+  await page.locator(`input[name="round"][value="${round}"]`).check();   // by value: "HR" also appears in the panel's text
   if (await page.getByTestId("include-coding").count()) await page.getByTestId("include-coding").uncheck();   // coding: e2e/coding-in-interview.spec.ts
   await page.getByRole("button", { name: "Start interview" }).click();
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/join$/);
 }
 
-for (const [name, round] of [["HR", /HR/], ["technical", /Technical/], ["mixed", /Mixed/], ["panel", /Panel/]] as const) {
+for (const [name, round] of [["HR", "hr"], ["technical", "technical"], ["mixed", "mixed"], ["panel", "panel"]] as const) {
   test(`the interviewer speaks every question, the acknowledgement and the transition: ${name} round`, async ({ page }) => {
     await page.addInitScript(FAKE_ENGINE(null));
     await startInterview(page, round);
@@ -80,7 +80,8 @@ for (const [name, round] of [["HR", /HR/], ["technical", /Technical/], ["mixed",
     await expect(page).toHaveURL(/\/sessions\/[^/]+\/live$/);
     await expect(page.getByTestId("connection")).toHaveText("Live");
     const first = (await page.getByTestId("question").first().textContent())!.trim();
-    await expect.poll(() => page.evaluate(() => (window as any).__spoken as string[])).toContain(first);
+    const norm = (s: string) => s.replace(/\s+/g, " ").trim();   // the speaker reads a question sentence by sentence
+    await expect.poll(async () => norm((await page.evaluate(() => (window as any).__spoken as string[])).join(" "))).toContain(norm(first));
     await expect(page.getByTestId("voice-problem")).toHaveCount(0);
     // The whole question is on screen (nothing is clipped), in the caption and in the side panel.
     await page.getByRole("button", { name: "Questions, notes and options" }).click();
@@ -104,7 +105,7 @@ for (const [name, round] of [["HR", /HR/], ["technical", /Technical/], ["mixed",
 
 test("a failing speech engine is shown on screen, not silent", async ({ page }) => {
   await page.addInitScript(FAKE_ENGINE("network"));
-  await startInterview(page, /Technical/);
+  await startInterview(page, "technical");
   await page.getByTestId("join-button").click();
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/live$/);
   await expect(page.getByTestId("voice-problem")).toContainText(/network voice could not load/i);

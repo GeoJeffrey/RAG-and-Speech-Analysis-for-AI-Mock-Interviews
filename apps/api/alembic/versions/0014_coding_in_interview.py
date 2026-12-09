@@ -19,7 +19,7 @@ SESSION_COLUMNS = [
     sa.Column("coding_after", sa.Integer(), nullable=True),
 ]
 ATTEMPT_COLUMNS = [
-    sa.Column("session_id", sa.Uuid(), sa.ForeignKey("sessions.id", ondelete="CASCADE"), nullable=True),
+    sa.Column("session_id", sa.Uuid(), sa.ForeignKey("sessions.id", ondelete="CASCADE", name="fk_coding_attempts_session_id"), nullable=True),
     sa.Column("time_limit_s", sa.Integer(), nullable=True),
     sa.Column("deadline_at", sa.DateTime(timezone=True), nullable=True),
     sa.Column("hints_used", sa.Integer(), nullable=False, server_default="0"),
@@ -35,10 +35,17 @@ def _missing(table: str, columns: list[sa.Column]) -> list[sa.Column]:
 
 
 def upgrade() -> None:
-    for column in _missing("sessions", SESSION_COLUMNS):
-        op.add_column("sessions", column)
-    for column in _missing("coding_attempts", ATTEMPT_COLUMNS):
-        op.add_column("coding_attempts", column)
+    # batch mode: SQLite cannot add a column that carries a foreign key; it copies the table instead.
+    sessions = _missing("sessions", SESSION_COLUMNS)
+    if sessions:
+        with op.batch_alter_table("sessions") as batch:
+            for column in sessions:
+                batch.add_column(column)
+    attempts = _missing("coding_attempts", ATTEMPT_COLUMNS)
+    if attempts:
+        with op.batch_alter_table("coding_attempts") as batch:
+            for column in attempts:
+                batch.add_column(column)
     if "ix_coding_attempts_session_id" not in {i["name"] for i in sa.inspect(op.get_bind()).get_indexes("coding_attempts")}:
         op.create_index("ix_coding_attempts_session_id", "coding_attempts", ["session_id"])
 

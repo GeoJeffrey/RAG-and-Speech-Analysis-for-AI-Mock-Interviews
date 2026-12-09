@@ -1,4 +1,5 @@
 import { expect, Page, test } from "@playwright/test";
+import { currentAnswer, demoDocuments, watchCamera, writeSolution } from "./capture";
 
 /**
  * Screenshots of every page at desktop (1440x900) and phone (375x812) sizes,
@@ -12,20 +13,6 @@ import { expect, Page, test } from "@playwright/test";
 test.skip(process.env.SCREENSHOTS !== "1", "run with npm run screenshots");
 
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 375, height: 812 } } as const;
-const RESUME = `# Ananya Rao
-B.Tech Computer Science, 2026
-## Experience
-Backend intern, FinNest: cut a monthly report query from 4.2 s to 0.3 s with a composite index and query rewrite.
-## Projects
-Expense tracker API in FastAPI with PostgreSQL and Redis caching, used by 300 students.
-## Skills
-Python, FastAPI, PostgreSQL, Redis, Docker, Git`;
-const JD = `Software Engineer – Backend (AI Platform)
-Requirements: Python, REST APIs, SQL and database design, system design, Docker.
-Nice to have: AWS. Good communication and ownership.`;
-const ANSWER = "At FinNest the monthly report query took 4.2 seconds. I read the query plan, added a composite index on "
-  + "account and month, rewrote a correlated subquery as a join, and it dropped to 0.3 seconds.";
-
 async function shoot(page: Page, name: string, opts: { fullPage?: boolean } = {}) {
   for (const [size, viewport] of Object.entries(SIZES)) {
     await page.setViewportSize(viewport);
@@ -38,6 +25,8 @@ async function shoot(page: Page, name: string, opts: { fullPage?: boolean } = {}
 test("screenshots of every page", async ({ page }) => {
   test.setTimeout(240_000);
   page.on("dialog", (d) => d.accept());
+  const docs = await demoDocuments();
+  const camera = await watchCamera(page);
   await page.addInitScript(() => {
     // Quiet, predictable call room for the pictures.
     localStorage.setItem("ie_media_prefs", JSON.stringify({ bargeIn: false, captions: true, camOn: true }));
@@ -61,7 +50,7 @@ test("screenshots of every page", async ({ page }) => {
   await shoot(page, "15-dashboard-empty", { fullPage: true });
   await page.goto("/sessions/new");
 
-  for (const [kind, text] of [["resume", RESUME], ["jd", JD]] as const) {
+  for (const [kind, text] of [["resume", docs.resume], ["jd", docs.jd]] as const) {
     const picker = page.getByTestId(`doc-picker-${kind}`);
     await picker.getByRole("button", { name: "Paste text" }).click();
     await picker.getByRole("textbox").fill(text);
@@ -71,7 +60,7 @@ test("screenshots of every page", async ({ page }) => {
   await shoot(page, "04-new-interview-documents", { fullPage: true });
   const next = page.getByRole("button", { name: "Continue" });
   if (await next.count()) await next.click();
-  await page.getByLabel("Role title").fill("Software Engineer – Backend (AI Platform)");
+  await page.getByLabel("Role title").fill("Software Engineer, Backend (AI Platform)");
   await page.getByLabel("Number of questions").selectOption("4");
   await page.getByRole("radio", { name: /Panel/ }).check();
   await shoot(page, "05-new-interview-round", { fullPage: true });
@@ -94,21 +83,21 @@ test("screenshots of every page", async ({ page }) => {
   const question = page.getByTestId("question");
   let turn = await question.getAttribute("data-turn");
   await page.getByTestId("type-toggle").click();
-  await page.getByPlaceholder("Type your answer…").fill(ANSWER);
+  await page.getByPlaceholder("Type your answer…").fill(await currentAnswer(page, camera));
   await page.getByRole("button", { name: "Send answer" }).click();
   await expect.poll(async () => question.getAttribute("data-turn", { timeout: 1000 }).catch(() => turn)).not.toBe(turn);
   await page.getByRole("button", { name: "Questions, notes and options" }).click();
   await shoot(page, "08-call-side-panel");
   await page.getByRole("button", { name: "Questions, notes and options" }).click();
   await page.getByTestId("type-toggle").click();
-  await page.getByPlaceholder("Type your answer…").fill(ANSWER);
+  await page.getByPlaceholder("Type your answer…").fill(await currentAnswer(page, camera));
   await shoot(page, "09-call-typing");
 
   const onReport = () => /\/report$/.test(new URL(page.url()).pathname);
   for (let i = 0; i < 8 && !onReport(); i++) {
     turn = await question.getAttribute("data-turn", { timeout: 2000 }).catch(() => turn);
     if (!(await page.getByPlaceholder("Type your answer…").count())) await page.getByTestId("type-toggle").click();
-    await page.getByPlaceholder("Type your answer…").fill(ANSWER);
+    await page.getByPlaceholder("Type your answer…").fill(await currentAnswer(page, camera));
     await page.getByRole("button", { name: "Send answer" }).click();
     await expect.poll(async () => onReport() || (await question.getAttribute("data-turn", { timeout: 1000 }).catch(() => turn)) !== turn,
                       { timeout: 30_000 }).toBe(true);
@@ -131,6 +120,7 @@ test("screenshots of every page", async ({ page }) => {
   await page.getByLabel("Difficulty").selectOption("easy");
   await page.getByRole("button", { name: "Start coding round" }).click();
   await expect(page.getByRole("timer")).toBeVisible();
+  await writeSolution(page);
   await page.getByRole("button", { name: "Run examples" }).click();
   await expect(page.getByRole("region", { name: "Run result" })).toBeVisible();
   await shoot(page, "16-coding", { fullPage: true });

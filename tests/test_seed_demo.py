@@ -19,8 +19,8 @@ def test_fixture_evidence_is_quoted_from_the_answers():
     from seed_demo import load_fixture
 
     data = load_fixture()
-    assert len(data["turns"]) >= 5 and data["report"]["practice_next"]
-    for t in data["turns"]:
+    assert len(data["turns"]) >= 5 and data["report"]["practice_next"] and len(data["history"]) >= 2
+    for t in [*data["turns"], *(t for h in data["history"] for t in h["turns"])]:
         assert set(t["scores"]) == set(rubric_for(t["question_type"]).names), t["question"]
         for name, (score, evidence, reason) in t["scores"].items():
             assert 1 <= score <= 5 and reason
@@ -85,19 +85,25 @@ def test_seed_creates_a_finished_interview_the_app_can_show(app_env):
             r = await c.post("/auth/login", json={"email": "demo@example.com", "password": "demo-pass-123"})
             assert r.status_code == 200, r.text
             h = {"Authorization": f"Bearer {r.json()['access_token']}"}
-            sessions = (await c.get("/sessions", headers=h)).json()
-            assert len(sessions) == 1 and sessions[0]["status"] == "completed"
+            sessions = (await c.get("/sessions", headers=h)).json()   # newest first
+            assert len(sessions) == 4 and all(s["status"] == "completed" for s in sessions)
+            scores = [s["overall_score"] for s in reversed(sessions)]
+            assert scores == sorted(scores), scores                             # the dashboard shows a rising trend
             sid = sessions[0]["id"]
             report = (await c.get(f"/sessions/{sid}/report", headers=h)).json()
             assert report["status"] == "completed" and 0 < report["overall"] < 100
             body = report["report"]
-            assert body["summary"].startswith("You explained your own projects clearly")
+            assert body["summary"].startswith("Your strongest answers were about work you had measured")
             assert len(body["practice_next"]) == 3 and set(body["criteria"]) >= {"relevance", "depth"}
             assert body["speech"]["avg_wpm"] and body["skills"]
             assert len(report["turns"]) == 6 and any(t["is_followup"] for t in report["turns"])
             assert all(t["criteria"] and t["signals"] for t in report["turns"])
             verified = [c for t in report["turns"] for c in t["criteria"] if c["evidence"]]
             assert verified
+            overalls = [t["overall"] for t in report["turns"] if not t["is_followup"]]
+            assert len(set(overalls)) == len(overalls) and max(overalls) - min(overalls) >= 30   # varied answers
+            hedged = [t for t in report["turns"] if t["signals"]["hedges"]]
+            assert hedged and hedged[0]["signals"]["fillers"]                   # counted from the transcript
             pdf = await c.get(f"/sessions/{sid}/report.pdf", headers=h)
             assert pdf.status_code == 200 and pdf.content[:5] == b"%PDF-"
             progress = (await c.get("/progress", headers=h)).json()
@@ -119,7 +125,7 @@ def test_seed_creates_a_finished_interview_the_app_can_show(app_env):
             r = await c.post("/auth/login", json={"email": "demo@example.com", "password": "demo-pass-123"})
             h = {"Authorization": f"Bearer {r.json()['access_token']}"}
             sessions = (await c.get("/sessions", headers=h)).json()
-            assert len(sessions) == 1 and sessions[0]["id"] != sid
+            assert len(sessions) == 4 and sessions[0]["id"] != sid
 
     asyncio.run(after_reset())
 

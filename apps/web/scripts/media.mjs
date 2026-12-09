@@ -22,16 +22,19 @@ if (!process.argv.includes("--convert-only")) {
 mkdirSync(DEST, { recursive: true });
 const trims = JSON.parse(readFileSync(path.join(SRC, "trims.json"), "utf-8"));
 let failed = false;
-for (const [name, { start, end }] of Object.entries(trims)) {
+for (const [name, { start, end, cutStart, cutEnd }] of Object.entries(trims)) {
   const out = path.join(DEST, `${name}.gif`);
-  const filter = `fps=${FPS},mpdecimate,scale=${WIDTH}:-1:flags=lanczos,split[a][b];`
+  // A stretch of dead time (cutStart to cutEnd, seconds in the video) can be left out.
+  const cut = cutStart == null ? "" : `select='not(between(t,${(cutStart - start).toFixed(3)},${(cutEnd - start).toFixed(3)}))',setpts=N/(${FPS}*TB),`;
+  const kept = end - start - (cutStart == null ? 0 : cutEnd - cutStart);
+  const filter = `fps=${FPS},${cut}mpdecimate,scale=${WIDTH}:-1:flags=lanczos,split[a][b];`
     + `[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle`;
   const args = ["-y", "-loglevel", "error", "-ss", String(start), "-t", String(end - start),
                 "-i", path.join(SRC, `${name}.webm`), "-filter_complex", filter, "-fps_mode", "vfr", out];
   const r = spawnSync(FFMPEG, args, { stdio: "inherit" });
   if (r.status !== 0) { failed = true; continue; }
   const size = statSync(out).size;
-  console.log(`${name}.gif  ${(size / 1024 / 1024).toFixed(2)} MB  ${(end - start).toFixed(1)} s${size > LIMIT ? "  OVER 4 MB" : ""}`);
+  console.log(`${name}.gif  ${(size / 1024 / 1024).toFixed(2)} MB  ${kept.toFixed(1)} s${size > LIMIT ? "  OVER 4 MB" : ""}`);
   if (size > LIMIT) failed = true;
 }
 process.exit(failed ? 1 : 0);

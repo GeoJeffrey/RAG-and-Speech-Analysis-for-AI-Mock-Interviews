@@ -422,12 +422,14 @@ export default function ReportPage() {
         <Link className="btn btn-primary" href="/sessions/new">Start another practice interview</Link>
         <Link className="btn" href="/dashboard">See your progress</Link>
       </div>
-      <p className="fineprint" data-testid="usage" style={{ marginTop: 32 }}>
-        Model usage: {(data.usage.prompt_tokens + data.usage.completion_tokens).toLocaleString()} tokens in{" "}
-        {data.usage.calls} calls · cost {formatCost(data.usage)}
-        {data.latency.turns > 0 && <> · reply time median {seconds(data.latency.median_ms)}, p95 {seconds(data.latency.p95_ms)}
-          {data.latency.first_word_median_ms != null && <> (first word after {seconds(data.latency.first_word_median_ms)})</>}</>}
-      </p>
+      {(data.usage.calls > 0 || data.latency.turns > 0) && (
+        <p className="fineprint" data-testid="usage" style={{ marginTop: 32 }}>
+          {data.usage.calls > 0 && <>Model usage: {(data.usage.prompt_tokens + data.usage.completion_tokens).toLocaleString()} tokens in{" "}
+            {data.usage.calls} calls · cost {formatCost(data.usage)}</>}
+          {data.latency.turns > 0 && <>{data.usage.calls > 0 ? " · reply time" : "Reply time"} median {seconds(data.latency.median_ms)}, p95 {seconds(data.latency.p95_ms)}
+            {data.latency.first_word_median_ms != null && <> (first word after {seconds(data.latency.first_word_median_ms)})</>}</>}
+        </p>
+      )}
       <p className="fineprint">
         Scored by {judge ?? "the judge model"} against a rubric; quotes are checked against your words.
         {r.failed_turns.length > 0 && ` ${r.failed_turns.length} answer(s) could not be scored and are left out of the averages.`}

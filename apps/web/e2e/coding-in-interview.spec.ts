@@ -26,6 +26,7 @@ const FAKE_ENGINE = `
 `;
 
 async function answer(page: Page) {
+  await expect(page.getByRole("button", { name: "Start answering" })).toBeEnabled({ timeout: 30_000 });   // the last reply has finished
   await page.getByTestId("type-toggle").click();
   await page.getByPlaceholder("Type your answer…").fill(ANSWER);
   await page.getByRole("button", { name: "Send answer" }).click();
@@ -53,9 +54,9 @@ test("technical interview: the coding question times out, is reviewed, and the n
   await page.getByLabel("Number of questions").selectOption("4");
 
   // The checkbox is there for technical, mixed and panel rounds, on by default, and not for HR.
-  await page.getByRole("radio", { name: /HR/ }).check();
+  await page.locator('input[name="round"][value="hr"]').check();
   await expect(page.getByTestId("include-coding")).toHaveCount(0);
-  await page.getByRole("radio", { name: /Technical/ }).check();
+  await page.locator('input[name="round"][value="technical"]').check();
   await expect(page.getByTestId("include-coding")).toBeChecked();
   await page.getByRole("button", { name: "Start interview" }).click();
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/join$/);
@@ -105,5 +106,5 @@ test("technical interview: the coding question times out, is reviewed, and the n
   await expect(section).toBeVisible({ timeout: 60_000 });
   await expect(section.getByTestId("coding-tests")).toContainText("of");
   await expect(section).toContainText("Hints used");
-  await expect(section.getByTestId("coding-code")).toHaveCount(0);   // inside a closed <details>, not shown until opened
+  await expect(section.getByTestId("coding-code")).toBeHidden();   // inside a closed <details>, not shown until opened
 });

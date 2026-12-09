@@ -130,7 +130,8 @@ export default function CodingPage() {
       <div className="coding-grid">
         <section aria-labelledby="statement-title">
           <h2 id="statement-title" className="visually-hidden">Problem</h2>
-          <p className="statement">{p.statement.split(/(`[^`]+`)/).map((part, i) =>
+          {/* The YAML wraps lines at about 100 characters; join them, keep blank lines as paragraph breaks. */}
+          <p className="statement">{p.statement.trim().replace(/(?<!\n)\n(?!\n)/g, " ").split(/(`[^`]+`)/).map((part, i) =>
             part.startsWith("`") && part.endsWith("`") ? <code key={i}>{part.slice(1, -1)}</code> : part)}</p>
           {p.examples.map((ex, i) => (
             <div key={i} className="example">

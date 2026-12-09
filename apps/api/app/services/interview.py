@@ -576,6 +576,8 @@ async def score_turn(db: AsyncSession, turn_id: int) -> None:
                 result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
                                             role_title=session.role_title, jd_context=jd_ctx)
 
+    if result.status == "failed":
+        log.warning("scoring turn %s failed: %s", turn_id, result.error)
     sid, uid, jmode, rmode, skill = session.id, session.user_id, session.judge_mode, session.retrieval_mode, turn.skill
     for attempt in range(8):   # a concurrent writer can make SQLite refuse at once; redo the short write from scratch
         try:

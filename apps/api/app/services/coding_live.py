@@ -318,7 +318,7 @@ async def finish(db: AsyncSession, session: InterviewSession, attempt: CodingAtt
         said = " ".join(x["text"] for x in data.get("think_aloud", []))
         try:
             parsed, res = await get_llm().chat_json(
-                "chat", creview.review_messages(problem, attempt.language, attempt.code or "", result,
+                "judge", creview.review_messages(problem, attempt.language, attempt.code or "", result,
                                                 used_s=attempt.elapsed_s, limit_s=t.limit_s,
                                                 hints=attempt.hints_used or 0, said=said),
                 creview.Review, max_tokens=800)

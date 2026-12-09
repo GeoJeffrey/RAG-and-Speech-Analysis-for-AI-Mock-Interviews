@@ -83,6 +83,9 @@ class Settings(BaseSettings):
 
     # Rate limits (per user, per minute) for endpoints that call models
     llm_rate_per_minute: int = 30
+    # How many answers one process scores at the same time. 1 on a laptop: two judge calls at once, next to the chat
+    # model, crashed the local model server (HTTP 500) and cost answers their score.
+    judge_concurrency: int = 1
     auth_rate_per_minute: int = 10
 
     @property

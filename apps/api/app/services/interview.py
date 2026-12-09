@@ -540,6 +540,17 @@ async def end_early(db: AsyncSession, session: InterviewSession) -> None:
 
 
 # ── background jobs ─────────────────────────────────────────────────────────
+_slots: dict[int, asyncio.Semaphore] = {}
+
+
+def _judge_slot() -> asyncio.Semaphore:
+    """One semaphore per event loop (a semaphore belongs to the loop that made it)."""
+    loop = id(asyncio.get_running_loop())
+    if loop not in _slots:
+        _slots[loop] = asyncio.Semaphore(max(1, get_settings().judge_concurrency))
+    return _slots[loop]
+
+
 async def score_turn(db: AsyncSession, turn_id: int) -> None:
     claimed = await db.execute(
         update(Turn).where(Turn.id == turn_id, Turn.score_status == "pending").values(score_status="scoring")
@@ -555,12 +566,13 @@ async def score_turn(db: AsyncSession, turn_id: int) -> None:
         jd_ctx = "" if session.retrieval_mode == "none" else \
             as_context(await retrieve(db, [session.jd_id], turn.question_text, k=2), max_chars=600)
         # Score against the question that was actually asked (follow-ups included).
-        if session.judge_mode == "plain":
-            result = await score_answer_plain(get_llm(), turn.question_text, turn.answer_text or "",
-                                              role_title=session.role_title, jd_context=jd_ctx)
-        else:
-            result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
-                                        role_title=session.role_title, jd_context=jd_ctx)
+        async with _judge_slot():
+            if session.judge_mode == "plain":
+                result = await score_answer_plain(get_llm(), turn.question_text, turn.answer_text or "",
+                                                  role_title=session.role_title, jd_context=jd_ctx)
+            else:
+                result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
+                                            role_title=session.role_title, jd_context=jd_ctx)
 
     turn.score_status, turn.overall, turn.confidence = result.status, result.overall, result.confidence
     turn.feedback, turn.model_answer_hint = result.feedback or None, result.model_answer_hint or None
@@ -711,11 +723,15 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
         await score_turn(db, tid)
     # A turn the judge failed on has no score yet. Give it one more try before the report is written;
     # whatever still fails stays "not scored" (listed in failed_turns, left out of every average).
-    retry = (await db.execute(select(Turn.id).where(Turn.session_id == session_id,
-                                                    Turn.score_status == "failed"))).scalars().all()
-    for tid in retry:
-        await db.execute(update(Turn).where(Turn.id == tid).values(score_status="pending"))
-    if retry:
+    for round_no in range(3):   # a restarting local model server needs a few seconds
+        retry = (await db.execute(select(Turn.id).where(Turn.session_id == session_id,
+                                                        Turn.score_status == "failed"))).scalars().all()
+        if not retry:
+            break
+        if round_no:
+            await asyncio.sleep(5)
+        for tid in retry:
+            await db.execute(update(Turn).where(Turn.id == tid).values(score_status="pending"))
         await db.commit()
         for tid in retry:
             await score_turn(db, tid)

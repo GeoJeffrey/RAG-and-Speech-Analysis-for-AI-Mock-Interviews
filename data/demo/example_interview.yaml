@@ -65,7 +65,7 @@ turns:
     source: generated
     grounding: "Expense tracker API in FastAPI with PostgreSQL and Redis caching"
     grounding_source: resume
-    question: "Say the expense tracker suddenly had 50,000 users instead of 300. What would break first, and what would you change?"
+    question: "If the expense tracker suddenly had 50,000 users instead of 300, what would break first, and what would you change?"
     answer: >-
       I would probably move it to the cloud and put more servers behind a load balancer. Redis is already
       there, so more caching would help. The database would need to scale as well, maybe with read replicas.

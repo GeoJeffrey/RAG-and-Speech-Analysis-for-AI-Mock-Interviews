@@ -173,5 +173,4 @@ class FixedPolicy:
 
 
 def should_follow_up(needs_followup: bool, followups_so_far: int, round_type: str) -> bool:
-    limit = 2 if round_type == "stress" else 1
-    return needs_followup and followups_so_far < limit
+    return needs_followup and followups_so_far < 1   # at most one follow-up per question, in every round

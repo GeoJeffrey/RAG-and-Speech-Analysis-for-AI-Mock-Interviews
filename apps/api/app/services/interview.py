@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import statistics
 import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
-from typing import Any, AsyncIterator
+from typing import Any, AsyncIterator, Sequence
 
 from pydantic import BaseModel
 from sqlalchemy import func, select, update
@@ -118,20 +119,70 @@ async def acknowledge(round_type: str, question: str, answer: str,
         yield piece
 
 
-async def quick_check(round_type: str, question: str, answer: str) -> _QuickCheck:
+SUBSTANTIVE_WORDS = 60   # an answer this long is never "vague": no follow-up
+GENERIC_FOLLOWUP = re.compile(r"^(can|could|would) you (please )?(provide|give) (me )?(a|an|more)\b", re.I)
+FALLBACK_FOLLOWUPS = (
+    "What was your own part in that, specifically?",
+    "What was the result, and how did you know it worked?",
+    "Which step was hardest, and how did you handle it?",
+    "What would you do differently if you did it again?",
+)
+
+
+def _fallback_followup(answer: str, used: Sequence[str]) -> str:
+    start = sum(ord(ch) for ch in answer) % len(FALLBACK_FOLLOWUPS)
+    order = FALLBACK_FOLLOWUPS[start:] + FALLBACK_FOLLOWUPS[:start]
+    return next((q for q in order if q not in used), order[0])
+
+
+async def quick_check(round_type: str, question: str, answer: str, asked: Sequence[str] = (),
+                      used: Sequence[str] = ()) -> _QuickCheck:
+    """Does this answer need a follow-up, and which one? Follow-ups are for vague or incomplete answers
+    only. The follow-up text goes through the same validator as any question: it is cleaned, checked,
+    retried once with the reason, and dropped (no follow-up) if it still fails."""
+    if len(answer.split()) >= SUBSTANTIVE_WORDS:
+        return _QuickCheck(needs_followup=False, reason="detailed answer")
     messages = [
         {"role": "system", "content": QUICK_CHECK_SYSTEM.format()},
         {"role": "user", "content": QUICK_CHECK_USER.format(
-            style=STYLES.get(round_type, STYLES["mixed"]), question=question, answer=answer[:2000])},
+            style=STYLES.get(round_type, STYLES["mixed"]), question=question, answer=answer[:2000],
+            used="; ".join(used) or "none")},
     ]
-    try:
-        out, _ = await get_llm().chat_json("chat", messages, _QuickCheck)
-        return out
-    except LLMError:
-        # Model unavailable: fall back to a length heuristic.
-        short = len(answer.split()) < 25
-        return _QuickCheck(needs_followup=short, reason="short answer",
-                           followup_question="Could you give me a specific example and what you personally did?" if short else "")
+    for attempt in (1, 2):
+        try:
+            out, call = await get_llm().chat_json("chat", messages, _QuickCheck)
+        except LLMError:
+            # Model unavailable: fall back to a length heuristic.
+            short = len(answer.split()) < 25
+            return _QuickCheck(needs_followup=short, reason="short answer",
+                               followup_question=_fallback_followup(answer, used) if short else "")
+        if not out.needs_followup:
+            return out
+        followup = qgen.clean_question(out.followup_question)
+        problem = qgen.check_question(followup, asked)
+        if problem is None and GENERIC_FOLLOWUP.match(followup):
+            problem = 'it opens with "Can you provide ..."; word it differently'
+        if problem is None:
+            out.followup_question = followup
+            return out
+        log.info("follow-up rejected (%s): %r", problem, followup)
+        messages = messages + [
+            {"role": "assistant", "content": call.text},
+            {"role": "user", "content": f"That follow-up was rejected because {problem}. Reply with JSON only."},
+        ]
+    return _QuickCheck(needs_followup=False, reason="no valid follow-up wording")
+
+
+def transition_for(next_turn: Turn | None) -> str:
+    """The sentence that links the acknowledgement to the next question (spoken and captioned)."""
+    if next_turn is None:
+        return "That was the last question. Thank you, I'll put your feedback together now."
+    if next_turn.is_followup:
+        return "I'd like to ask a little more about that."
+    name = skill_names().get(next_turn.skill, next_turn.skill)
+    if categories().get(next_turn.skill) == "behavioural":
+        return f"Let's talk about {name.lower()} next."
+    return f"Let's move on to {name}."
 
 
 async def generate_question(skill: str, difficulty: int, resume_context: str) -> str:
@@ -351,7 +402,9 @@ async def _record_answer_and_plan(db: AsyncSession, session: InterviewSession, t
             break
         followups += 1
 
-    check, next_turn = await quick_check(session.round_type, turn.question_text, answer), None
+    check, next_turn = await quick_check(
+        session.round_type, turn.question_text, answer, asked=[t.question_text for t in turns],
+        used=[t.question_text for t in turns if t.is_followup]), None
     if should_follow_up(check.needs_followup, followups, session.round_type) and check.followup_question.strip():
         next_turn = Turn(
             session_id=session.id, seq=turn.seq + 1, skill=turn.skill, question_type=turn.question_type,
@@ -450,6 +503,109 @@ def _mean(values: list[float | None]) -> float | None:
     return round(statistics.fmean(vals), 1) if vals else None
 
 
+NO_ANSWERS_TEXT = ("You did not answer any questions in this interview, so there is no score, summary "
+                   "or practice plan. Start another interview and answer at least one question to get feedback.")
+NO_SCORES_TEXT = ("Your answers were saved, but none of them could be scored this time, so there is no score "
+                  "or practice plan yet. Try finishing a new interview, or check that the scoring model is running.")
+HOW_TO = {   # one thing the user can do alone, per rubric criterion (used when the model's text is unusable)
+    "relevance": "Before you answer, say the question back in one sentence, then answer exactly that.",
+    "correctness": "Write down the three facts you are least sure of and check each one in the official docs.",
+    "depth": "Take one answer and add the why: for each claim, say what would go wrong without it.",
+    "application": "Prepare one real example from your own work and tell it in four sentences: situation, task, action, result.",
+    "clarity": "Answer out loud in 90 seconds, record it, and cut every sentence that does not move the answer forward.",
+    "structure": "Practise the shape situation, action, result: one sentence each, in that order.",
+    "specificity": "Add one number or one named tool to every claim in your answer.",
+    "ownership": "Replace \"we\" with \"I\" where it is true, and say what you personally decided and did.",
+    "reflection": "End each story with what you would change if you did it again.",
+}
+_THIRD_PERSON = re.compile(r"\b(the candidate|candidate's|candidates|the interviewee|they|their|them|he|she)\b", re.I)
+_ASSESSOR = re.compile(r"^\s*(provide|assign|ask|give (the )?feedback|have the|encourage|review the|offer|conduct|"
+                       r"assess|evaluate|recommend that)\b", re.I)
+
+
+def _skill_blocks(turns: list[Turn], scores: list[TurnScore]) -> dict[str, dict[str, Any]]:
+    """Per skill: only that skill's own answers, scores and feedback."""
+    blocks: dict[str, dict[str, Any]] = {}
+    for t in turns:
+        b = blocks.setdefault(t.skill, {"name": skill_names().get(t.skill, t.skill), "lines": [], "criteria": {}})
+        crit = {s.criterion: s.score for s in scores if s.turn_id == t.id}
+        for k, v in crit.items():
+            b["criteria"].setdefault(k, []).append(v)
+        b["lines"].append(f"  Question: {t.question_text}\n  Answer: {(t.answer_text or '')[:350]}\n"
+                          f"  Scores (1-5): {', '.join(f'{k} {v:g}' for k, v in crit.items()) or 'not scored'}\n"
+                          f"  Feedback: {t.feedback or ''}")
+    return blocks
+
+
+def _narrative_problem(out: "_ReportOut", skill_names_used: set[str]) -> str | None:
+    """Why the model's report text is unusable, or None."""
+    texts = [out.summary, *out.strengths] + [f"{i.why} {i.how}" for i in out.practice_next]
+    if not out.summary.strip():
+        return "the summary is empty"
+    if any(_THIRD_PERSON.search(x) for x in texts):
+        return 'it talks about "the candidate"/"they"; speak to the reader as "you"'
+    if any(_ASSESSOR.match(i.how) for i in out.practice_next):
+        return "a practice item is an instruction for an assessor; write something the reader can do alone"
+    if any(i.skill.strip().lower() not in skill_names_used for i in out.practice_next):
+        return "a practice item names a skill that was not in the results; use only the listed skills"
+    if len({i.skill.strip().lower() for i in out.practice_next}) < len(out.practice_next):
+        return "two practice items are about the same skill; use one item per skill"
+    return None
+
+
+def fallback_narrative(overall: float | None, blocks: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Plain, truthful text built only from the scores, used when the model's text fails twice."""
+    rows = []
+    for b in blocks.values():
+        means = {k: statistics.fmean(v) for k, v in b["criteria"].items() if v}
+        if means:
+            rows.append((b["name"], statistics.fmean(means.values()), means))
+    rows.sort(key=lambda r: r[1])
+    n = sum(len(b["lines"]) for b in blocks.values())
+    summary = f"You answered {n} question{'s' if n != 1 else ''}" + (f" and scored {overall:.0f} out of 100." if overall is not None else ".")
+    if len(rows) > 1:
+        summary += f" Your strongest skill was {rows[-1][0]} and the one to work on most is {rows[0][0]}."
+    strengths = [f"In {name} you scored {mean:.1f} out of 5 on average." for name, mean, _ in reversed(rows) if mean >= 3.5][:3]
+    practice = []
+    for name, mean, means in rows[:3]:
+        if mean >= 4.5:
+            continue
+        weakest = min(means, key=means.get)
+        practice.append({"skill": name, "why": f"Your lowest mark in {name} was {weakest} ({means[weakest]:.1f} out of 5).",
+                         "how": HOW_TO.get(weakest, "Pick one of your answers and rewrite it with one concrete detail.")})
+    return {"summary": summary, "strengths": strengths, "practice_next": practice}
+
+
+async def _narrative(session: InterviewSession, scored: list[Turn], scores: list[TurnScore],
+                     speech: dict[str, Any], skills: dict[str, float], overall: float | None) -> dict[str, Any]:
+    blocks = _skill_blocks(scored, scores)
+    text = "\n".join(f"Skill: {b['name']}\n" + "\n".join(b["lines"]) for b in blocks.values())[:6000]
+    allowed = {b["name"].lower() for b in blocks.values()}
+    messages = [
+        {"role": "system", "content": REPORT_SYSTEM.format()},
+        {"role": "user", "content": REPORT_USER.format(role=session.role_title or "not specified", turns=text,
+                                                       speech=speech, skills=skills)},
+    ]
+    last_error = "no reply"
+    for attempt in (1, 2):
+        try:
+            with attributed(user_id=session.user_id, session_id=session.id):
+                out, call = await get_llm().chat_json("judge", messages, _ReportOut)
+        except LLMError as exc:
+            last_error = str(exc)
+            log.warning("report narrative failed (attempt %s): %s", attempt, exc)
+            continue
+        problem = _narrative_problem(out, allowed)
+        if problem is None:
+            return out.model_dump()
+        log.info("report text rejected (%s)", problem)
+        last_error = problem
+        messages = messages + [{"role": "assistant", "content": call.text},
+                               {"role": "user", "content": f"That report was rejected because {problem}. Reply with JSON only."}]
+    log.warning("report text from the model was unusable (%s); using the plain version", last_error)
+    return fallback_narrative(overall, blocks)
+
+
 async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
     session = await db.get(InterviewSession, session_id)
     if session is None:
@@ -458,6 +614,16 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
                                                        Turn.answered_at.is_not(None)))).scalars().all()
     for tid in turn_ids:
         await score_turn(db, tid)
+    # A turn the judge failed on has no score yet. Give it one more try before the report is written;
+    # whatever still fails stays "not scored" (listed in failed_turns, left out of every average).
+    retry = (await db.execute(select(Turn.id).where(Turn.session_id == session_id,
+                                                    Turn.score_status == "failed"))).scalars().all()
+    for tid in retry:
+        await db.execute(update(Turn).where(Turn.id == tid).values(score_status="pending"))
+    if retry:
+        await db.commit()
+        for tid in retry:
+            await score_turn(db, tid)
     for _ in range(60):   # wait for turns another worker is still scoring
         busy = await db.scalar(select(func.count()).where(Turn.session_id == session_id, Turn.score_status == "scoring"))
         if not busy:
@@ -486,30 +652,14 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
     skills = {k: round(v["mastery"], 2) for k, v in (session.skill_state or {}).items() if v.get("observations")}
     overall = _mean([t.overall for t in turns])
 
-    lines = []
-    for t in turns:
-        scale = " (out of 10)" if session.judge_mode == "plain" else ""   # plain judge scores 1-10
-        crit = ", ".join(f"{s.criterion} {s.score:g}{scale}" for s in scores if s.turn_id == t.id)
-        lines.append(f"- Q: {t.question_text}\n  scores: {crit or t.score_status}\n  feedback: {t.feedback or ''}")
+    scored = [t for t in turns if t.score_status == "ok" and t.overall is not None]
     narrative: dict[str, Any]
-    try:
-        with attributed(user_id=session.user_id, session_id=session.id):
-            out, _ = await get_llm().chat_json("judge", [
-                {"role": "system", "content": REPORT_SYSTEM.format()},
-                {"role": "user", "content": REPORT_USER.format(role=session.role_title or "not specified",
-                                                               turns="\n".join(lines)[:6000], speech=speech,
-                                                               skills=skills)},
-            ], _ReportOut)
-        narrative = out.model_dump()
-    except LLMError as exc:
-        log.warning("report narrative failed: %s", exc)
-        weakest = sorted(skills.items(), key=lambda kv: kv[1])[:3]
-        narrative = {
-            "summary": "Your detailed scores are below. The written summary could not be generated this time.",
-            "strengths": [],
-            "practice_next": [{"skill": skill_names().get(k, k), "why": "Lowest estimated level in this session.",
-                               "how": "Practise two more questions on this skill."} for k, _ in weakest],
-        }
+    if not turns:   # nothing was answered: say so, and make nothing up
+        narrative = {"summary": NO_ANSWERS_TEXT, "strengths": [], "practice_next": []}
+    elif not scored:
+        narrative = {"summary": NO_SCORES_TEXT, "strengths": [], "practice_next": []}
+    else:
+        narrative = await _narrative(session, scored, scores, speech, skills, overall)
 
     session.report = {
         "overall": overall,
@@ -517,6 +667,8 @@ async def build_report(db: AsyncSession, session_id: uuid.UUID) -> None:
         "speech": speech,
         "skills": skills,
         "failed_turns": [t.id for t in turns if t.score_status == "failed"],
+        "answered": len(turns),
+        "scored": len(scored),
         "prompt_version": REPORT_VERSION,
         **narrative,
     }

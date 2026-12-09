@@ -61,9 +61,6 @@ delete-everything button. Recordings are deleted automatically after 30 days.
 **Local or API models.** Ollama on a laptop GPU or CPU, or Groq, OpenAI, Gemini or Anthropic,
 chosen per job in `config/models.yaml` or `.env`.
 
-The GIFs were recorded with the fake model server used by the tests, the demo account and
-Chrome's fake camera, so the questions and feedback in them are placeholders.
-
 ### Screenshots
 
 | Setup | Pre-join | Settings |

@@ -109,6 +109,9 @@ export default function NewSession() {
   const [codingCfg, setCodingCfg] = useState<CodingConfig | null>(null);   // null: the coding round is switched off
   const [difficulty, setDifficulty] = useState<Problem["difficulty"]>("easy");
   const [count, setCount] = useState(6);
+  const [studyOn, setStudyOn] = useState(false);              // study mode: the coding question never appears
+  const [includeCoding, setIncludeCoding] = useState(true);
+  const [codingLang, setCodingLang] = useState<"python" | "javascript">("python");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -122,7 +125,7 @@ export default function NewSession() {
   const toConsent = useCallback(() => router.replace("/consent?next=/sessions/new"), [router]);
   useEffect(() => {
     if (!ready) return;
-    api.study().then((s) => { if (s.enabled && !s.consented) toConsent(); }).catch(() => undefined);
+    api.study().then((s) => { setStudyOn(!!s.enabled); if (s.enabled && !s.consented) toConsent(); }).catch(() => undefined);
   }, [ready, toConsent]);
 
   useEffect(() => {
@@ -166,7 +169,8 @@ export default function NewSession() {
       return;
     }
     try {
-      const s = await api.startSession({ resume_id: resumeId, jd_id: jdId, role_title: role, round_type: round, max_questions: count });
+      const s = await api.startSession({ resume_id: resumeId, jd_id: jdId, role_title: role, round_type: round, max_questions: count,
+        include_coding: withCoding, coding_language: codingLang });
       router.push(`/sessions/${s.session_id}/join`);
     } catch (e) {
       if (e instanceof ApiError && e.status === 403 && e.message === "consent_required") { toConsent(); return; }
@@ -176,6 +180,9 @@ export default function NewSession() {
   }
 
   if (!ready) return null;
+  // A coding question can join technical, mixed and panel rounds (not in a research study, not when switched off).
+  const canCode = !!codingCfg && !studyOn && (round === "technical" || round === "mixed" || round === "panel");
+  const withCoding = canCode && includeCoding;
   return (
     <main className="page page-setup">
       <h1>New interview</h1>
@@ -246,6 +253,25 @@ export default function NewSession() {
               )}
             </div>
           </fieldset>
+          {canCode && (
+            <div className="coding-option" data-testid="coding-option">
+              <label className="check">
+                <input type="checkbox" checked={includeCoding} onChange={(e) => setIncludeCoding(e.target.checked)}
+                       data-testid="include-coding" />
+                <span>Include a coding question</span>
+              </label>
+              <p className="help">The interviewer puts one short problem on the screen part-way through (15 to 25 minutes, depending on its difficulty), then reviews your code and carries on with the questions.</p>
+              {includeCoding && (
+                <>
+                  <label htmlFor="coding-lang">Coding language</label>
+                  <select id="coding-lang" value={codingLang} onChange={(e) => setCodingLang(e.target.value as "python" | "javascript")}>
+                    <option value="python">Python</option>
+                    <option value="javascript">JavaScript</option>
+                  </select>
+                </>
+              )}
+            </div>
+          )}
           {round === "coding" && (
             <>
               <label htmlFor="difficulty">Difficulty</label>

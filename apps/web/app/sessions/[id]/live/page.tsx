@@ -6,9 +6,11 @@ import {
 } from "lucide-react";
 import { useRequireAuth } from "@/components/Nav";
 import MediaDebug from "@/components/MediaDebug";
+import CodingPanel from "@/components/CodingPanel";
+import type { CaseResult } from "@/lib/coding";
 import { accessToken, api, SessionState } from "@/lib/api";
 import {
-  applyPartial, captionTail, defaultVoice, EMPTY_CAPTION, LiveCaption, LiveConnection, LiveEvent, LiveTurn, Persona,
+  applyPartial, captionTail, CodingResult, CodingSnapshot, defaultVoice, EMPTY_CAPTION, LiveCaption, LiveConnection, LiveEvent, LiveTurn, Persona,
   pickVoices, SentenceSpeaker, Signals,
 } from "@/lib/live";
 import { useMedia } from "@/lib/media/MediaProvider";
@@ -66,6 +68,21 @@ export default function CallRoom() {
   const [cuesOn, setCuesOn] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [notes, setNotes] = useState("");
+  // The coding question (technical / mixed / panel): the problem and editor take the screen, the voice stays.
+  const [coding, setCoding] = useState<CodingSnapshot | null>(null);
+  const [codingAt, setCodingAt] = useState(0);
+  const [codingStage, setCodingStage] = useState<"open" | "running" | "thinking" | "submitting" | "review">("open");
+  const [runCases, setRunCases] = useState<CaseResult[] | null>(null);
+  const [runMessage, setRunMessage] = useState("");
+  const [codingResult, setCodingResult] = useState<CodingResult | null>(null);
+  const [followup, setFollowup] = useState("");
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const codingRef = useRef<CodingSnapshot | null>(null);
+  codingRef.current = coding;
+  const openCoding = (c: CodingSnapshot) => {
+    setCoding(c); setCodingAt(Date.now()); setHintsUsed(c.hints_used); setCodingStage("open");
+    setRunCases(null); setCodingResult(null); setFollowup(""); setBusy("");
+  };
   const bargeIn = media.prefs.bargeIn;
   const captionsOn = media.prefs.captions;
   const recorder = useAnswerRecorder(media.audioTrack);
@@ -143,6 +160,30 @@ export default function CallRoom() {
         setBusy("");
         setText("");
         break;
+      case "coding_open":
+        openCoding(e.coding);
+        break;
+      case "coding_run":
+        setRunCases(e.result.cases);
+        setRunMessage(e.result.message ?? "");
+        setCodingStage("open");
+        break;
+      case "coding_state":
+        setCodingStage(e.stage === "thinking" ? "open" : e.stage);
+        if (e.hints_used != null) setHintsUsed(e.hints_used);
+        break;
+      case "coding_result":
+        setCodingResult(e.result);
+        setCodingStage("review");
+        break;
+      case "coding_followup":
+        setFollowup(e.question);
+        setCodingStage("review");
+        setBusy("");
+        break;
+      case "coding_closed":
+        setCoding(null); setFollowup(""); setCodingResult(null); setRunCases(null); setBusy("");
+        break;
       case "status":
         setBusy(e.stage);
         setSaying("");
@@ -152,6 +193,7 @@ export default function CallRoom() {
         setHeard((h) => applyPartial(h, e));
         break;
       case "transcript":
+        if (codingRef.current) { setBusy(""); setHeard(EMPTY_CAPTION); break; }   // thinking aloud or a question: not an answer
         answerRef.current = e.text;
         setHeard(EMPTY_CAPTION);
         if (recordedSeconds.current > 0) {
@@ -200,6 +242,7 @@ export default function CallRoom() {
         setState(s);
         setHistory(s.turns.filter((t) => t.answer_text)
           .map((t) => ({ q: t.question_text, a: t.answer_text ?? "", asker: t.persona?.name ?? "Interviewer" })));
+        if (s.coding && s.coding.problem && (s.coding.stage === "active" || s.coding.stage === "review")) openCoding(s.coding as CodingSnapshot);
         const main = s.turns.filter((t) => !t.is_followup).length;
         setProgress({ asked: Math.max(1, main), total: s.max_questions });
         try {
@@ -355,9 +398,10 @@ export default function CallRoom() {
 
   if (!ready) return null;
   if (error && !state) return <main className="stage join"><p className="error">{error}</p></main>;
-  if (!state || !turn) return <main className="stage join"><p className="stage-muted">Joining the interview…</p></main>;
+  if (!state || (!turn && !coding)) return <main className="stage join"><p className="stage-muted">Joining the interview…</p></main>;
+  const shownTurn: LiveTurn = turn ?? ({ id: 0, question_text: coding?.problem?.title ?? "", persona: null } as unknown as LiveTurn);
 
-  const asking = busy && saying ? speakerPersona : turn.persona ?? null;
+  const asking = busy && saying ? speakerPersona : shownTurn.persona ?? null;
   const askerName = asking?.name ?? tiles[0].name;
   const activeId = asking?.id ?? "interviewer";
   const thinking = busy === "thinking" || busy === "sending" || busy === "transcribing";
@@ -390,8 +434,8 @@ export default function CallRoom() {
       </header>
 
       <div className={`call-body ${panelOpen ? "with-panel" : ""}`}>
-        <section className="call-main" aria-label="Interview">
-          <div className={`tiles tiles-${tiles.length}`}>
+        <section className={`call-main ${coding ? "coding" : ""}`} aria-label="Interview">
+          <div className={`tiles tiles-${tiles.length} ${coding ? "strip" : ""}`}>
             {tiles.map((t) => (
               <InterviewerTile key={t.id} name={t.name} title={t.title} testId={`tile-${t.id}`}
                                speaking={speaking && (tiles.length === 1 || activeId === t.id)}
@@ -399,6 +443,15 @@ export default function CallRoom() {
             ))}
           </div>
 
+          {coding && (
+            <CodingPanel coding={coding} receivedAt={codingAt} stage={codingStage} runCases={runCases} runMessage={runMessage}
+                         result={codingResult} followup={followup} hintsUsed={hintsUsed}
+                         onCode={(c, l) => live?.codingCode(c, l)}
+                         onRun={(c, l) => { setRunCases(null); setCodingStage("running"); live?.codingRun(c, l); }}
+                         onAsk={(q) => { setSaying(""); live?.codingClarify(q); }}
+                         onHint={() => { setSaying(""); live?.codingHint(); }}
+                         onDone={(c, l) => { setCodingStage("submitting"); live?.codingDone(c, l); }} />
+          )}
           <div className="captions" aria-live="polite" aria-atomic="false">
             {captionsOn && (
               <>
@@ -413,13 +466,13 @@ export default function CallRoom() {
                 ) : saying ? (
                   <p className="caption-line" data-testid="saying">{saying}</p>
                 ) : (
-                  <p className="caption-line" data-testid="question" data-turn={turn.id}>{turn.question_text}</p>
+                  <p className="caption-line" data-testid="question" data-turn={shownTurn.id}>{shownTurn.question_text}</p>
                 )}
                 {lastAnswer && !busy && <p className="caption-you"><b>You</b>{lastAnswer}</p>}
               </>
             )}
             {(!captionsOn || hearing || saying) && (
-              <span data-testid="question" data-turn={turn.id} hidden>{turn.question_text}</span>
+              <span data-testid="question" data-turn={shownTurn.id} hidden>{shownTurn.question_text}</span>
             )}
             {voiceProblem && <p className="voice-problem" role="alert" data-testid="voice-problem">{voiceProblem}</p>}
             <p className={`call-status ${error || micProblem ? "warn" : ""}`} data-testid="status" role={error ? "alert" : undefined}>
@@ -451,7 +504,7 @@ export default function CallRoom() {
         {panelOpen && (
           <aside className="side-panel" id="side-panel" aria-label="Questions, notes and options">
             <h2>Current question</h2>
-            <div className="current-question" data-testid="current-question"><div className="q">{turn.question_text}</div></div>
+            <div className="current-question" data-testid="current-question"><div className="q">{shownTurn.question_text}</div></div>
             <h2>Questions so far</h2>
             {history.length === 0 ? <p className="stage-muted small">Your answers appear here as you go.</p> : (
               <ol>

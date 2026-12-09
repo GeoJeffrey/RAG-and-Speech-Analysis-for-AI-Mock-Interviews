@@ -71,6 +71,8 @@ export interface SessionState {
   skill_gap: SkillGap | null;
   turns: (Turn & { answer_text: string | null })[];
   open_turn: Turn | null;
+  /** The coding question: a snapshot while it is open (live page restores it), else just its stage. */
+  coding?: ({ stage: string; include?: boolean } & Partial<import("./live").CodingSnapshot>) | null;
 }
 
 export interface CameraSignals {
@@ -147,7 +149,21 @@ export interface Report {
     practice_next: { skill: string; why: string; how: string }[];
     failed_turns: number[];
   };
+  /** The coding question, when the interview had one (scored apart from the answers). */
+  coding?: CodingReport | null;
   turns: ReportTurn[];
+}
+
+export interface CodingReport {
+  problem: { id: string; title: string | null; difficulty: string | null; statement: string | null; topic: string | null };
+  language: string; code: string | null; status: string; time_used_s: number | null; time_limit_s: number | null;
+  ended_reason: string | null; tests_passed: number | null; tests_total: number | null; run_status: string | null;
+  sandbox: string | null; hints_used: number; hints: { n: number; text: string }[];
+  clarifications: { q: string; a: string }[];
+  scores: { correctness?: number; approach?: number; complexity?: number; clarity?: number; communication?: number; overall: number | null } | null;
+  review: { works?: string; approach?: string; time_complexity?: string; space_complexity?: string; improve?: string;
+            edge_cases?: string[]; stronger_approach?: string } | null;
+  spoken_review: string | null; follow_up: string | null; follow_up_answer: string | null;
 }
 
 export interface SessionSummary {
@@ -339,6 +355,7 @@ export const api = {
   startSession: (body: {
     resume_id: string; jd_id: string; role_title: string; round_type: RoundType; max_questions: number;
     retrieval_mode?: RetrievalMode; judge_mode?: JudgeMode; question_source?: QuestionSource;
+    include_coding?: boolean; coding_language?: "python" | "javascript";
   }) =>
     request<SessionStart>("/sessions", { method: "POST", body: json(body) }),
   session: (id: string) => request<SessionState>(`/sessions/${id}`),

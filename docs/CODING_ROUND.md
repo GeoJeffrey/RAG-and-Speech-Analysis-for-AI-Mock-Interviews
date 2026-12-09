@@ -1,8 +1,60 @@
 # Coding round
 
+Two ways to meet it:
+
+1. **Inside an interview** (technical, mixed and panel rounds): a checkbox, *Include a coding
+   question*, on the setup page (on by default, with a language choice). Not shown in study mode
+   (`STUDY_MODE=1`), never in an HR or stress round.
+2. **On its own**: *Or practise a coding problem* on the documents step.
+
+`CODING_ROUND=0` is the global kill switch (the checkbox and the standalone round disappear).
+
+## The coding question inside an interview
+
+The interviewer brings it in after 2 to 3 spoken questions (technical), mid-interview (mixed) or
+after 2 (panel, where the technical lead asks it). The problem is chosen from the job's and the
+resume's skills and the candidate's level (fresher: easy, easy-medium; 3+ years: medium), never one
+from the candidate's last three sessions.
+
+What happens, in order:
+
+1. The interviewer says: "Let's do a short coding problem. You have 20 minutes. I'll put it on the
+   screen. ..." The statement, two examples, an editor and **Run examples** take the screen; the
+   interviewers shrink to a strip and the captions stay.
+2. Limits: easy 15, medium 20, hard 25 minutes (`CODING_MINUTES_*`). A countdown is shown; the
+   interviewer says "About N minutes left." at the halfway point and "Two minutes left; start
+   wrapping up." at two minutes. For a quick try, set `CODING_TIME_LIMIT_S=60`.
+3. The candidate may think aloud (the microphone is transcribed, saved and given to the reviewer),
+   ask clarifying questions by voice or in the *Ask* box (short answers about the problem only: the
+   reply is checked and never contains code or the algorithm), take up to **two hints** (recorded and
+   counted against the coding score), run the examples as often as they like, or press **I'm done**.
+4. Quiet for three minutes with no code change: one gentle "Want to talk me through what you're
+   thinking?" (`CODING_SILENCE_S`).
+5. At zero: "Time's up, let's look at what you have." The current code is submitted even if it is
+   unfinished and tested against the hidden tests in the sandbox. The interviewer speaks a short
+   review (what works, the approach, time and space complexity, one thing to improve) and asks at
+   most one follow-up question, then says "Thanks. Let's move on." and asks the next question. "I'm
+   done" does the same, with "Thanks, let's look at what you have."
+
+The clock is the **server's** (`coding_attempts.deadline_at`): a refresh or a reconnect restores
+the problem, the code (autosaved) and the remaining time. Leaving the interview submits what was
+saved and reviews it in the background.
+
+The coding score (tests passed with partial credit, approach, complexity, clarity, communication,
+minus hints) is kept in `coding_attempts`, separate from the answer rubric and the research tables.
+The report has a **Coding question** section: the problem, time used against the limit, tests
+passed, hints used, the final code, the interviewer's review and a stronger approach.
+
+### Sandbox
+
+Candidate code runs in a throwaway Docker container (no network, 128 MB, half a CPU, 5 s, read-only
+file system, non-root user) when Docker works, otherwise in a limited local subprocess. The screen
+says which, and it never runs inside the API process.
+
+## Standalone round
+
 An optional round: one programming problem in Python or JavaScript, run on tests in a
-sandbox, then short feedback from the interviewer model and a coding score. It is **off by
-default** and does not touch the interview flow, the judge, the rubrics or the research tables.
+sandbox, then short feedback from the interviewer model and a coding score.
 
 ## Switch it on
 

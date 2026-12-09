@@ -35,6 +35,7 @@ test("pre-join screen, then a spoken answer is transcribed and answered", async 
   await expect(page.getByTestId("doc-picker-jd")).toHaveAttribute("data-status", "ready");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Number of questions").selectOption("4");
+  if (await page.getByTestId("include-coding").count()) await page.getByTestId("include-coding").uncheck();   // coding: e2e/coding-in-interview.spec.ts
   await page.getByRole("button", { name: "Start interview" }).click();
 
   // ── pre-join: devices listed, mic level moves once audio is enabled by a click ──

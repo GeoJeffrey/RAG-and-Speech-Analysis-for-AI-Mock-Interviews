@@ -60,6 +60,7 @@ async function startInterview(page: Page, round: RegExp) {
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Number of questions").selectOption("4");
   await page.getByRole("radio", { name: round }).check();
+  if (await page.getByTestId("include-coding").count()) await page.getByTestId("include-coding").uncheck();   // coding: e2e/coding-in-interview.spec.ts
   await page.getByRole("button", { name: "Start interview" }).click();
   await expect(page).toHaveURL(/\/sessions\/[^/]+\/join$/);
 }

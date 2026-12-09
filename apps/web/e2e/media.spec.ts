@@ -109,6 +109,7 @@ test("hero: pre-join, then a question answered in the call room", async ({ brows
     await page.getByLabel("Role title").fill("Software Engineer, Backend (AI Platform)");
     await page.getByLabel("Number of questions").selectOption("4");
     await page.getByRole("radio", { name: /Panel/ }).check();
+    if (await page.getByTestId("include-coding").count()) await page.getByTestId("include-coding").uncheck();   // coding: e2e/coding-in-interview.spec.ts
     await page.getByRole("button", { name: "Start interview" }).click();
     await expect(page).toHaveURL(/\/join$/);
     await page.waitForTimeout(600);

@@ -205,6 +205,33 @@ class ReportPDF(FPDF):
         self.set_draw_color(*RULE)
 
 
+def _coding_section(pdf: "ReportPDF", c: dict[str, Any] | None) -> None:
+    if not c:
+        return
+    pdf.h2("Coding question")
+    prob = c.get("problem") or {}
+    pdf.para(f"{prob.get('title', '')} ({prob.get('difficulty', '')}, {c.get('language', '')})", 10.5, bold=True)
+    used, limit = c.get("time_used_s"), c.get("time_limit_s")
+    facts = [f"Tests passed: {c.get('tests_passed', '-')} of {c.get('tests_total', '-')}",
+             f"Time: {used if used is not None else '-'} s of {limit if limit is not None else '-'} s",
+             f"Hints used: {c.get('hints_used', 0)}"]
+    score = (c.get("scores") or {}).get("overall")
+    facts.append("Coding score: not scored" if score is None else f"Coding score: {round(score)} of 100 (separate from the answer scores)")
+    pdf.para(" | ".join(facts), 9.5, MUTED)
+    rv = c.get("review") or {}
+    for label, key in (("What works", "works"), ("Your approach", "approach"), ("One thing to improve", "improve"),
+                       ("A stronger approach", "stronger_approach")):
+        if rv.get(key):
+            pdf.para(f"{label}: {rv[key]}", 10)
+    if rv.get("time_complexity") or rv.get("space_complexity"):
+        pdf.para(f"Complexity: time {rv.get('time_complexity', '')}; space {rv.get('space_complexity', '')}", 10)
+    if c.get("follow_up"):
+        pdf.para(f"Follow-up: {c['follow_up']}", 10)
+    if c.get("code"):
+        pdf.para("Final code", 9.5, MUTED)
+        pdf.para(c["code"][:3000], 8)
+
+
 def build_report_pdf(payload: dict[str, Any], *, role: str | None = None, started_at: str | None = None,
                      skill_names: dict[str, str] | None = None, compress: bool = True) -> bytes:
     """The PDF for a completed report (payload = GET /sessions/{id}/report)."""
@@ -263,6 +290,8 @@ def build_report_pdf(payload: dict[str, Any], *, role: str | None = None, starte
                 table_end = top
             pdf.radar(radar, cx=pdf.l_margin + 132, cy=top + 34, radius=24)
             pdf.set_y(max(table_end, top + 68))
+
+    _coding_section(pdf, payload.get("coding"))
 
     pdf.h2("Question by question")
     main = 0

@@ -56,8 +56,15 @@ class Settings(BaseSettings):
 
     # Coding round (core/coding, docs/CODING_ROUND.md): off by default. CODING_SANDBOX=auto|docker|subprocess
     # is read by core/coding/sandbox.py.
-    coding_round: bool = False
+    coding_round: bool = True    # global kill switch (CODING_ROUND=0): hides the coding question and the practice page
     coding_runs_per_minute: int = 20
+    # Time for the coding question inside an interview, by difficulty. CODING_TIME_LIMIT_S (seconds, 0 = off)
+    # overrides all three, for trying the flow with a short limit.
+    coding_minutes_easy: int = 15
+    coding_minutes_medium: int = 20
+    coding_minutes_hard: int = 25
+    coding_time_limit_s: int = 0
+    coding_silence_s: int = 180   # quiet this long (no typing, running or talking): one gentle prompt
 
     # Voice emotion estimate (core/speech/emotion.py, docs/VOICE_EMOTION.md): off by default. An experimental
     # signal on the report, never a score. EMOTION_MODEL_DIR and EMOTION_THREADS are read by core/speech/emotion.py.

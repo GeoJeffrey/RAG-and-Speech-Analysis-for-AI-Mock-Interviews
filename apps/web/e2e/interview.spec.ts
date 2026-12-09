@@ -50,6 +50,7 @@ test("a full interview from sign-up to report, then account deletion", async ({ 
   await page.getByLabel("Role title").fill("Backend Engineer");
   await page.getByLabel("Number of questions").selectOption("4");
   await page.getByRole("radio", { name: /Panel/ }).check();
+  if (await page.getByTestId("include-coding").count()) await page.getByTestId("include-coding").uncheck();   // coding: e2e/coding-in-interview.spec.ts
   await page.getByRole("button", { name: "Start interview" }).click();
 
   // ── join screen: devices are opened once and checked before entering ──────

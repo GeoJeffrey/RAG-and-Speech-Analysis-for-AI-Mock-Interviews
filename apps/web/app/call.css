@@ -221,3 +221,39 @@
 .side-panel details .a { white-space: pre-wrap; overflow-wrap: anywhere; }
 .voice-problem { color: var(--yellow-on-stage); margin: var(--s2) 0 0; font-size: var(--t-13); }
 .test-sound { margin-top: var(--s3); }
+
+/* ── The coding question: editor and statement take the screen, interviewers shrink to a strip ── */
+.call-main.coding { grid-template-rows: auto minmax(0, 1fr) auto; }
+.tiles.strip { grid-template-columns: repeat(auto-fit, minmax(0, 220px)); justify-content: start; }
+.tiles.strip .tile { flex-direction: row; justify-content: flex-start; gap: var(--s3); padding: var(--s2) var(--s4); min-height: 0; }
+.tiles.strip .tile-initial { width: 40px; height: 40px; font-size: var(--t-18); }
+.tiles.strip .tile-initial::after { inset: -4px; border-width: 2px; }
+.tiles.strip .tile-title, .tiles.strip .tile-state { display: none; }
+.tiles.strip .tile-name { font-size: var(--t-15); }
+.call-main.coding .captions { min-height: 72px; max-height: 18vh; }
+.coding-panel { display: grid; grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.6fr); gap: var(--s4); min-height: 0; overflow: hidden; }
+.coding-statement, .coding-work { background: var(--stage-raised); border: 1px solid var(--stage-line); border-radius: var(--radius-tile);
+                                  padding: var(--s4); min-height: 0; overflow-y: auto; }
+.coding-statement h2 { font-size: var(--t-18); margin: 0; }
+.coding-statement h3 { font-size: var(--t-15); margin: var(--s4) 0 var(--s2); }
+.coding-meta { color: var(--stage-muted); margin: 0 0 var(--s3); text-transform: capitalize; }
+.coding-text { white-space: pre-wrap; line-height: 1.5; }
+.coding-examples { padding-left: var(--s4); display: grid; gap: var(--s2); }
+.coding-examples code, .coding-results code { font-family: ui-monospace, Consolas, monospace; font-size: var(--t-13); }
+.coding-note { color: var(--stage-muted); font-size: var(--t-13); }
+.coding-bar { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s3); flex-wrap: wrap; }
+.coding-bar .spacer, .spacer { flex: 1; }
+.coding-clock { font-size: var(--t-24, 24px); font-weight: 700; font-variant-numeric: tabular-nums; }
+.coding-clock.urgent { color: var(--yellow-on-stage); }
+.coding-lang { display: inline-flex; align-items: center; gap: var(--s2); color: var(--stage-muted); margin: 0; }
+.coding-lang select { height: 36px; background: var(--stage); color: var(--stage-text); border-color: var(--stage-line); }
+.coding-work .code-editor { border: 1px solid var(--stage-line); border-radius: 6px; overflow: hidden; background: #fff; color: #1a1a1a; }
+.coding-work .code-editor .cm-editor { min-height: 240px; max-height: 38vh; }
+.coding-help { display: flex; gap: var(--s3); margin-top: var(--s3); flex-wrap: wrap; }
+.coding-help form { display: flex; gap: var(--s2); flex: 1; min-width: 220px; }
+.coding-help input { flex: 1; min-width: 0; height: var(--control); background: var(--stage); color: var(--stage-text); border: 1px solid var(--stage-line); border-radius: 999px; padding: 0 var(--s4); }
+.coding-results { margin-top: var(--s3); font-size: var(--t-13); }
+.coding-results ul { list-style: none; padding: 0; margin: var(--s2) 0 0; }
+.coding-results li[data-ok="false"] { color: var(--yellow-on-stage); }
+.coding-followup { font-size: var(--t-15); font-weight: 600; }
+@media (max-width: 900px) { .coding-panel { grid-template-columns: 1fr; overflow-y: auto; } }

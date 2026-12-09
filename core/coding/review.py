@@ -18,20 +18,26 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
+HINT_PENALTY = 0.3   # points (of 5) off the overall for each hint used
 RUBRIC_PATH = Path(__file__).resolve().parents[2] / "data" / "coding_rubric.yaml"
 
-REVIEW_VERSION = "coding_review/v1"
-REVIEW_SYSTEM = """You are a senior engineer reviewing a candidate's solution in a mock coding interview.
+REVIEW_VERSION = "coding_review/v2"
+REVIEW_SYSTEM = """You are a senior engineer reviewing a candidate's solution in a mock coding interview. You speak to the candidate: use "you".
 Be short, specific and kind. Base every point on the code shown; do not invent tests or results.
-Rate three things from 1 (poor) to 5 (excellent):
+If the code is unfinished or does not run, still say what is good about the approach so far.
+Rate from 1 (poor) to 5 (excellent):
 - approach: is the algorithm a sensible choice for the problem?
 - complexity: is the time and space complexity as good as the problem expects?
 - clarity: is the code easy to read (names, structure, no dead code)?
+- communication: how well did they explain their approach aloud (use "What the candidate said"); omit it (null) when they said nothing.
 Reply with JSON only:
-{{"approach": "<1-2 sentences>", "time_complexity": "<big-O and why, one sentence>",
-"space_complexity": "<big-O, one sentence>", "edge_cases": ["<a case the code misses or handles>", "..."],
-"follow_up": "<one follow-up question an interviewer would ask next>",
-"scores": {{"approach": 1-5, "complexity": 1-5, "clarity": 1-5}}}}"""
+{{"works": "<what works, one sentence>", "approach": "<their approach, 1-2 sentences>",
+"time_complexity": "<big-O and why, one sentence>", "space_complexity": "<big-O, one sentence>",
+"improve": "<the ONE thing to improve, one sentence>",
+"edge_cases": ["<a case the code misses or handles>", "..."],
+"follow_up": "<at most one follow-up question an interviewer would ask next, ending with ?, or empty>",
+"stronger_approach": "<2-3 sentences describing a stronger or cleaner approach to compare with>",
+"scores": {{"approach": 1-5, "complexity": 1-5, "clarity": 1-5, "communication": 1-5 or null}}}}"""
 
 REVIEW_USER = """Problem: {title} ({difficulty})
 {statement}
@@ -45,21 +51,28 @@ Code:
 
 Tests passed: {passed} of {total}. Run status: {status}.
 First failing tests (input, expected, got or error):
-{failures}"""
+{failures}
+
+Time used: {used} of {limit}. Hints used: {hints}.
+What the candidate said while working (transcribed): {said}"""
 
 
 class ReviewScores(BaseModel):
     approach: int = Field(ge=1, le=5)
     complexity: int = Field(ge=1, le=5)
     clarity: int = Field(ge=1, le=5)
+    communication: int | None = Field(default=None, ge=1, le=5)
 
 
 class Review(BaseModel):
+    works: str = ""
     approach: str
     time_complexity: str
     space_complexity: str
+    improve: str = ""
     edge_cases: list[str] = Field(default_factory=list)
-    follow_up: str
+    follow_up: str = ""
+    stronger_approach: str = ""
     scores: ReviewScores
 
 
@@ -87,13 +100,20 @@ def failures_text(problem: dict[str, Any], run: dict[str, Any], limit: int = 3) 
     return "\n".join(lines) or "(none)"
 
 
-def review_messages(problem: dict[str, Any], language: str, code: str, run: dict[str, Any]) -> list[dict[str, str]]:
+def _clock(seconds: int | None) -> str:
+    return "unknown" if seconds is None else f"{seconds // 60} min {seconds % 60} s"
+
+
+def review_messages(problem: dict[str, Any], language: str, code: str, run: dict[str, Any], *,
+                    used_s: int | None = None, limit_s: int | None = None, hints: int = 0,
+                    said: str = "") -> list[dict[str, str]]:
     return [
         {"role": "system", "content": REVIEW_SYSTEM.format()},
         {"role": "user", "content": REVIEW_USER.format(
             title=problem["title"], difficulty=problem["difficulty"], statement=problem["statement"].strip(),
             hint=problem.get("complexity_hint", "not given"), language=language, code=code[:8000],
-            passed=run["passed"], total=run["total"], status=run["status"], failures=failures_text(problem, run))},
+            passed=run["passed"], total=run["total"], status=run["status"], failures=failures_text(problem, run),
+            used=_clock(used_s), limit=_clock(limit_s), hints=hints, said=(said or "(nothing)")[:1500])},
     ]
 
 
@@ -102,13 +122,17 @@ def correctness(passed: int, total: int) -> float:
     return round(1 + 4 * (passed / total), 2) if total else 1.0
 
 
-def score(passed: int, total: int, review: Review | None) -> dict[str, Any]:
-    """The coding rubric (data/coding_rubric.yaml): correctness from the tests, the rest from the review.
-    Without a review, only correctness is reported and the overall is left empty."""
+def score(passed: int, total: int, review: Review | None, *, hints_used: int = 0) -> dict[str, Any]:
+    """The coding rubric (data/coding_rubric.yaml): correctness from the tests (partial credit for an unfinished
+    solution), the rest from the review. Communication counts only when the candidate spoke. Each hint used takes
+    HINT_PENALTY off the overall (never below 1). Without a review, only correctness is reported."""
     weights = {c["id"]: c["weight"] for c in rubric()["criteria"]}
-    out: dict[str, Any] = {"correctness": correctness(passed, total)}
+    out: dict[str, Any] = {"correctness": correctness(passed, total), "hints_used": hints_used}
     if review is None:
         return {**out, "overall": None}
-    out.update(review.scores.model_dump())
-    out["overall"] = round(sum(out[k] * w for k, w in weights.items()) / sum(weights.values()), 2)
+    scores = review.scores.model_dump()
+    out.update({k: v for k, v in scores.items() if v is not None})
+    used = {k: w for k, w in weights.items() if k in out and k != "hints_used"}
+    raw = sum(out[k] * w for k, w in used.items()) / sum(used.values())
+    out["overall"] = round(max(1.0, raw - HINT_PENALTY * hints_used), 2)
     return out

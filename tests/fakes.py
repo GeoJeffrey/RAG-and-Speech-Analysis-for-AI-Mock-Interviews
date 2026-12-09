@@ -57,6 +57,7 @@ def fake_qgen(prompt: str) -> dict:
             "type": "technical", "grounding": grounding}
 
 
+CODING_SAY = "The input is a list of integers and you return one number."
 ACK_REPLY = "Thanks, the detail about the caching layer is clear."
 
 
@@ -74,6 +75,8 @@ def fake_stream(url: str, body: dict) -> list[str]:
     system = body["messages"][0]["content"]
     if "acknowledges what they said" in system:
         return sse_lines(ACK_REPLY)
+    if "mock coding interview" in system:   # clarifying answers and hints are plain spoken text
+        return sse_lines(CODING_SAY)
     return sse_lines(fake_model(url, body)["choices"][0]["message"]["content"])
 
 

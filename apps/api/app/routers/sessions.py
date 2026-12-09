@@ -18,7 +18,7 @@ from ..models import InterviewSession, ModelCall, Turn, TurnScore, TurnSignals, 
 from ..settings import get_settings
 from ..schemas import AnswerIn, AnswerOut, SessionCreateIn, SessionStartOut, SessionSummary, TurnOut
 from ..security import current_user, llm_rate_limit
-from ..services import emotion, interview, study
+from ..services import coding_live, emotion, interview, study
 from ..services import tracing
 from ..services.llm import get_llm
 from ..services.report_pdf import build_report_pdf
@@ -72,6 +72,8 @@ async def create_session(body: SessionCreateIn, user: User = Depends(llm_rate_li
         db, user_id=user.id, resume=resume, jd=jd, round_type=body.round_type,
         max_questions=body.max_questions, role_title=body.role_title or user.target_role, **switches,
         study_condition=condition,
+        include_coding=coding_live.enabled_for(body.round_type, body.include_coding),
+        coding_language=body.coding_language,
     )
     return SessionStartOut(session_id=session.id, skill_gap=session.skill_gap or {}, first_turn=_turn_out(first))
 
@@ -174,7 +176,16 @@ async def get_session(session_id: uuid.UUID, user: User = Depends(current_user),
         "interviewers": [p.public() for p in load_personas().values()] if session.round_type == PANEL else [],
         "turns": [{**_turn_out(t).model_dump(), "answer_text": t.answer_text} for t in turns],
         "open_turn": _turn_out(open_turn).model_dump() if open_turn else None,
+        "coding": await _coding_state(db, session),
     }
+
+
+async def _coding_state(db: AsyncSession, session: InterviewSession) -> dict | None:
+    """The coding question in progress (problem, code, server-side clock), so a reload resumes it."""
+    if session.coding_stage not in ("active", "review"):
+        return {"stage": session.coding_stage, "include": session.include_coding}
+    attempt = await coding_live.current(db, session)
+    return coding_live.snapshot(attempt, session) if attempt else None
 
 
 @router.get("/{session_id}/report")
@@ -218,6 +229,7 @@ async def report_payload(db: AsyncSession, session: InterviewSession) -> dict:
         "retrieval_mode": session.retrieval_mode,
         "judge_mode": session.judge_mode,
         "question_source": session.question_source,
+        "coding": coding_live.report_section(await coding_live.current(db, session)),
         "turns": [
             {
                 "seq": t.seq, "skill": t.skill, "question_type": t.question_type, "is_followup": t.is_followup,

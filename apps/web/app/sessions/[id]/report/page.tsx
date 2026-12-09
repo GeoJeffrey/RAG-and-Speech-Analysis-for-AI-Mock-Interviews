@@ -3,7 +3,7 @@ import { CSSProperties, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRequireAuth } from "@/components/Nav";
-import { api, criterionLabel, Report, ReportTurn, SessionEmotion, SessionState, skillLabel } from "@/lib/api";
+import { api, CodingReport, criterionLabel, Report, ReportTurn, SessionEmotion, SessionState, skillLabel } from "@/lib/api";
 import { formatCost, seconds } from "@/lib/format";
 import { proof } from "@/lib/proof";
 import { eyeContactTip, postureTip } from "@/lib/vision";
@@ -99,6 +99,42 @@ function Trace({ values, label }: { values: (number | null)[]; label: string }) 
 }
 
 /** The run-through: one tape mark per answer (height = score), eye contact and posture underneath. */
+const ENDED: Record<string, string> = { time_up: "time ran out", submitted: "you submitted it", left: "you left the interview" };
+
+function CodingSection({ c }: { c: CodingReport }) {
+  const mmss = (s: number | null) => (s == null ? "—" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`);
+  const used = mmss(c.time_used_s);
+  const rv = c.review;
+  const score = c.scores?.overall;
+  return (
+    <section aria-labelledby="coding-title" className="coding-report" data-testid="coding-report">
+      <h2 id="coding-title">Coding question</h2>
+      <p className="coding-line"><b>{c.problem.title}</b> ({c.problem.difficulty}, {c.language === "python" ? "Python" : "JavaScript"})</p>
+      <dl className="measures">
+        <div><dt>Tests passed</dt><dd className="num" data-testid="coding-tests">{c.tests_passed ?? "—"} of {c.tests_total ?? "—"}</dd>
+          <dd>{c.run_status && c.run_status !== "ok" ? `Run status: ${c.run_status.replace("_", " ")}` : `Run in ${c.sandbox ?? "a sandbox"}`}</dd></div>
+        <div><dt>Time</dt><dd className="num">{used} of {mmss(c.time_limit_s)}</dd>
+          <dd>Ended because {ENDED[c.ended_reason ?? ""] ?? "it was submitted"}.</dd></div>
+        <div><dt>Hints used</dt><dd className="num">{c.hints_used}</dd><dd>Each hint lowers the coding score a little.</dd></div>
+        <div><dt>Coding score</dt><dd className="num">{score == null ? "not scored" : `${Math.round(score)} of 100`}</dd><dd>Separate from your answer scores.</dd></div>
+      </dl>
+      {c.spoken_review && <p><b>The interviewer said:</b> {c.spoken_review}</p>}
+      {rv && (
+        <ul className="coding-review">
+          {rv.works && <li><b>What works.</b> {rv.works}</li>}
+          {rv.approach && <li><b>Your approach.</b> {rv.approach}</li>}
+          {(rv.time_complexity || rv.space_complexity) && <li><b>Complexity.</b> Time {rv.time_complexity}; space {rv.space_complexity}</li>}
+          {rv.improve && <li><b>One thing to improve.</b> {rv.improve}</li>}
+          {rv.stronger_approach && <li><b>A stronger approach.</b> {rv.stronger_approach}</li>}
+        </ul>
+      )}
+      {c.follow_up && <p><b>Follow-up question:</b> {c.follow_up}{c.follow_up_answer ? <> <i>You said:</i> {c.follow_up_answer}</> : null}</p>}
+      {c.hints.length > 0 && <details><summary>Hints you were given</summary><ol>{c.hints.map((h) => <li key={h.n}>{h.text}</li>)}</ol></details>}
+      {c.code && <details><summary>Your final code</summary><pre className="code-final" data-testid="coding-code">{c.code}</pre></details>}
+    </section>
+  );
+}
+
 function RunThrough({ turns }: { turns: ReportTurn[] }) {
   let main = 0;
   const cols = turns.map((t) => ({ t, n: t.is_followup ? null : ++main }));
@@ -407,6 +443,8 @@ export default function ReportPage() {
       </section>
 
       {tone && <VoiceTone data={tone} />}
+
+      {data.coding && <CodingSection c={data.coding} />}
 
       <section aria-labelledby="answers-title" className="answers">
         <h2 id="answers-title">Question by question</h2>

@@ -32,7 +32,7 @@ from core.speech import analyse_timing, detect_fillers
 
 from ..models import Document, InterviewSession, SkillSnapshot, Turn, TurnScore, TurnSignals, User
 from ..settings import get_settings
-from . import practice
+from . import coding_live, practice
 from .llm import get_llm
 from .tracing import attributed
 from .retrieval import as_context, retrieve
@@ -315,7 +315,8 @@ async def start_session(db: AsyncSession, *, user_id: uuid.UUID, resume: Documen
                         retrieval_mode: str = "hybrid", judge_mode: str = "rubric",
                         question_source: str = "generated",
                         study_condition: str | None = None, focus_skill: str | None = None,
-                        focus_mastery: float | None = None) -> tuple[InterviewSession, Turn]:
+                        focus_mastery: float | None = None, include_coding: bool = False,
+                        coding_language: str = "python") -> tuple[InterviewSession, Turn]:
     model, gap_summary = _skill_model_for(resume.markdown or "", jd.markdown or "")
     if focus_skill:   # practice session (policy "focused"): only this skill, from its last estimate
         model = SkillModel.from_priors([(focus_skill, 1.0)])
@@ -328,6 +329,9 @@ async def start_session(db: AsyncSession, *, user_id: uuid.UUID, resume: Documen
         question_source=question_source,
         skill_gap=gap_summary, skill_state=model.snapshot(),
         models_used=get_llm().config.describe(),
+        include_coding=include_coding, coding_language=coding_language if coding_language in ("python", "javascript") else "python",
+        coding_stage="pending" if include_coding else "none",
+        coding_after=coding_live.when(round_type, max_questions) if include_coding else None,
     )
     db.add(session)
     await db.flush()
@@ -372,7 +376,7 @@ async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str
                         words: list[dict] | None = None, eye_contact_pct: float | None = None,
                         posture_score: float | None = None, fidget_index: float | None = None,
                         pitch_variation_st: float | None = None, audio_key: str | None = None,
-                        acknowledge: bool = True) -> dict[str, Any]:
+                        acknowledge: bool = True, allow_coding: bool = False) -> dict[str, Any]:
     turn = await current_turn(db, session.id)
     if turn is None:
         raise LookupError("There is no open question in this session.")
@@ -380,14 +384,14 @@ async def submit_answer(db: AsyncSession, session: InterviewSession, answer: str
         return await _record_answer_and_plan(
             db, session, turn, answer, words=words, eye_contact_pct=eye_contact_pct, posture_score=posture_score,
             fidget_index=fidget_index, pitch_variation_st=pitch_variation_st, audio_key=audio_key,
-            acknowledge=acknowledge)
+            acknowledge=acknowledge, allow_coding=allow_coding)
 
 
 async def _record_answer_and_plan(db: AsyncSession, session: InterviewSession, turn: Turn, answer: str, *,
                                   words: list[dict] | None, eye_contact_pct: float | None,
                                   posture_score: float | None, fidget_index: float | None,
                                   pitch_variation_st: float | None, audio_key: str | None,
-                                  acknowledge: bool) -> dict[str, Any]:
+                                  acknowledge: bool, allow_coding: bool = False) -> dict[str, Any]:
 
     turn.answer_text, turn.answered_at, turn.audio_key = answer.strip(), utcnow(), audio_key
     signals = build_signals(turn.id, answer, words, eye_contact_pct, posture_score, fidget_index)
@@ -414,6 +418,12 @@ async def _record_answer_and_plan(db: AsyncSession, session: InterviewSession, t
         )
         db.add(next_turn)
         await db.flush()
+    elif allow_coding and coding_live.due(session, sum(1 for t in turns if not t.is_followup)):
+        # The coding question comes in here: the live handler starts it, then plan_after_coding() resumes.
+        await db.commit()
+        return {"answered_turn_id": turn.id, "next_turn": None, "done": False, "coding_due": True,
+                "progress": {"asked": min(sum(1 for t in turns if not t.is_followup), session.max_questions),
+                             "total": session.max_questions}}
     else:
         model = SkillModel.from_snapshot(session.skill_state or {})
         next_turn = await _plan_next(db, session, model, previous_answer=answer, acknowledge=acknowledge)
@@ -425,6 +435,21 @@ async def _record_answer_and_plan(db: AsyncSession, session: InterviewSession, t
     main_asked = sum(1 for t in turns if not t.is_followup) + (1 if next_turn is not None and not next_turn.is_followup else 0)
     return {"answered_turn_id": turn.id, "next_turn": next_turn, "done": done,
             "progress": {"asked": min(main_asked, session.max_questions), "total": session.max_questions}}
+
+
+async def plan_after_coding(db: AsyncSession, session: InterviewSession) -> dict[str, Any]:
+    """The coding question is over: ask the next spoken question, or finish the interview."""
+    turns = (await db.execute(select(Turn).where(Turn.session_id == session.id).order_by(Turn.seq))).scalars().all()
+    model = SkillModel.from_snapshot(session.skill_state or {})
+    with attributed(user_id=session.user_id, session_id=session.id):
+        next_turn = await _plan_next(db, session, model, previous_answer="", acknowledge=False)
+    done = next_turn is None
+    if done:
+        session.status, session.ended_at = "scoring", utcnow()
+    await db.commit()
+    asked = sum(1 for t in turns if not t.is_followup) + (0 if done else 1)
+    return {"next_turn": next_turn, "done": done,
+            "progress": {"asked": min(asked, session.max_questions), "total": session.max_questions}}
 
 
 async def record_latency(db: AsyncSession, turn_id: int, **ms: int | None) -> None:

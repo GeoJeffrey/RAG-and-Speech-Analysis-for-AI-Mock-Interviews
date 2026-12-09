@@ -13,7 +13,8 @@ from functools import lru_cache
 from typing import Any, AsyncIterator, Sequence
 
 from pydantic import BaseModel
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.interviewer import (
@@ -575,21 +576,35 @@ async def score_turn(db: AsyncSession, turn_id: int) -> None:
                 result = await score_answer(get_llm(), rubric, turn.question_text, turn.answer_text or "",
                                             role_title=session.role_title, jd_context=jd_ctx)
 
+    sid, uid, jmode, rmode, skill = session.id, session.user_id, session.judge_mode, session.retrieval_mode, turn.skill
+    for attempt in range(8):   # a concurrent writer can make SQLite refuse at once; redo the short write from scratch
+        try:
+            await _save_score(db, turn_id, sid, uid, jmode, rmode, skill, rubric.version, result)
+            return
+        except OperationalError as exc:
+            await db.rollback()
+            if "locked" not in str(exc).lower() or attempt == 7:
+                raise
+            await asyncio.sleep(1.5)
+
+
+async def _save_score(db, turn_id, sid, uid, jmode, rmode, skill, rubric_version, result) -> None:
+    turn = await db.get(Turn, turn_id, populate_existing=True)
     turn.score_status, turn.overall, turn.confidence = result.status, result.overall, result.confidence
     turn.feedback, turn.model_answer_hint = result.feedback or None, result.model_answer_hint or None
+    await db.execute(delete(TurnScore).where(TurnScore.turn_id == turn_id))
     for c in result.criteria.values():
-        db.add(TurnScore(turn_id=turn.id, criterion=c.name, score=c.score, std=c.std, evidence=c.evidence,
+        db.add(TurnScore(turn_id=turn_id, criterion=c.name, score=c.score, std=c.std, evidence=c.evidence,
                          evidence_verified=c.evidence_verified, reason=c.reason, samples=c.samples,
                          model=result.model, prompt_version=result.prompt_version or JUDGE_VERSION,
-                         rubric_version=result.rubric_version or rubric.version,
-                         judge_mode=session.judge_mode, retrieval_mode=session.retrieval_mode))
-
+                         rubric_version=result.rubric_version or rubric_version,
+                         judge_mode=jmode, retrieval_mode=rmode))
     if result.status in ("ok", "no_answer") and result.overall is not None:
-        locked = await _locked_session(db, session.id)
+        locked = await _locked_session(db, sid)
         model = SkillModel.from_snapshot(locked.skill_state or {})
-        est = model.update(turn.skill, result.overall / 100.0, result.confidence)
+        est = model.update(skill, result.overall / 100.0, result.confidence)
         locked.skill_state = model.snapshot()
-        db.add(SkillSnapshot(user_id=locked.user_id, session_id=locked.id, skill=turn.skill,
+        db.add(SkillSnapshot(user_id=locked.user_id, session_id=locked.id, skill=skill,
                              mastery=est.mastery, variance=est.variance))
     await db.commit()
 

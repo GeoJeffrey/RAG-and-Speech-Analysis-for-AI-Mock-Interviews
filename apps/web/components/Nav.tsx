@@ -22,7 +22,7 @@ export default function Nav() {
 
   return (
     <nav className="nav" aria-label="Main">
-      <Link href="/" className="brand">Interview practice</Link>
+      <Link href="/" className="brand"><span className="brand-mark" aria-hidden /><span className="brand-name">Interview practice</span></Link>
       {signedIn ? (
         <>
           {LINKS.map((l) => (

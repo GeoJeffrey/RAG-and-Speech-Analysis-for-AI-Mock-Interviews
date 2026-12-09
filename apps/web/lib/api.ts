@@ -280,7 +280,7 @@ async function send(path: string, init: RequestInit = {}, retry = true): Promise
   try {
     res = await fetch(`${API_URL}${path}`, { ...init, headers });
   } catch {
-    throw new ApiError(0, "Cannot reach the server. Is the API running on " + API_URL + "?");
+    throw new ApiError(0, "Cannot reach the app's server at " + API_URL + ". Start it with scripts/start (or check it is still running), then try again.");
   }
   if (res.status === 401 && retry && (await tryRefresh())) return send(path, init, false);
   if (res.status === 401) {
@@ -380,6 +380,6 @@ const SKILL_NAMES: Record<string, string> = {
   ownership: "Ownership and initiative", adaptability: "Adaptability",
 };
 /** Rubric criteria keep their own short names (e.g. "ownership", not the skill "Ownership and initiative"). */
-export const criterionLabel = (name: string) => name.replace(/_/g, " ").replace(/^w/, (c) => c.toUpperCase());
+export const criterionLabel = (name: string) => name.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 export const skillLabel = (id: string) =>
   SKILL_NAMES[id] ?? id.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());

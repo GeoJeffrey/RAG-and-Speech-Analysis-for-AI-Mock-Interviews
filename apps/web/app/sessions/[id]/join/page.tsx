@@ -150,23 +150,25 @@ export default function JoinInterview() {
               </div>
             </div>
           </div>
-          <p className="stage-note">Headphones recommended — they stop the interviewer hearing itself.</p>
+          <p className="stage-note">Use headphones if you can: they stop the interviewer hearing itself.</p>
         </section>
 
         <section className="join-info" aria-labelledby="join-title">
-          <h1 id="join-title">Ready to start?</h1>
+          <h1 id="join-title">Ready when you are</h1>
           {error && <p className="error">{error}</p>}
           {session && (
             <>
               <p className="join-role">{session.role_title || "Practice interview"}</p>
               <p className="join-meta">
-                {ROUND_NAMES[session.round_type] ?? session.round_type} · {session.max_questions} questions · ~{minutes} min
+                {ROUND_NAMES[session.round_type] ?? session.round_type}, {session.max_questions} questions, about {minutes} minutes
               </p>
+              <p className="join-how">The interviewer reads each question aloud. Answer out loud with the Answer button
+                or the space bar, or press T to type an answer instead.</p>
               {people.length > 0 ? (
                 <ul className="people" aria-label="Interviewers">
                   {people.map((p) => (
                     <li key={p.id}><span className="avatar" aria-hidden>{p.name.slice(0, 1)}</span>
-                      <span>{p.name} <span className="stage-muted">· {p.title}</span></span></li>
+                      <span>{p.name}<span className="stage-muted">, {p.title}</span></span></li>
                   ))}
                 </ul>
               ) : <p className="stage-muted">One interviewer</p>}

@@ -1,124 +1,215 @@
 # Design note
 
-**Who it is for.** Final-year students and freshers in India rehearsing for placement
-interviews. **What it must do.** Make a practice interview feel like the real video call, then
-give feedback they can trust. The tone is calm, focused and credible: a quiet room, not a game
-show. Nothing flashy, nothing that competes with the question being asked.
+**Subject.** A rehearsal space for job interviews, for students and early-career engineers.
+**Its job.** Make practice feel serious but not scary, and make the feedback readable at a
+glance. The report is the hero of the product: the page people come back to, and the one they
+screenshot.
 
-We borrow the *layout and interaction patterns* of a video call (Meet): a pre-join check, tiles,
-captions, a bottom control bar, a side panel. We do not copy any product's branding, logo, icons
-or colours.
+## Concept: the run-through and the notes
 
-## Tokens
+Actors do not perform a play cold. They do a run-through in a rehearsal room, and afterwards
+the director gives notes: scene by scene, on the script itself, in pencil, with a highlighter
+for what worked. Nobody is graded in that room; the notes are specific and there is always a
+next rehearsal. That is the tone this product needs: serious (it is a real run-through, with a
+real interviewer and a clock), not scary (it is a rehearsal, and the notes tell you what to do
+next).
 
-All tokens are CSS variables in `app/globals.css`.
+The concept gives the app three things from the rehearsal room's own world, and nothing else:
 
-| Token | Value | Use |
+1. **The marked-up script.** Each answer in the report is set like a script page, with the
+   editor's marks on it: the quote the judge used as evidence is highlighted, filler words are
+   struck through in red, hedges are underlined with a dotted line, and the judge's reasons sit
+   in the margin beside the answer. This is the screenshot moment.
+2. **Spike tape.** In a rehearsal room, coloured tape on the floor marks where things happen.
+   The report opens with a strip of tape marks, one per answer, laid along the run-through in
+   order: its height is the score, and under it run eye contact and posture for the same
+   answers. It shows the whole interview at a glance before you read any of it.
+3. **The next rehearsal.** Notes always end with what to work on before the next run-through.
+   "Practise next" sits directly under the tape strip, with the button that starts it.
+
+The words in the interface stay plain; the concept is in the visual language, not in theatre
+jargon. Nobody is asked to "take the stage".
+
+The **call room keeps the layout of a video call** (Meet): interviewer tiles with a speaking
+ring, the self-view in the corner, captions bottom centre, the round control bar at the bottom,
+the side panel on the right. Only its colours and type change to match this system.
+
+## Colour
+
+Six named colours. Each one has a job; nothing is coloured for decoration.
+
+| Name | Hex | Job |
 |---|---|---|
-| `--stage` | `#1E2A38` | Call room background (join screen and call) |
-| `--stage-raised` | `#263445` | Tiles, sheets and the side panel on the stage |
-| `--paper` | `#EEF1F4` | App background outside the call |
-| `--ink` | `#18212B` | Text on paper |
-| `--signal` | `#0F8B8D` | Primary actions, active-speaker ring, focus ring, meters, chart lines |
-| `--coral` | `#E0533D` | Leave and recording only |
-| `--amber` | `#E3A008` | Warnings only |
+| Graphite | `#232A33` | Text, the pencil of the notes. A blue-grey, not a tinted black. |
+| Rehearsal white | `#F3F5F8` | App background. Cool, like a lit studio wall; deliberately not a warm paper. |
+| Spike blue | `#2A4BD7` | The one action colour: buttons, links, focus, the tape marks, "this is live". |
+| Highlighter | `#FFE066` | Evidence: the words in your answer that earned a score. Background only, never text. |
+| Mark red | `#C0283F` | Struck filler words, leave, recording, errors. |
+| Stage | `#1D2733` | The call room and the join screen. |
 
-Derived, for contrast only (not new colours in the palette's sense):
+Derived shades, for contrast only:
 
 | Token | Value | Why |
 |---|---|---|
-| `--signal-strong` | `#0B7173` | White text on `--signal` is 4.12:1 and `--signal` text on paper 3.63:1, both below AA (4.5:1) for 15 px text. Buttons with a label and text links use this shade (white on it: 5.79:1; on paper: 5.11:1). Rings, focus outlines, icons, meters and chart lines keep `--signal` (non-text UI needs 3:1; it has 3.6:1 on paper and 3.5:1 on stage). |
-| `--coral-strong` | `#C4402B` | White on `--coral` is 3.84:1. The Leave button's label sits on this shade (5.10:1); the recording dot and ring use `--coral`. |
-| `--ink-muted` | `#5B6673` | Secondary text on paper (5.16:1). |
-| `--stage-muted` | `#A9B6C4` | Secondary text on the stage (7.05:1, on raised tiles 6.13:1). |
-| `--line` / `--stage-line` | ink at 12 %, white at 10 % | Hairlines. |
+| `--muted` | `#56606C` | Secondary text: 5.85:1 on rehearsal white, 6.39:1 on white. |
+| `--stage-text` / `--stage-muted` | `#EDF1F5` / `#A7B3C0` | Text on the stage: 13.31:1 and 7.09:1 (6.04:1 on raised tiles). |
+| `--blue-on-stage` | `#8FA6FF` | Spike blue is 2.22:1 on the stage, too low even for a ring (3:1). The speaking ring, focus ring and links on the stage use this lighter blue (6.52:1). |
+| `--red-on-stage` | `#FF8A98` | The recording dot and leave outline on the stage (mark red is 2.6:1 there). |
+| `--yellow-on-stage` | `#F2C94C` | Warnings on the stage (9.52:1). |
 
-No gradients, no glows, no shadows except a 1 px hairline where surfaces meet.
+Checked pairs (WCAG 2.1): graphite on rehearsal white 13.26:1; white on spike blue 6.80:1;
+spike blue on rehearsal white 6.23:1; graphite on highlighter 11.10:1; mark red on white 5.81:1;
+white on mark red 5.81:1. Every text pair is AA; every non-text mark is at least 3:1.
 
 ## Type
 
-- **Manrope** (`@fontsource-variable/manrope`) for all UI.
-- **Source Serif 4** (`@fontsource/source-serif-4`) *only* for what the interviewer says: the
-  question text and the captions. Setting the spoken words in a serif makes them read as
-  dialogue, distinct from the interface around them. The report repeats this: the interviewer's
-  question is serif; the candidate's own answer is not.
-- Both are self-hosted through fontsource: no requests to font CDNs.
-- Scale: 13 / 15 / 18 / 24 / 32 px. Body 15 px, line-height 1.5; serif line-height 1.55.
-  Headings use weight, not size jumps: 32 for a page title, 24 for a section, 18 for a group.
-- Sentence case everywhere. No all-caps, no eyebrow labels, no letter-spaced kickers.
+- **Atkinson Hyperlegible Next** (variable, self-hosted through fontsource) for the whole
+  interface, the captions included. It was drawn for the Braille Institute to keep letters apart
+  at a glance (I, l and 1; 0 and O), which is the second half of this product's job.
+- **Courier Prime** for the script only: the interviewer's questions and the candidate's
+  answers in the report, the side panel's question list, and the landing page's specimen. A
+  script set in a typewriter face reads as a script; marks drawn on it read as notes. It is
+  never used for labels, numbers or UI.
+- Scale (a 1.25 ratio, rounded): 13, 16, 20, 25, 31, 39 px. Body 16 px, line-height 1.5;
+  script 16 px, line-height 1.6, measure under 70 characters.
+- Atkinson draws its zero with a slash, and it has no plain alternate. That is kept on
+  purpose: in scores and timings, 0 and O never get mixed up.
+- Weight 700 for titles, 600 for groups. Sentence case everywhere. No all-caps, no
+  tracked-out labels, no eyebrows.
 
-## Shape and icons
+## Layout
 
-- Call room: tiles have a 16 px radius; controls are 48 px circles and pills.
-- App pages: an 8 px radius, used sparingly (inputs, buttons, the occasional bordered block). Most
-  content sits directly on paper, separated by space and hairlines, not by cards.
-- Icons: `lucide-react`, 20 px, stroke 1.75. Icons accompany labels or carry a tooltip and an
-  `aria-label`; never an icon alone without a name.
+Left-aligned throughout. One reading column (680 px) for documents; the report and the
+dashboard widen to 1080 px because they carry a margin. Shapes vary with hierarchy: buttons and
+inputs 6 px; the tape marks have square ends (they are tape); the call room's tiles 16 px;
+nothing else is a box.
 
-## Layouts
+### Landing
 
-### Join screen (`/sessions/[id]/join`), on stage
+```
+  Interview practice                                    Sign in
+  ------------------------------------------------------------------
+  Practise a job interview as a real video call,
+  then read notes on what you said.                    | Interviewer: How did you find
+                                                       | the slow query?
+  [Create an account]  [Sign in]                       | You: So I ran EXPLAIN, ~um~ and
+                                                       | [it was doing a sequential scan]
+  Runs on your laptop. ...                             |      specific: names the cause
+  Questions come from your resume and the job. ...     |
+  The notes quote what you said. ...                   | (a real marked-up answer, in HTML)
 
-Left: the camera preview tile (16:9, mirrored) with round mic and camera toggles and a level meter
-inside its bottom edge. Right: "Ready to start?", the role, the round, the number of questions and
-the time, who the interviewers are, and the Join button. Under the preview: microphone, camera and
-speaker menus, a test sound, and the headphones advice. Any device problem is shown here, in plain
-words, in place of letting someone into a broken room.
+  [ screenshot of the call room, full width ]
+```
 
-### Call room (`/sessions/[id]/live`), full screen on stage
+### Setup (new interview)
 
-- A top line: role on the left; elapsed time and "Question n of m" in the middle; the side-panel
-  toggle on the right.
-- Panel round: two interviewer tiles side by side. Single-interviewer rounds: one large tile.
-  Each interviewer tile shows an initial in a circle, the name and the title. While that persona
-  speaks, a ring in `--signal` animates around the initial: **the only continuous animation in
-  the app**. While the next question is prepared the tile says "thinking…".
-- The candidate's camera is a small self-view tile at the bottom right (picture-in-picture).
-- Captions sit bottom-centre in the serif: the interviewer's words stream in as they are spoken;
-  after each answer, the candidate's transcript appears in the sans, marked "You". Captions live
-  in a fixed-height box, so streaming text never shifts the layout.
-- Bottom bar: round buttons for mic, camera, captions and type-answer on the left; the answer
-  pill in the centre ("Answer" → "● 0:42 · Stop and send", with a coral dot); Leave on the right in
-  coral, with a confirmation. Every button has a tooltip naming its keyboard shortcut:
-  M mic, V camera, C captions, T type, Space start or stop an answer.
-- Typing an answer opens a sheet above the bar, not a new page.
-- The side panel (toggle) lists the questions so far with the candidate's transcript, local-only
-  notes, and the optional live cues (pace, eye contact), off by default so the call stays quiet.
-- Mobile: the stage stacks: interviewer tile, captions, then the bar; the self-view shrinks to a
-  corner; the side panel becomes a full-height sheet.
+```
+  New interview
+  1 Your documents     2 The round                  (a real sequence, so it is numbered)
 
-### App pages, on paper
+  Your resume                          The job description
+  [Upload PDF or Word file] [Paste]    [Upload PDF or Word file] [Paste]
+  Using "resume.pdf": 9 skills found   Using "jd.pdf": 6 skills found
 
-A left-aligned single column: 720 px for reading pages (landing, new interview, report, settings),
-1040 px for the dashboard. No grids of identical cards, no feature-card mosaics.
+  How your resume matches the job
+  |blue tape| Python  SQL  REST APIs       |yellow tape| System design  Docker
+  "Expect questions on the yellow ones: the interviewer knows least about them."
 
-- **Landing**: one sentence that says what it does, a real screenshot of the call room, the start
-  button, and three short plain facts. Nothing else.
-- **New interview**: two steps. Documents first (resume, then job description), with the skill
-  match shown as a plain list of what matches and what is missing; then the round.
-- **Report**: reads like a document. Overall score and a one-paragraph summary; "Practise next";
-  then one section per question: the interviewer's question (serif), the candidate's answer, the
-  rubric table with quotes, the model answer, then speech and camera numbers. The radar chart is
-  small and secondary.
-- **Dashboard**: a table of interviews, a small line chart of overall scores, and skill bars.
-- **Settings**: a plain grouped form.
+  [Continue]   Or practise a coding problem
+```
+
+### Report (the hero)
+
+```
+  Interview report                                           [Download PDF report]
+  Backend engineer, technical round, 8 Dec, 6 answers
+
+  You scored 65 of 100. <summary paragraph>
+
+  The run-through
+   score  ▮   ▮▮  ▮▮▮  ▮      ▮▮   ▮▮        tape marks, one per answer, height = score
+         1    2    3    4      5    6        each mark links to its answer
+   eye    ───╲___/───╲__                     eye contact per answer
+   posture ──────────╲__                     posture per answer
+
+  Practise next                              Rubric averages (1 to 5)
+  1. System design: estimate first ...       Specific      ████████░░ 4.0
+  2. Backend: idempotency keys ...           Structured    ██████░░░░ 3.2
+  [Start a practice interview]               ...
+
+  How you came across: pace, filler words, eye contact, posture (with a one-line tip each)
+
+  Answer 3 of 6, SQL                                                     71 of 100
+  ┃ Interviewer  How did you find the problem ...      Margin notes
+  ┃ You  ~Um~, I ran EXPLAIN ANALYZE and [it was        Specific 4/5: names the
+  ┃ doing a sequential scan on orders] ...              cause and the fix
+  A stronger answer would ...
+```
+
+### Dashboard
+
+```
+  Your progress                                            [Start a practice interview]
+  <recommendation sentence>
+
+  Practice plan                                   Overall score
+  System design   review 1 of 4   due today  [Practise this]     ╱╲__╱  (line, 0-100)
+  Backend         review 1 of 4   in 3 days  [Practise this]
+                                                  Skills, weakest first
+  Interviews                                      System design ▮▮▮░░░  42% ± 12
+  8 Dec  Backend engineer  Technical  65  Report  SQL           ▮▮▮▮▮░  71% ± 9
+```
+
+## Motion
+
+One deliberate moment: when a finished report first appears, the tape marks are laid down left
+to right (each grows from the baseline, 70 ms apart). Everything else moves only in answer to
+the candidate: a sheet opening, a step changing, a button confirming. The speaking ring in the
+call room pulses while the interviewer talks. With `prefers-reduced-motion`, the marks appear in
+place and the ring is static.
 
 ## Rules
 
-- Copy is plain, from the candidate's side: "Start a practice interview", not "Unlock your
-  potential". No marketing hype, no emoji, no "→" in buttons.
-- Colour means something: signal = act or "this is live"; coral = leaving or recording; amber =
-  something needs attention. Nothing else is coloured.
-- Focus is always visible: a 2 px `--signal` outline with a 2 px offset.
-- `prefers-reduced-motion`: the speaking ring becomes a static ring; meters update without easing.
-- Contrast meets WCAG AA (see the derived tokens above).
-- No layout shift: captions, status lines and meters have reserved space.
-- Responsive down to 360 px wide.
+- Copy is plain and written for the candidate. Buttons say what happens ("Start interview",
+  "Download PDF report"). Errors say what went wrong and what to do. Empty states name the next
+  action.
+- Colour means something: blue acts or is live; highlighter is evidence; red is a struck word,
+  leaving, recording or an error. Nothing else is coloured.
+- Focus is always visible: a 2 px outline in spike blue (light blue on the stage), 2 px offset.
+- No layout shift: captions, status lines and meters keep their space.
+- Responsive down to 375 px. The report's margin notes move under each answer on narrow
+  screens; the tape strip scrolls sideways if an interview has more answers than fit.
+- No dark mode for the app pages. The call room is already dark, and a second theme for every
+  page is not worth doing half-way.
+
+## Review against the generic defaults
+
+The first draft of this plan had these, each a default rather than a choice. What changed:
+
+1. **Big overall score as the report's hero** (a 56 px number with "out of 100" beside it, as
+   the old report had). Replaced by a sentence that states the score, with the tape strip as
+   the visual. The number is still there, in the sentence.
+2. **Screenplay sluglines in capitals** ("ANSWER 3: SQL") and capitalised speaker names. All-caps
+   labels are a tell and harder to read. Now sentence case, speaker names in Courier's bold.
+3. **Courier for timestamps, scores and small labels as well as the script.** Monospace for
+   small data labels is a tell; Courier is now the script only, and numbers use the interface
+   face with tabular figures.
+4. **Each answer in a white rounded card with a soft shadow.** The answers now sit on the page;
+   only the script itself has an edge (a 3 px spike-blue rule on its left, like tape on a
+   script binder), and there are no shadows anywhere.
+5. **A warm "script paper" background** (an off-white near `#F4F1EA`). Replaced by the cool
+   rehearsal white; the warmth comes from the highlighter, which means something.
+6. **Meta lines joined with middle dots** ("Backend engineer · Technical · 8 Dec"). Now
+   written as a phrase with commas. (One exception stays: the small model-usage line at the
+   bottom of the report keeps its existing wording, because the end-to-end tests check it.)
+7. **A staggered fade-up on each answer section.** Cut. The only entrance motion is the tape
+   strip.
+8. **A "→" after "Start a practice interview" and "Report".** Removed; the words say where the
+   link goes.
 
 ## Why
 
-The call room carries the whole point of the product, so it borrows a layout people already know
-from real interviews, and the rest of the app stays out of its way: paper pages that read like
-documents, because a report is something you read, not a dashboard you scan. One accent colour,
-one serif voice for the interviewer, and one moving element (the speaking ring) keep attention on
-the conversation.
+The interview itself borrows a layout people already know, so it stays out of the way. The
+report is where the product earns trust: marks on your own words are more believable than a
+dashboard of scores, and a strip of tape marks shows the shape of the whole interview in one
+look. Everything else is quiet so those two things carry the page.

@@ -15,7 +15,7 @@ function Cases({ cases, language }: { cases: CaseResult[]; language: Language })
       {cases.map((c) => (
         <li key={c.i} className={c.ok ? "case ok" : "case fail"}>
           <strong>{c.hidden ? `Hidden test ${c.i + 1}` : `Example ${c.i + 1}`}: {c.ok ? "passed" : "failed"}</strong>
-          {c.ms != null && <span className="muted small"> · {c.ms.toFixed(1)} ms</span>}
+          {c.ms != null && <span className="muted small">, {c.ms.toFixed(1)} ms</span>}
           {!c.hidden && c.args && (
             <pre className="small">
               {`Input:    ${c.args.map((a) => show(a, language)).join(", ")}\nExpected: ${show(c.expected, language)}`}
@@ -71,7 +71,19 @@ export default function CodingPage() {
   }, [attempt?.status, load]);
 
   if (!ready) return null;
-  if (!attempt) return <main className="page">{error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>}</main>;
+  if (!attempt) {
+    return (
+      <main className="page">
+        {error ? (
+          <div className="failure" role="alert">
+            <h1>This coding problem could not be opened</h1>
+            <p>{error}</p>
+            <p>The coding round needs <code>CODING_ROUND=1</code> in the app&rsquo;s <code>.env</code>. <Link href="/sessions/new">Back to setup</Link></p>
+          </div>
+        ) : <p className="loading">Loading the problem…</p>}
+      </main>
+    );
+  }
   const p = attempt.problem;
   const open = attempt.status === "open";
   const left = p.minutes * 60 - (now - started.current) / 1000;
@@ -102,9 +114,9 @@ export default function CodingPage() {
 
   return (
     <main className="page-wide coding">
-      <div className="row">
+      <div className="row coding-head">
         <h1 style={{ margin: 0 }}>{p.title}</h1>
-        <span className="tag">{p.difficulty}</span>
+        <span className="tag">{p.difficulty[0].toUpperCase() + p.difficulty.slice(1)}</span>
         <span className="tag">{p.topic}</span>
         <span className="spacer" />
         {open && (
@@ -118,9 +130,10 @@ export default function CodingPage() {
       <div className="coding-grid">
         <section aria-labelledby="statement-title">
           <h2 id="statement-title" className="visually-hidden">Problem</h2>
-          <p className="statement">{p.statement}</p>
+          <p className="statement">{p.statement.split(/(`[^`]+`)/).map((part, i) =>
+            part.startsWith("`") && part.endsWith("`") ? <code key={i}>{part.slice(1, -1)}</code> : part)}</p>
           {p.examples.map((ex, i) => (
-            <div key={i} className="card small">
+            <div key={i} className="example">
               <strong>Example {i + 1}</strong>
               <pre>{`${p.function[language]}(${ex.args.map((a) => show(a, language)).join(", ")})\n→ ${show(ex.expected, language)}`}</pre>
               {ex.explanation && <p className="muted">{ex.explanation}</p>}
@@ -155,17 +168,17 @@ export default function CodingPage() {
       </div>
 
       {open && run && (
-        <section className="card" aria-live="polite" aria-label="Run result">
+        <section className="result" aria-live="polite" aria-label="Run result">
           <h2>{runSummary(run)}</h2>
           <Cases cases={run.cases} language={language} />
         </section>
       )}
 
       {!open && (
-        <section className="card" aria-live="polite" aria-label="Result">
+        <section className="result" aria-live="polite" aria-label="Result">
           <h2>{runSummary({ status: attempt.run_status ?? "error", passed: attempt.tests_passed ?? 0,
             total: attempt.tests_total ?? 0, message: attempt.message ?? "" })}</h2>
-          {attempt.elapsed_s != null && <p className="muted small">Time taken {clock(attempt.elapsed_s)} · ran in {attempt.sandbox === "docker" ? "a Docker sandbox" : "a local sandbox"}</p>}
+          {attempt.elapsed_s != null && <p className="muted small">Time taken {clock(attempt.elapsed_s)}, run in {attempt.sandbox === "docker" ? "a Docker sandbox" : "a local sandbox"}.</p>}
           {attempt.cases && <Cases cases={attempt.cases} language={attempt.language} />}
 
           <h2>Interviewer feedback</h2>
@@ -183,12 +196,18 @@ export default function CodingPage() {
           {attempt.scores && (
             <>
               <h2>Coding score</h2>
-              <div className="grid grid-4">
-                {(["correctness", "approach", "complexity", "clarity"] as const).map((k) => (
-                  <div key={k}><div className="muted small">{k[0].toUpperCase() + k.slice(1)}</div>
-                    <div className="figure">{attempt.scores?.[k] != null ? `${attempt.scores[k]}` : "—"}<span className="muted small"> / 5</span></div></div>
-                ))}
-              </div>
+              <ul className="rubric-bars">
+                {(["correctness", "approach", "complexity", "clarity"] as const).map((k) => {
+                  const v = attempt.scores?.[k];
+                  return (
+                    <li key={k}>
+                      <span className="rubric-name">{k[0].toUpperCase() + k.slice(1)}</span>
+                      <span className="rubric-track" aria-hidden><span style={{ width: `${((v ?? 0) / 5) * 100}%` }} /></span>
+                      <span className="rubric-value num">{v != null ? `${v} / 5` : "—"}</span>
+                    </li>
+                  );
+                })}
+              </ul>
               <p className="help">Overall {attempt.scores.overall ?? "—"} / 5. Correctness comes from the tests; the rest from the interviewer model. Kept apart from your interview scores.</p>
             </>
           )}

@@ -39,7 +39,7 @@ function DocPicker({ kind, docs, selected, onSelect, onAdded }: {
       setPasting(false);
       setText("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed.");
+      setError(e instanceof Error ? e.message : "The file could not be added. Try a PDF or Word file, or paste the text.");
     } finally {
       setBusy(false);
     }
@@ -177,31 +177,37 @@ export default function NewSession() {
 
   if (!ready) return null;
   return (
-    <main className="page">
+    <main className="page page-setup">
       <h1>New interview</h1>
       <ol className="steps" aria-label="Steps">
-        <li aria-current={step === 1 ? "step" : undefined}>1. Your documents</li>
-        <li aria-current={step === 2 ? "step" : undefined}>2. The round</li>
+        <li aria-current={step === 1 ? "step" : undefined}><span className="step-n" aria-hidden>1</span>Your documents</li>
+        <li aria-current={step === 2 ? "step" : undefined}><span className="step-n" aria-hidden>2</span>The round</li>
       </ol>
 
       {step === 1 ? (
         <>
-          <DocPicker kind="resume" docs={docs} selected={resumeId} onSelect={setResumeId} onAdded={(d) => setDocs((x) => [d, ...x])} />
-          <DocPicker kind="jd" docs={docs} selected={jdId} onSelect={setJdId} onAdded={(d) => setDocs((x) => [d, ...x])} />
+          <p className="sub">The interviewer writes each question from these two. A PDF or Word file works, or paste the text.</p>
+          <div className="docs">
+            <DocPicker kind="resume" docs={docs} selected={resumeId} onSelect={setResumeId} onAdded={(d) => setDocs((x) => [d, ...x])} />
+            <DocPicker kind="jd" docs={docs} selected={jdId} onSelect={setJdId} onAdded={(d) => setDocs((x) => [d, ...x])} />
+          </div>
           {bothReady && required.length > 0 && (
-            <div className="match" aria-label="How your resume matches the job">
-              <div>
-                <h3>On your resume ({matched.length})</h3>
-                {matched.length ? <ul>{matched.map((s) => <li key={s.id}>{skillLabel(s.id)}</li>)}</ul>
-                  : <p className="muted small">None of the required skills yet.</p>}
+            <section className="match" aria-labelledby="match-title">
+              <h2 id="match-title">How your resume matches the job</h2>
+              <div className="match-cols">
+                <div>
+                  <h3>On your resume ({matched.length})</h3>
+                  {matched.length ? <ul className="skill-tape matched">{matched.map((s) => <li key={s.id}>{skillLabel(s.id)}</li>)}</ul>
+                    : <p className="muted small">None of the required skills yet.</p>}
+                </div>
+                <div>
+                  <h3>Missing from your resume ({missing.length})</h3>
+                  {missing.length ? <ul className="skill-tape missing">{missing.map((s) => <li key={s.id}>{skillLabel(s.id)}</li>)}</ul>
+                    : <p className="muted small">Nothing: your resume covers every required skill.</p>}
+                </div>
               </div>
-              <div>
-                <h3>Missing from your resume ({missing.length})</h3>
-                {missing.length ? <ul>{missing.map((s) => <li key={s.id}>{skillLabel(s.id)}</li>)}</ul>
-                  : <p className="muted small">Nothing; your resume covers every required skill.</p>}
-                {missing.length > 0 && <p className="help">Expect questions here: they are what the interviewer knows least about.</p>}
-              </div>
-            </div>
+              {missing.length > 0 && <p className="help">Expect questions on the missing ones: they are what the interviewer knows least about.</p>}
+            </section>
           )}
           {error && <p className="error">{error}</p>}
           <div className="form-actions">
@@ -216,6 +222,7 @@ export default function NewSession() {
         </>
       ) : (
         <>
+          <p className="sub">Pick how the interview runs. Every round is spoken; you can type an answer at any point.</p>
           <label htmlFor="role">Role title</label>
           <input id="role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="For example: Backend engineer (fresher)" />
           <label htmlFor="count">Number of questions</label>

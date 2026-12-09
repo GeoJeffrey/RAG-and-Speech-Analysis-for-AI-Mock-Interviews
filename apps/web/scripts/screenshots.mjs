@@ -1,4 +1,4 @@
-// npm run screenshots: every page at 1440x900 and 390x844 into screenshots/ (see e2e/screenshots.spec.ts),
+// npm run screenshots: every page at 1440x900 and 375x812 into screenshots/ (see e2e/screenshots.spec.ts),
 // plus the demo account's dashboard and report (e2e/demo.spec.ts).
 import { spawnSync } from "node:child_process";
 

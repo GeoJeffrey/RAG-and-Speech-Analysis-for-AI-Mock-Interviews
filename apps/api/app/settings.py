@@ -18,7 +18,7 @@ load_dotenv(_REPO_ROOT / ".env")
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    app_name: str = "AI Mock Interview Engine"
+    app_name: str = "Rehearse.ai"
     environment: str = "development"           # development | production
 
     # Database: Postgres + pgvector in Docker/production; SQLite works for quick local runs.

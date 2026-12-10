@@ -106,11 +106,8 @@ hr, .rule { border: 0; border-top: 1px solid var(--line); margin: var(--s6) 0; }
        background: var(--rehearsal); border-bottom: 1px solid var(--line); }
 .nav .brand { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; color: var(--graphite);
               text-decoration: none; margin-right: auto; }
-/* The brand mark: two crossed strips of spike tape, the way a position is marked on a rehearsal floor. */
-.brand-mark { position: relative; width: 18px; height: 18px; flex: none; }
-.brand-mark::before, .brand-mark::after { content: ""; position: absolute; background: var(--blue); }
-.brand-mark::before { left: 0; right: 0; top: 7px; height: 4px; }
-.brand-mark::after { top: 0; bottom: 0; left: 7px; width: 4px; }
+/* The logo mark (public/brand/icon.svg): a speech bubble with an eye whose pupil is a play button. */
+.brand-logo { width: 24px; height: 24px; flex: none; display: block; }
 .nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
 .nav a:hover, .nav a.active { color: var(--graphite); }
 .nav a.active { box-shadow: inset 0 -3px 0 var(--blue); padding: 19px 0 18px; }

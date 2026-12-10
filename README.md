@@ -1,4 +1,13 @@
-# AI Mock Interview
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/brand/wordmark-dark.svg">
+    <img src="apps/web/public/brand/wordmark.svg" alt="Rehearse.ai" width="300">
+  </picture>
+</p>
+
+# Rehearse.ai
+
+**Multimodal AI Mock Interview Engine with RAG, Speech & Eye-Tracking Analysis**
 
 [![CI](https://github.com/GeoJeffrey/RAG-and-Speech-Analysis-for-AI-Mock-Interviews/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/GeoJeffrey/RAG-and-Speech-Analysis-for-AI-Mock-Interviews/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/GeoJeffrey/RAG-and-Speech-Analysis-for-AI-Mock-Interviews?label=release)](https://github.com/GeoJeffrey/RAG-and-Speech-Analysis-for-AI-Mock-Interviews/releases/tag/v1.0.0)
@@ -10,7 +19,7 @@
 
 ## What it is
 
-A mock job interviewer that runs as a video call in the browser. It reads your resume and
+Rehearse.ai is a mock job interviewer that runs as a video call in the browser. It reads your resume and
 the job description, then asks you questions out loud about the skills the job needs,
 starting with the ones your resume shows least. You answer by speaking or typing. Each answer
 is scored against a rubric, and the score must quote what you said. Afterwards you get a

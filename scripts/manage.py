@@ -306,7 +306,7 @@ def setup(args: argparse.Namespace) -> int:
     profile = args.profile
     if profile == "auto":
         profile = current_profile() or ("gpu6" if gpu() else "cpu")
-    say(f"Setting up the AI Mock Interview app (profile: {profile})\n")
+    say(f"Setting up Rehearse.ai (profile: {profile})\n")
     if not check_prereqs(profile, args.skip_models, args.skip_web):
         say("\nFix the items marked FAIL and run setup again.")
         return 1

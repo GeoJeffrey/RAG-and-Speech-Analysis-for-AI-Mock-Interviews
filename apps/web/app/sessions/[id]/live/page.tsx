@@ -11,8 +11,9 @@ import type { CaseResult } from "@/lib/coding";
 import { accessToken, api, SessionState } from "@/lib/api";
 import {
   applyPartial, captionTail, CodingResult, CodingSnapshot, defaultVoice, EMPTY_CAPTION, LiveCaption, LiveConnection, LiveEvent, LiveTurn, Persona,
-  pickVoices, SentenceSpeaker, Signals,
+  pickVoices, SentenceSpeaker, Signals, stripMarkdown,
 } from "@/lib/live";
+import { logSpeech } from "@/lib/media/debug";
 import { useMedia } from "@/lib/media/MediaProvider";
 import { useAnswerRecorder } from "@/lib/media/useAnswerRecorder";
 import { useCameraAnalysis } from "@/lib/media/useCameraAnalysis";
@@ -20,6 +21,8 @@ import { VoiceActivity } from "@/lib/vad";
 
 type Busy = "" | "sending" | "transcribing" | "thinking" | "ending";
 interface Exchange { q: string; a: string; asker: string }
+/** One thing the interviewer said (time-up line, review, acknowledgement, question): captioned on its own. */
+interface Said { id: number; text: string; question?: boolean }
 
 const SINGLE: Record<string, string> = {
   mixed: "Interviewer", technical: "Technical interviewer", hr: "HR interviewer", stress: "Senior interviewer",
@@ -57,7 +60,10 @@ export default function CallRoom() {
   const [error, setError] = useState("");
   const [live, setLive] = useState<LiveConnection | null>(null);
   const [connection, setConnection] = useState<"connecting" | "live" | "standard">("connecting");
-  const [saying, setSaying] = useState("");          // interviewer text as it streams in
+  const [said, setSaid] = useState<Said[]>([]);      // every interviewer message, in order (side panel)
+  const [captionMsg, setCaptionMsg] = useState<number | null>(null);   // the message the caption shows
+  const openMsg = useRef<number | null>(null);       // the message still streaming (until say_done)
+  const nextMsg = useRef(1);
   const [heard, setHeard] = useState<LiveCaption>(EMPTY_CAPTION);   // live captions of the answer being spoken
   const [speaking, setSpeaking] = useState(false);
   const [voiceProblem, setVoiceProblem] = useState<string | null>(null);
@@ -122,8 +128,17 @@ export default function CallRoom() {
   };
   const speaker = useRef<SentenceSpeaker | null>(null);
   if (!speaker.current) {
-    speaker.current = new SentenceSpeaker({ enabled: () => voiceOnRef.current, voice: voiceFor, onSpeaking: setSpeaking, onProblem: setVoiceProblem });
+    speaker.current = new SentenceSpeaker({ enabled: () => voiceOnRef.current, voice: voiceFor, onSpeaking: setSpeaking,
+                                            onProblem: setVoiceProblem, onStart: (m) => setCaptionMsg(m), log: logSpeech });
   }
+  /** A new interviewer message: captioned at once unless the voice is still busy with an earlier one. */
+  const newMessage = (text: string, question = false): number => {
+    const id = nextMsg.current++;
+    setSaid((s) => [...s, { id, text, question }]);
+    if (!speaker.current?.speaking) setCaptionMsg(id);
+    return id;
+  };
+  const sayQuestion = (q: string) => { speaker.current?.say(q, newMessage(q, true)); };
   const turnRef = useRef<LiveTurn | null>(null);
   turnRef.current = turn;
   const answerRef = useRef("");
@@ -148,6 +163,21 @@ export default function CallRoom() {
   const addExchange = (q: string, a: string) =>
     setHistory((h) => [...h, { q, a, asker: turnRef.current?.persona?.name ?? "Interviewer" }]);
 
+  /** The next question arrives inside the acknowledgement's message: make it a message of its own, so the
+   * caption shows only the question once the voice reaches it. */
+  const splitQuestion = (question: string) => {
+    const q = question.trim();
+    setSaid((s) => {
+      const last = s[s.length - 1];
+      if (!last || last.question || !last.text.trimEnd().endsWith(q)) return s;
+      const id = nextMsg.current++;
+      speaker.current?.retag(last.id, id, q);
+      if (!speaker.current?.speaking) setCaptionMsg(id);
+      const prefix = last.text.trimEnd().slice(0, -q.length).trim();
+      return [...s.slice(0, -1), ...(prefix ? [{ ...last, text: prefix }] : []), { id, text: q, question: true }];
+    });
+  };
+
   // ── server events ──────────────────────────────────────────────────────────
   const onEvent = useCallback((e: LiveEvent) => {
     switch (e.type) {
@@ -155,6 +185,7 @@ export default function CallRoom() {
         if (turnRef.current && answerRef.current) addExchange(turnRef.current.question_text, answerRef.current);
         answerRef.current = "";
         setHeard(EMPTY_CAPTION);
+        splitQuestion(e.turn.question_text);
         setTurn(e.turn);
         setProgress(e.progress);
         setBusy("");
@@ -183,10 +214,11 @@ export default function CallRoom() {
         break;
       case "coding_closed":
         setCoding(null); setFollowup(""); setCodingResult(null); setRunCases(null); setBusy("");
+        setRunMessage(""); setError("");   // the coding stage is over: no coding status stays on screen
         break;
       case "status":
         setBusy(e.stage);
-        setSaying("");
+        setCaptionMsg(null);
         speakAs(turnRef.current?.persona);   // the acknowledgement comes from whoever asked
         break;
       case "partial":
@@ -200,16 +232,20 @@ export default function CallRoom() {
           lastPace.current = Math.round((e.text.split(/\s+/).filter(Boolean).length / recordedSeconds.current) * 60);
         }
         break;
-      case "say_delta":
+      case "say_delta": {
         if (e.persona && e.persona.id !== voicePersona.current?.id) {
           speaker.current?.flush();
           speakAs(e.persona);
         }
-        setSaying((s) => s + e.text);
-        speaker.current?.push(e.text);
+        let msg = openMsg.current;
+        if (msg === null) msg = openMsg.current = newMessage(e.text.trimStart());   // a new line never joins the last one
+        else { const id = msg; setSaid((s) => s.map((m) => (m.id === id ? { ...m, text: m.text + e.text } : m))); }
+        speaker.current?.push(e.text, msg);
         break;
+      }
       case "say_done":
         speaker.current?.flush();
+        openMsg.current = null;
         break;
       case "done":
         router.push(e.report_url);
@@ -218,11 +254,12 @@ export default function CallRoom() {
         answerRef.current = "";
         setHeard(EMPTY_CAPTION);
         setError(e.message);
-        setSaying("");
+        setCaptionMsg(null);
         setBusy("");
         break;
       case "error":
-        if (e.message) setError(e.message);
+        // A late editor save after the coding question closed: nothing for the candidate to do.
+        if (e.message && e.message !== "There is no open coding question.") setError(e.message);
         setBusy("");
         break;
     }
@@ -260,7 +297,7 @@ export default function CallRoom() {
         if (!cancelled) setError(e instanceof Error ? e.message : "Could not load the interview.");
       }
     })();
-    return () => { cancelled = true; conn?.close(); speaker.current?.cancel(); };
+    return () => { cancelled = true; conn?.close(); speaker.current?.cancel("leave"); };
   }, [ready, id, router, onEvent]);
 
   // The server skips its caption passes while captions are off.
@@ -271,7 +308,7 @@ export default function CallRoom() {
     if (!turn || firstSpoken.current) return;
     firstSpoken.current = true;
     speakAs(turn.persona);
-    speaker.current?.say(turn.question_text);
+    sayQuestion(turn.question_text);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn]);
 
@@ -290,7 +327,7 @@ export default function CallRoom() {
       return;
     }
     if (st.bargeIn && st.open && !st.busy && vad.current.step(level, dtMs)) {
-      speaker.current?.cancel();
+      speaker.current?.cancel("barge-in");
       live?.interrupt();
       startAnswering.current();
     }
@@ -305,7 +342,7 @@ export default function CallRoom() {
     else {
       setTurn(res.next_turn);
       speakAs(res.next_turn.persona);
-      speaker.current?.say(res.next_turn.question_text);
+      sayQuestion(res.next_turn.question_text);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn, id, router]);
@@ -313,12 +350,12 @@ export default function CallRoom() {
   async function sendText() {
     if (!text.trim() || busy) return;
     setError("");
-    speaker.current?.cancel();
+    speaker.current?.cancel("typed answer sent");
     setTypeOpen(false);
     if (live?.open) {
       answerRef.current = text;
       setBusy("sending");
-      setSaying("");
+      setCaptionMsg(null);
       live.textAnswer(text, signals());
       return;
     }
@@ -329,8 +366,8 @@ export default function CallRoom() {
   }
 
   async function startRecording() {
-    speaker.current?.cancel();
-    setSaying("");
+    speaker.current?.cancel("candidate started answering");
+    setCaptionMsg(null);
     setError("");
     setTypeOpen(false);
     setHeard(EMPTY_CAPTION);
@@ -349,7 +386,7 @@ export default function CallRoom() {
       return;
     }
     setBusy("transcribing");
-    setSaying("");
+    setCaptionMsg(null);
     if (live?.open) { live.answerEnd(signals()); return; }
     try {
       const res = await api.answerAudio(id, blob, signals());
@@ -362,7 +399,7 @@ export default function CallRoom() {
   async function leave() {
     setConfirmLeave(false);
     setBusy("ending");
-    speaker.current?.cancel();
+    speaker.current?.cancel("leave");
     if (recorder.recording) { await recorder.stop(); live?.discard(); }
     if (live?.open) { live.end(); return; }
     await api.endSession(id).catch(() => undefined);
@@ -390,6 +427,13 @@ export default function CallRoom() {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
+  // A long caption scrolls inside its own box and stays on the latest line.
+  const captionsBox = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const box = captionsBox.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [said, captionMsg, heard, turn]);
+
   const tiles = useMemo(() => {
     const people = state?.interviewers ?? [];
     if (people.length) return people.map((p) => ({ id: p.id, name: p.name, title: p.title }));
@@ -401,6 +445,8 @@ export default function CallRoom() {
   if (!state || (!turn && !coding)) return <main className="stage join"><p className="stage-muted">Joining the interview…</p></main>;
   const shownTurn: LiveTurn = turn ?? ({ id: 0, question_text: coding?.problem?.title ?? "", persona: null } as unknown as LiveTurn);
 
+  const shownMsg = captionMsg === null ? undefined : said.find((m) => m.id === captionMsg);
+  const saying = shownMsg && !shownMsg.question ? stripMarkdown(shownMsg.text) : "";
   const asking = busy && saying ? speakerPersona : shownTurn.persona ?? null;
   const askerName = asking?.name ?? tiles[0].name;
   const activeId = asking?.id ?? "interviewer";
@@ -448,11 +494,11 @@ export default function CallRoom() {
                          result={codingResult} followup={followup} hintsUsed={hintsUsed}
                          onCode={(c, l) => live?.codingCode(c, l)}
                          onRun={(c, l) => { setRunCases(null); setCodingStage("running"); live?.codingRun(c, l); }}
-                         onAsk={(q) => { setSaying(""); live?.codingClarify(q); }}
-                         onHint={() => { setSaying(""); live?.codingHint(); }}
+                         onAsk={(q) => { live?.codingClarify(q); }}
+                         onHint={() => { live?.codingHint(); }}
                          onDone={(c, l) => { setCodingStage("submitting"); live?.codingDone(c, l); }} />
           )}
-          <div className="captions" aria-live="polite" aria-atomic="false">
+          <div className="captions" aria-live="polite" aria-atomic="false" ref={captionsBox} data-testid="captions">
             {captionsOn && (
               <>
                 <p className="caption-speaker" data-testid="speaker">{hearing ? "You" : askerName}</p>
@@ -466,7 +512,7 @@ export default function CallRoom() {
                 ) : saying ? (
                   <p className="caption-line" data-testid="saying">{saying}</p>
                 ) : (
-                  <p className="caption-line" data-testid="question" data-turn={shownTurn.id}>{shownTurn.question_text}</p>
+                  <p className="caption-line" data-testid="question" data-turn={shownTurn.id}>{stripMarkdown(shownTurn.question_text)}</p>
                 )}
                 {lastAnswer && !busy && <p className="caption-you"><b>You</b>{lastAnswer}</p>}
               </>
@@ -505,6 +551,12 @@ export default function CallRoom() {
           <aside className="side-panel" id="side-panel" aria-label="Questions, notes and options">
             <h2>Current question</h2>
             <div className="current-question" data-testid="current-question"><div className="q">{shownTurn.question_text}</div></div>
+            <h2>Interviewer said</h2>
+            {said.length === 0 ? <p className="stage-muted small">What the interviewer says appears here.</p> : (
+              <ol data-testid="said-log">
+                {said.map((m) => <li key={m.id}>{stripMarkdown(m.text)}</li>)}
+              </ol>
+            )}
             <h2>Questions so far</h2>
             {history.length === 0 ? <p className="stage-muted small">Your answers appear here as you go.</p> : (
               <ol>
@@ -527,7 +579,7 @@ export default function CallRoom() {
             </label>
             <p className="help">Use headphones, or the interviewer&rsquo;s voice from laptop speakers may trigger it.</p>
             <label className="check">
-              <input type="checkbox" checked={voiceOn} onChange={(e) => { if (!e.target.checked) speaker.current?.cancel(); setVoiceOn(e.target.checked); }} />
+              <input type="checkbox" checked={voiceOn} onChange={(e) => { if (!e.target.checked) speaker.current?.cancel("voice switched off"); setVoiceOn(e.target.checked); }} />
               <span>Read questions aloud</span>
             </label>
             <button type="button" className="pill pill-plain test-sound" data-testid="test-sound-room"

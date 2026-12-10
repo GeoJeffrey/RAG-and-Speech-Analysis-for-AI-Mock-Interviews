@@ -200,6 +200,7 @@ th { color: var(--muted); font-weight: 700; font-size: var(--t-13); }
 .media-debug div { display: grid; grid-template-columns: 120px 1fr; gap: var(--s2); }
 .media-debug dt { color: var(--stage-muted); }
 .media-debug dd { margin: 0; word-break: break-word; }
+.media-debug .speech-log { margin: var(--s2) 0 0; padding-left: var(--s4); max-height: 160px; overflow-y: auto; font-size: 11px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -163,12 +163,46 @@ export function takeSentences(buffer: string): { sentences: string[]; rest: stri
   return { sentences, rest };
 }
 
+/** Markdown the models sometimes write (`code`, **bold**, # headings, list bullets): keep the words, drop the marks,
+ * so captions and speech never show or say a backtick. */
+export function stripMarkdown(text: string): string {
+  return text
+    .replace(/`+/g, "")
+    .replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, "$2")
+    .replace(/(^|[\s(])\*(?=\S)([^*\n]*?\S)\*(?=$|[\s).,;:!?])/g, "$1$2")
+    .replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
+    .replace(/^[ \t]*[-*+][ \t]+/gm, "");
+}
+
+/** Chrome stops an utterance after about 15 s, so a very long sentence is spoken in parts, cut at a comma
+ * or semicolon (or a space) near `max` characters. */
+export function splitLong(sentence: string, max = 180): string[] {
+  const parts: string[] = [];
+  let rest = sentence.trim();
+  while (rest.length > max) {
+    const head = rest.slice(0, max);
+    let cut = Math.max(head.lastIndexOf(", "), head.lastIndexOf("; "));
+    cut = cut > max / 3 ? cut + 1 : head.lastIndexOf(" ");
+    if (cut <= 0) cut = max;
+    parts.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) parts.push(rest);
+  return parts;
+}
+
+export type SpeechLogEvent = "queued" | "started" | "ended" | "cancelled" | "failed";
+
 export interface SpeakerOptions {
   enabled: () => boolean;
   voice?: () => SpeechSynthesisVoice | null;
   onSpeaking?: (speaking: boolean) => void;
   /** Called with a plain-language problem when the browser cannot speak, and with null when it can. */
   onProblem?: (message: string | null) => void;
+  /** A sentence of message `msg` started playing (the caption follows the voice). */
+  onStart?: (msg: number) => void;
+  /** Every utterance queued / started / ended / cancelled / failed, with the reason (the room's ?debug=1 log). */
+  log?: (event: SpeechLogEvent, text: string, detail?: string) => void;
 }
 
 /** How long a spoken sentence may take to start before the voice is treated as broken. */
@@ -186,79 +220,124 @@ export function speechProblemText(code: string): string {
   }
 }
 
+interface Spoken { text: string; msg: number }
+
+/** Speaks complete sentences, each exactly once and in order, from one queue. Only one utterance is in the
+ * browser's engine at a time, so a slow sentence never makes the next one look broken, and nothing but
+ * cancel() (barge-in, the candidate answering, Leave) stops the speech. */
 export class SentenceSpeaker {
   private buffer = "";
-  private pending = 0;
+  private bufferMsg = 0;
+  private queue: Spoken[] = [];
+  private current: Spoken | null = null;
+  private generation = 0;
 
   constructor(private opts: SpeakerOptions) {}
 
-  /** Add streamed text; complete sentences are spoken at once. */
-  push(delta: string) {
+  /** Add streamed text of message `msg`; complete sentences are queued at once. A new message never
+   * joins the sentence left over from the previous one. */
+  push(delta: string, msg = 0) {
+    if (msg !== this.bufferMsg) { this.flush(); this.bufferMsg = msg; }
     this.buffer += delta;
     const { sentences, rest } = takeSentences(this.buffer);
     this.buffer = rest;
-    sentences.forEach((s) => this.speak(s));
+    sentences.forEach((s) => this.enqueue(s, msg));
   }
 
   /** The stream ended: speak whatever is left. */
   flush() {
     const rest = this.buffer.trim();
     this.buffer = "";
-    if (rest) this.speak(rest);
+    if (rest) this.enqueue(rest, this.bufferMsg);
   }
 
   /** Speak a whole text (e.g. the first question, which is not streamed). */
-  say(text: string) { this.push(text + " "); this.flush(); }
+  say(text: string, msg = 0) { this.push(text + " ", msg); this.flush(); }
 
-  cancel() {
+  /** Sentences of message `from` that are part of `text` and not yet playing now belong to message `to`
+   * (the next question, which arrives inside the acknowledgement's message). */
+  retag(from: number, to: number, text: string) {
+    const plain = stripMarkdown(text).replace(/\s+/g, " ");
+    for (const item of this.queue) if (item.msg === from && plain.includes(item.text.replace(/\s+/g, " "))) item.msg = to;
+  }
+
+  cancel(reason = "cancel") {
     this.buffer = "";
-    this.pending = 0;
+    for (const item of [...(this.current ? [this.current] : []), ...this.queue]) this.opts.log?.("cancelled", item.text, reason);
+    this.queue = [];
+    this.current = null;
+    this.generation += 1;
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     this.opts.onSpeaking?.(false);
   }
 
-  get speaking(): boolean { return this.pending > 0; }
+  get speaking(): boolean { return this.current !== null || this.queue.length > 0; }
 
-  private speak(text: string) {
+  private enqueue(sentence: string, msg: number) {
     if (!this.opts.enabled() || typeof window === "undefined") return;
     if (!("speechSynthesis" in window)) { this.opts.onProblem?.(speechProblemText("unsupported")); return; }
-    this.utter(text, this.opts.voice?.() ?? defaultVoice(), false);
+    for (const text of splitLong(stripMarkdown(sentence))) {
+      if (!text.trim()) continue;
+      this.queue.push({ text, msg });
+      this.opts.log?.("queued", text);
+    }
+    this.next();
+  }
+
+  private next() {
+    if (this.current || !this.queue.length) return;
+    this.current = this.queue.shift()!;
+    this.opts.onSpeaking?.(true);
+    this.utter(this.current, this.opts.voice?.() ?? defaultVoice(), false, this.generation);
+  }
+
+  private finish(gen: number) {
+    if (gen !== this.generation) return;
+    this.current = null;
+    if (!this.queue.length) this.opts.onSpeaking?.(false);
+    this.next();
   }
 
   /** One sentence. A voice that errors or never starts (a network "Google" voice offline, a blocked
    * engine) is retried once with the browser's default voice, and the problem is shown, not hidden. */
-  private utter(text: string, voice: SpeechSynthesisVoice | null, retried: boolean) {
+  private utter(item: Spoken, voice: SpeechSynthesisVoice | null, retried: boolean, gen: number) {
     const synth = window.speechSynthesis;
-    const u = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(item.text);
     if (voice) u.voice = voice;
     u.rate = 0.98;
-    this.pending += 1;
-    this.opts.onSpeaking?.(true);
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const finished = () => {
-      if (settled) return;
+    const settle = () => {
+      if (settled) return false;
       settled = true;
       if (timer) clearTimeout(timer);
-      this.pending = Math.max(0, this.pending - 1);
-      if (this.pending === 0) this.opts.onSpeaking?.(false);
+      return gen === this.generation;   // false: cancelled meanwhile, nothing more to do
     };
     const fail = (code: string) => {
-      const wasSettled = settled;
-      finished();
-      if (wasSettled) return;
+      if (!settle()) return;
+      this.opts.log?.("failed", item.text, code);
       this.opts.onProblem?.(speechProblemText(code));
-      if (!retried && voice) { synth.cancel(); this.utter(text, null, true); }
+      if (!retried && voice) { synth.cancel(); this.utter(item, null, true, gen); }   // only this sentence is in the engine
+      else this.finish(gen);
     };
-    u.onstart = () => { if (timer) clearTimeout(timer); this.opts.onProblem?.(null); };
-    u.onend = finished;
+    u.onstart = () => {
+      if (timer) clearTimeout(timer);
+      if (settled || gen !== this.generation) return;
+      this.opts.onProblem?.(null);
+      this.opts.log?.("started", item.text);
+      this.opts.onStart?.(item.msg);
+    };
+    u.onend = () => { if (settle()) { this.opts.log?.("ended", item.text); this.finish(gen); } };
     u.onerror = (e) => {
-      if (e.error === "canceled" || e.error === "interrupted") { finished(); return; }   // our own cancel(), e.g. barge-in
+      if (e.error === "canceled" || e.error === "interrupted") {   // stopped from outside (our cancel() is logged there)
+        if (settle()) { this.opts.log?.("cancelled", item.text, `engine: ${e.error}`); this.finish(gen); }
+        return;
+      }
       fail(e.error || "unknown");
     };
-    timer = setTimeout(() => fail("no-start"), START_TIMEOUT_MS);
+    timer = setTimeout(() => fail("no-start"), START_TIMEOUT_MS);   // starts now: nothing else is queued in the engine
     if (synth.paused) synth.resume();   // Chrome can be left paused
-    synth.speak(u);   // utterances queue up in order
+    synth.speak(u);
   }
 
   /** The join screen's "Test sound": the same voice the interviewer will use. Resolves with a problem text, or null. */

@@ -39,8 +39,16 @@ describe("VoiceActivity", () => {
     for (let i = 0; i < 50; i++) vad.calibrate(0.01);
     expect(feed(vad, 0.3, 1400)).toBeNull();           // still in the grace period
     vad.reset();                                        // the interviewer stopped and starts again
-    const at = feed(vad, 0.3, 3000);
-    expect(at!).toBeGreaterThanOrEqual(1500 + 600 - 150);
+    expect(feed(vad, 0.05, 1500)).toBeNull();          // grace: only the interviewer's echo is heard
+    expect(feed(vad, 0.3, 1500)).not.toBeNull();       // then the candidate, clearly louder
+  });
+
+  it("does not take the interviewer's own voice from the speakers for the candidate", () => {
+    const vad = new VoiceActivity();
+    for (let i = 0; i < 50; i++) vad.calibrate(0.01);
+    expect(feed(vad, 0.12, 1500)).toBeNull();          // grace: echo of the interviewer at 0.12
+    expect(feed(vad, 0.15, 5000)).toBeNull();          // the same voice a little louder: still not the candidate
+    expect(feed(vad, 0.4, 1500)).not.toBeNull();       // the candidate talking over it
   });
 
   it("ignores short clicks and coughs", () => {

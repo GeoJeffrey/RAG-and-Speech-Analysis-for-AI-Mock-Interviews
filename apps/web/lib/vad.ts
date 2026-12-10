@@ -34,6 +34,8 @@ export class VoiceActivity {
   private heardMs = 0;
   private samples: { rms: number; dt: number }[] = [];
   private aboveMs = 0;
+  private echo = 0;                 // loudest level heard in the grace period: the interviewer's own voice
+  private readonly echoFactor = 1.8;
 
   constructor(opts: VadOptions = {}) {
     this.windowMs = opts.windowMs ?? 150;
@@ -65,7 +67,6 @@ export class VoiceActivity {
   step(rms: number, dtMs: number): boolean {
     if (!this.ready) return false;
     this.sinceResetMs += dtMs;
-    if (this.sinceResetMs <= this.graceMs) return false;   // the interviewer has only just started
     this.samples.push({ rms, dt: dtMs });
     let span = this.samples.reduce((t, s) => t + s.dt, 0);
     while (this.samples.length > 1 && span - this.samples[0].dt >= this.windowMs) {
@@ -73,7 +74,12 @@ export class VoiceActivity {
       this.samples.shift();
     }
     const level = this.samples.reduce((t, s) => t + s.rms * s.dt, 0) / Math.max(span, 1e-9);
-    this.aboveMs = level > this.threshold ? this.aboveMs + dtMs : 0;
+    if (this.sinceResetMs <= this.graceMs) {   // the interviewer has only just started: learn how loud their voice
+      this.echo = Math.max(this.echo, level);  // comes back through the microphone (laptop speakers)
+      return false;
+    }
+    // While the interviewer speaks, only a voice clearly louder than their echo is the candidate.
+    this.aboveMs = level > Math.max(this.threshold, this.echo * this.echoFactor) ? this.aboveMs + dtMs : 0;
     if (this.aboveMs >= this.triggerMs) {
       this.reset();
       return true;
@@ -85,6 +91,7 @@ export class VoiceActivity {
     this.samples = [];
     this.aboveMs = 0;
     this.sinceResetMs = 0;
+    this.echo = 0;
   }
 }
 

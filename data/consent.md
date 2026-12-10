@@ -44,7 +44,7 @@ You can skip any question, stop at any time, and leave without giving a reason.
 - You can withdraw at any time, including after the interview: in **Settings**, choose
   **Delete account and data**, which removes your answers, recordings and scores for good.
   After the results are written up, data already included in the numbers cannot be taken out.
-- Questions or concerns: [researcher name], [contact email].
+- Questions or concerns: [Geo], [geojeffrey2005@gmail.com].
   Project supervisor: [supervisor name], [institution].
 
 ## Consent

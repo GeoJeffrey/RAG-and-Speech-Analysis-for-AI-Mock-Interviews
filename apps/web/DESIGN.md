@@ -87,7 +87,7 @@ nothing else is a box.
 ### Landing
 
 ```
-  Interview practice                                    Sign in
+  Rehearse.ai                                           Sign in
   ------------------------------------------------------------------
   Practise a job interview as a real video call,
   then read notes on what you said.                    | Interviewer: How did you find

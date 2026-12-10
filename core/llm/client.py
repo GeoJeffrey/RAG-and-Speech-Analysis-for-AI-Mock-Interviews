@@ -331,6 +331,8 @@ class LLMClient:
                 "stream": True,
                 "stream_options": {"include_usage": True},
             }
+            if cfg.reasoning_effort:   # same as chat(): "none" keeps a reasoning model from thinking before the first word
+                body["reasoning_effort"] = cfg.reasoning_effort
             think, sent, leading = ThinkFilter(), False, True
             started, usage = time.perf_counter(), None
             try:

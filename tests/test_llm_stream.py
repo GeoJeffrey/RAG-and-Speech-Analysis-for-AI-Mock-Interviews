@@ -76,3 +76,13 @@ def test_parse_sse_line():
     assert parse_sse_line('data: {"choices": [], "usage": {"prompt_tokens": 3}}') == ("", {"prompt_tokens": 3})
     with pytest.raises(LLMError):
         parse_sse_line('data: {"error": {"message": "model not found"}}')
+
+
+def test_reasoning_effort_is_sent_when_streaming(make_client):
+    import dataclasses
+    client, transport = make_client(lambda url, body: {"sse": [delta("Hi."), "data: [DONE]"]})
+    roles = dict(client.config.roles)
+    roles["chat"] = dataclasses.replace(roles["chat"], reasoning_effort="none")
+    client.config = dataclasses.replace(client.config, roles=roles)
+    assert "".join(collect(client)) == "Hi."
+    assert transport.calls[0][1]["reasoning_effort"] == "none"

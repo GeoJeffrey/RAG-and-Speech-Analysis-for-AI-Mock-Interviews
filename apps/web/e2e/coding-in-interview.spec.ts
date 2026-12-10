@@ -98,6 +98,27 @@ test("technical interview: the coding question times out, is reviewed, and the n
   await expect(page.getByTestId("question").first()).not.toHaveText("");
   await expect(page.getByTestId("voice-problem")).toHaveCount(0);
 
+  // Each interviewer line is its own message: spoken separately, with spaces, never glued ("left.Thanks").
+  const spoken = await page.evaluate(() => (window as any).__spoken as string[]);
+  expect(spoken).toContain("Time's up, let's look at what you have.");
+  expect(spoken.some((s) => s.startsWith("Thanks."))).toBe(true);
+  expect(spoken.join(" ")).not.toMatch(/[a-z)][.!?][A-Z]/);
+  // The review's markdown (`stack`, **one**) is neither spoken nor shown; the words stay.
+  expect(spoken.join(" ")).toContain("stack");
+  expect(spoken.join(" ")).not.toMatch(/[`*]/);
+  // When the next question starts, the caption shows only that question; earlier lines are in the side panel.
+  await expect(page.getByTestId("saying")).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByTestId("captions")).not.toContainText("Let's move on");
+  await expect(page.getByTestId("captions")).not.toContainText("`");
+  // The coding stage is over: no coding status message stays on screen.
+  await expect(page.getByTestId("status")).not.toContainText("There is no open coding question.");
+  await page.getByRole("button", { name: "Questions, notes and options" }).click();
+  const log = page.getByTestId("said-log").locator("li");
+  await expect(log.filter({ hasText: /^Time's up, let's look at what you have\.$/ })).toHaveCount(1);
+  await expect(log.filter({ hasText: /^Thanks\. Let's move on\./ })).toHaveCount(1);
+  expect((await log.allTextContents()).join(" ")).not.toMatch(/[`*]/);
+  await page.getByRole("button", { name: "Questions, notes and options" }).click();
+
   // Leave: the report has the coding section, with its own score.
   await page.getByRole("button", { name: "Leave the interview" }).click();
   await page.getByRole("button", { name: "Leave and see my report" }).click();

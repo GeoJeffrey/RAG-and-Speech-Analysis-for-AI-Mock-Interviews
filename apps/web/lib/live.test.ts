@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyPartial, bestVoice, captionTail, EMPTY_CAPTION, liveUrl, pickVoices, SentenceSpeaker, START_TIMEOUT_MS, takeSentences } from "./live";
+import { applyPartial, bestVoice, captionTail, EMPTY_CAPTION, liveUrl, pickVoices, SentenceSpeaker, splitLong, START_TIMEOUT_MS, stripMarkdown, takeSentences } from "./live";
 
 describe("takeSentences", () => {
   it("returns finished sentences and keeps the rest for later", () => {
@@ -152,5 +152,93 @@ describe("SentenceSpeaker problems are visible, not silent", () => {
     const problems: (string | null)[] = [];
     new SentenceSpeaker({ enabled: () => true, onProblem: (m) => problems.push(m) }).say("Hello there.");
     expect(problems[0]).toMatch(/cannot speak/i);
+  });
+});
+
+
+describe("SentenceSpeaker speaks everything once, in order (room bug 1)", () => {
+  type U = { text: string; onstart?: () => void; onend?: () => void; onerror?: (e: { error: string }) => void };
+  let engine: U[];
+  let cancels: number;
+  beforeEach(() => {
+    engine = []; cancels = 0;
+    vi.useFakeTimers();
+    vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} });
+    vi.stubGlobal("window", { speechSynthesis: { paused: false, getVoices: () => [], resume: vi.fn(),
+      cancel: () => { cancels += 1; }, speak: (u: U) => engine.push(u) } });
+  });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  /** A real engine: one sentence at a time, each taking `ms` to say. */
+  function play(ms: number) {
+    const heard: string[] = [];
+    for (let i = 0; i < 50 && engine.length; i++) {
+      const u = engine.shift()!;
+      u.onstart?.(); heard.push(u.text);
+      vi.advanceTimersByTime(ms);
+      u.onend?.();
+    }
+    return heard;
+  }
+
+  it("a long multi-sentence question with slow sentences is spoken fully and in order", () => {
+    const log: string[] = [];
+    const s = new SentenceSpeaker({ enabled: () => true, log: (e, text, why) => log.push(`${e}:${why ?? ""}`) });
+    const q = "First, tell me about the system you built. How many users did it serve? What broke first under load, " +
+      "and how did you find out, what did you change, and what would you do differently if you had to build it again today with what you know now? Take your time.";
+    s.say(q);
+    expect(engine).toHaveLength(1);                       // only one utterance in the engine at a time
+    const heard = play(5000);                             // each sentence takes longer than the start timeout
+    expect(heard.join(" ").replace(/\s+/g, " ")).toBe(q);
+    expect(cancels).toBe(0);
+    expect(log.filter((l) => l.startsWith("failed") || l.startsWith("cancelled"))).toEqual([]);
+    expect(splitLong(heard.join(" ")).length).toBeGreaterThan(1);
+  });
+
+  it("separate messages are never joined: time-up, review, acknowledgement, next question", () => {
+    const starts: number[] = [];
+    const s = new SentenceSpeaker({ enabled: () => true, onStart: (m) => starts.push(m) });
+    s.push("Time's up, let's look at what you have.", 1);    // no trailing space: the server sends whole lines
+    s.flush();
+    s.push("All 8 tests pass.", 2); s.flush();
+    s.push("Thanks. Let's move on. Next question?", 3); s.flush();
+    const heard = play(100);
+    expect(heard).toEqual(["Time's up, let's look at what you have.", "All 8 tests pass.", "Thanks.", "Let's move on.", "Next question?"]);
+    expect(starts).toEqual([1, 2, 3, 3, 3]);
+  });
+
+  it("only cancel() stops the speech, and it is logged with the reason", () => {
+    const log: string[] = [];
+    const s = new SentenceSpeaker({ enabled: () => true, log: (e, text, why) => log.push(`${e} ${why ?? ""}`.trim()) });
+    s.say("One. Two. Three.");
+    engine[0].onstart?.();
+    s.cancel("barge-in");
+    expect(log).toContain("cancelled barge-in");
+    expect(s.speaking).toBe(false);
+  });
+
+  it("a sentence that keeps failing does not stop the ones after it", () => {
+    const s = new SentenceSpeaker({ enabled: () => true });
+    s.say("Broken one. Fine two.");
+    vi.advanceTimersByTime(START_TIMEOUT_MS + 10);        // never starts
+    expect(engine.map((u) => u.text)).toEqual(["Broken one.", "Fine two."]);
+  });
+});
+
+describe("markdown is stripped for captions and speech (room bug 6)", () => {
+  it("drops backticks, bold, headings and bullets but keeps the words", () => {
+    expect(stripMarkdown("Use a `stack` and `temp > 0` here.")).toBe("Use a stack and temp > 0 here.");
+    expect(stripMarkdown("**Time complexity:** O(n) and *space* O(1).")).toBe("Time complexity: O(n) and space O(1).");
+    expect(stripMarkdown("## Review\n- works\n- fast")).toBe("Review\nworks\nfast");
+    expect(stripMarkdown("a * b = c")).toBe("a * b = c");
+  });
+
+  it("the speaker never sends a backtick to the engine", () => {
+    const engine: { text: string }[] = [];
+    vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} });
+    vi.stubGlobal("window", { speechSynthesis: { paused: false, getVoices: () => [], resume: vi.fn(), cancel: vi.fn(), speak: (u: { text: string }) => engine.push(u) } });
+    new SentenceSpeaker({ enabled: () => true }).say("Push onto the `stack` first.");
+    expect(engine[0].text).toBe("Push onto the stack first.");
+    vi.unstubAllGlobals();
   });
 });

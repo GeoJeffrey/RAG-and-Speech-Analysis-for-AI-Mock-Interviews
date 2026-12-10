@@ -94,7 +94,8 @@ for (const [name, round] of [["HR", "hr"], ["technical", "technical"], ["mixed",
     await page.getByTestId("type-toggle").click();
     await page.getByPlaceholder("Type your answer…").fill(ANSWER);
     await page.getByRole("button", { name: "Send answer" }).click();
-    await expect(page.getByTestId("saying")).toContainText(/Let's (move on to|talk about) |a little more about that/, { timeout: 30_000 });
+    await expect.poll(async () => (await page.evaluate((n) => ((window as any).__spoken as string[]).slice(n).join(" "), before)),
+                      { timeout: 30_000 }).toMatch(/Let's (move on to|talk about) |a little more about that/);
     // The next question's turn event arrives after its words start streaming: wait for it before reading it.
     await expect(page.getByTestId("question").first()).not.toHaveAttribute("data-turn", firstTurn ?? "");
     const nextQuestion = (await page.getByTestId("question").first().textContent())!.trim();
@@ -103,8 +104,29 @@ for (const [name, round] of [["HR", "hr"], ["technical", "technical"], ["mixed",
     expect(said).toMatch(/Let's (move on to|talk about) |a little more about that/);
     expect(said).toContain(nextQuestion.split(/\s+/).slice(-6).join(" "));
     await expect(page.getByTestId("voice-problem")).toHaveCount(0);
+    // Once the voice reaches the next question, the caption shows only that question.
+    await expect(page.getByTestId("saying")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByTestId("captions")).not.toContainText(/Let's (move on to|talk about) /);
   });
 }
+
+test("a long caption is never clipped at the top: it scrolls and stays on the latest line", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 560 });
+  await page.addInitScript(FAKE_ENGINE(null));
+  await startInterview(page, "hr");
+  await page.getByTestId("join-button").click();
+  await expect(page.getByTestId("connection")).toHaveText("Live");
+  const geometry = await page.evaluate(() => {
+    const box = document.querySelector('[data-testid="captions"]') as HTMLElement;
+    const line = box.querySelector(".caption-line") as HTMLElement;
+    line.textContent = Array.from({ length: 40 }, (_, i) => `Sentence number ${i + 1} of a very long interviewer message.`).join(" ");
+    box.scrollTop = 0;
+    const first = box.firstElementChild!.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    return { overflow: box.scrollHeight > box.clientHeight, first };
+  });
+  expect(geometry.overflow).toBe(true);
+  expect(geometry.first).toBeGreaterThanOrEqual(-1);   // scrolled to the top, the first line is fully inside the box
+});
 
 test("a failing speech engine is shown on screen, not silent", async ({ page }) => {
   await page.addInitScript(FAKE_ENGINE("network"));

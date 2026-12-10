@@ -46,6 +46,11 @@ export default function MediaDebug() {
       <dl>
         {rows.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}
       </dl>
+      {info.speechLog.length > 0 && (
+        <ol className="speech-log" data-testid="speech-log" aria-label="Interviewer speech log">
+          {info.speechLog.map((line, i) => <li key={i}>{line}</li>)}
+        </ol>
+      )}
     </aside>
   );
 }

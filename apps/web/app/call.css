@@ -114,8 +114,11 @@
 
 .captions {
   justify-self: center; width: min(820px, 100%); min-height: 132px; max-height: 36vh; overflow-y: auto;
-  display: flex; flex-direction: column; justify-content: flex-end;
+  display: flex; flex-direction: column;
 }
+/* Bottom-aligned like before, but with auto margin instead of justify-content: flex-end, which cuts off the
+   top of a caption taller than the box; now it scrolls (the room keeps it on the latest line). */
+.captions > :first-child { margin-top: auto; }
 /* Mid-size screens: keep the captions clear of the self-view in the corner. */
 @media (min-width: 641px) and (max-width: 1260px) { .captions { padding-right: 196px; } }
 .caption-speaker { color: var(--stage-muted); font-size: var(--t-13); font-weight: 600; margin: 0 0 var(--s1); }
